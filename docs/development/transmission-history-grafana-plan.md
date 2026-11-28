@@ -1,4 +1,4 @@
-# Shared Pi/Pico transmission history and Grafana plan
+# Wsprry History implementation plan
 
 ## Status and scope
 
@@ -26,7 +26,7 @@ Calibration evidence stays in a separate logical evidence set, with its own elig
 
 ## Feature overview: planned capabilities
 
-The following headlines and descriptions summarize planned end-user capabilities for Wsprry-History. They do not describe implemented or released features. Availability requires completed implementation slices, supported observation access, retained evidence, and satisfied acceptance criteria.
+The following headlines and descriptions summarize planned end-user capabilities for Wsprry History. They do not describe implemented or released features. Availability requires completed implementation slices, supported observation access, retained evidence, and satisfied acceptance criteria.
 
 - **See where your signal goes.** Explore reception by band, distance, direction, and receiving station.
 - **Find your station's best operating windows.** Discover which bands and UTC hours consistently produce reports. These are observed reception patterns, not guarantees or automatic schedule changes.
@@ -53,13 +53,7 @@ The proposed deployment keeps those services on one always-on Linux host, separa
 
 ### Data flow and authority
 
-```text
-Pi runtime observations and journal ----+
-                                       +--> Station adapter --outbound HTTPS--+
-Pico --> existing Pi USB log collector -+                                     |
-                                                                             +--> Central collector --> PostgreSQL --> Grafana
-wspr.live bounded spot queries ----------------------------------------------+
-```
+![Planned Wsprry History data flow. The station adapter reads Pi runtime observations and journal records, including imported Pico logs, and sends batches over outbound HTTPS. The central collector also retrieves public spots from wspr.live. It writes to PostgreSQL, where Grafana reads analytical views for the operator.](transmission-history-data-flow.svg)
 
 One collector runs on an explicitly selected always-on Linux host, which may be a Pi or a separate computer. Collection is independent of an open browser. The collector observes, normalizes, retains, and associates data; it has no transmission, scheduling, configuration-write, or recovery authority. Database or collector failures must not delay or alter transmitter execution.
 
@@ -67,9 +61,9 @@ Reuse the existing Pi USB-log collection path rather than competing for a Pico L
 
 ### Product-neutral observations and reuse
 
-The planned observation interface describes station evidence independently of Grafana panels, analytical database tables, or a particular consumer. Keep the bounded, independently versioned observation envelope, source and execution identities, timestamp meanings, provenance, explicit unavailable values, and coverage semantics in the producer contract. Wsprry-History owns its analytical projections, spot associations, retention policies, and presentation choices. Consumer-specific chart fields and derived metrics do not belong in the transmitter export merely because a dashboard uses them.
+The planned observation interface describes station evidence independently of Grafana panels, analytical database tables, or a particular consumer. Keep the bounded, independently versioned observation envelope, source and execution identities, timestamp meanings, provenance, explicit unavailable values, and coverage semantics in the producer contract. Wsprry History owns its analytical projections, spot associations, retention policies, and presentation choices. Consumer-specific chart fields and derived metrics do not belong in the transmitter export merely because a dashboard uses them.
 
-Wsprry-History is the sole initial consumer in this plan. Product neutrality supports reuse of the approved evidence without expanding the initial field/event allowlists, adding producer capabilities, or building a general-purpose distribution service. Preserve confirmed-completion evidence and minimal supporting context, separate collection health, and separately approved calibration evidence. These observations support history and analysis; they do not establish a complete live execution monitor, unrestricted log feed, or lossless archive.
+Wsprry History is the sole initial consumer in this plan. Product neutrality supports reuse of the approved evidence without expanding the initial field/event allowlists, adding producer capabilities, or building a general-purpose distribution service. Preserve confirmed-completion evidence and minimal supporting context, separate collection health, and separately approved calibration evidence. These observations support history and analysis; they do not establish a complete live execution monitor, unrestricted log feed, or lossless archive.
 
 Potential uses illustrate reuse opportunities, not approved deliverables:
 
@@ -82,7 +76,7 @@ Potential uses illustrate reuse opportunities, not approved deliverables:
 | Advisory calibration tool | Apparent frequency analysis and evidence-qualified manual advice | Requires the separate calibration evidence and slice E eligibility gates |
 | Notification service | Collection-fault or evidence-supported analytical alerts | Alert delivery and recipients require their own authorization |
 
-Each additional consumer requires separate scope and access authorization, an approved field/origin allowlist, and a defined delivery contract covering authentication, resource limits, replay, acknowledgments, deduplication, retention, and failure handling. Authorization for Wsprry-History does not authorize another recipient or transfer its credentials, journal privileges, or calibration-evidence access. Select whether an approved consumer uses a central analytical export or a separately authorized local observation path; this plan does not choose that topology. Any producer-interface expansion remains explicit, separately reviewed work under the applicable Pi/Pico coordination gates. Consumers receive no transmitter-control authority, and their failures must not affect RF execution or existing USB collection.
+Each additional consumer requires separate scope and access authorization, an approved field/origin allowlist, and a defined delivery contract covering authentication, resource limits, replay, acknowledgments, deduplication, retention, and failure handling. Authorization for Wsprry History does not authorize another recipient or transfer its credentials, journal privileges, or calibration-evidence access. Select whether an approved consumer uses a central analytical export or a separately authorized local observation path; this plan does not choose that topology. Any producer-interface expansion remains explicit, separately reviewed work under the applicable Pi/Pico coordination gates. Consumers receive no transmitter-control authority, and their failures must not affect RF execution or existing USB collection.
 
 ### Station-side adapter and outbound delivery
 
@@ -113,11 +107,11 @@ Proposed delivery requirements:
 - Recover journal entries only while they remain retained. Runtime events are bounded and not a durable archive; boot changes, event-feed resynchronization, journal rotation, spool overflow, and missing sources produce explicit coverage gaps. A fresh snapshot establishes current state, not missed start/completion history.
 - Document trust, identity, source completeness, and receipt-time provenance on both sides of the transport. Successful batch delivery cannot conceal source truncation or unavailable replay.
 
-The adapter, its spool, and the central ingestion service belong to the selected Wsprry-History repository; application-owned export changes stay in WsprryPi or WsprryPico. This is an architecture decision only. Queue values below are provisional planning defaults; authentication lifecycle defaults still require implementation validation, and the observation-export defaults below still require detailed contract design and validation; remaining engineering choices and implementation/deployment remain unapproved or unresolved as recorded below.
+The adapter, its spool, and the central ingestion service belong to the selected Wsprry History repository; application-owned export changes stay in WsprryPi or WsprryPico. This is an architecture decision only. Queue values below are provisional planning defaults; authentication lifecycle defaults still require implementation validation, and the observation-export defaults below still require detailed contract design and validation; remaining engineering choices and implementation/deployment remain unapproved or unresolved as recorded below.
 
 ### Observation-export interface defaults
 
-Use one local observation interface for the station adapter, backed by a dedicated application-owned read-only Pi runtime export and a filtered reader of existing native Pi/imported Pico journal records. These are selected planning defaults, not implemented interfaces or authorization to change producer protocols. Application-owned export changes remain in WsprryPi, with affected companion contracts reviewed and validated under the coordinated interface gates; the helper and history adapter belong to Wsprry-History.
+Use one local observation interface for the station adapter, backed by a dedicated application-owned read-only Pi runtime export and a filtered reader of existing native Pi/imported Pico journal records. These are selected planning defaults, not implemented interfaces or authorization to change producer protocols. Application-owned export changes remain in WsprryPi, with affected companion contracts reviewed and validated under the coordinated interface gates; the helper and history adapter belong to Wsprry History.
 
 The network forwarder receives only approved observations from the minimal local helper through a filesystem Unix-domain socket. Use the separate service identities, restrictive directory/socket permissions, and peer-credential checks specified in the local authorization defaults below; exact names/paths, journal privileges, socket lifecycle, framing/limits, and systemd controls remain open. Proposed operations are limited to interface/source capability discovery, bounded reads starting at the successor of an opaque position, and approved current-state snapshots. No caller-supplied journal filters, arbitrary paths, SQL, generic command dispatch, or mutation operations are permitted. The forwarder has no application-control socket, database, journal-file, or Pico USB access. Only the helper has the selected journal-read privilege; it has no outbound network role or station ingestion token. Document and contain any broader OS journal access rather than treating an output filter as a permission boundary.
 
@@ -514,7 +508,7 @@ Dashboard design and review require Impeccable. Preserve Grafana's familiar oper
 
 ### Static dashboard mockups
 
-**Layout reference only:** The desktop and mobile timeline images depict outcomes and health placement outside the completed-transmission-only specification. Failed/unknown rows, selected-failure details, and mixed health/transmission entries are not approved behavior. These synthetic assets serve as layout references only. Specification-conforming mockups require completed entries, separate collection health, and separate calibration evidence. Updating the plan does not revise or implement the images.
+**Layout reference only:** The desktop and mobile timeline images depict outcomes and health placement outside the completed-transmission-only specification. Failed/unknown rows, selected-failure details, and mixed health/transmission entries are not approved behavior. These synthetic assets serve as layout references only. Specification-conforming mockups require completed entries, separate collection health, and separate calibration evidence.
 
 These Grafana-style concept images use synthetic data for layout and terminology review. They are static documentation assets, not screenshots of implemented dashboards, importable Grafana JSON, working controls, or evidence of collection, transmission, or calibration. Example identifiers, counts, traces, eligibility states, and timestamps are invented. The dark palette follows familiar Grafana panel patterns; final theme choice and panel configuration remain implementation decisions.
 
@@ -535,7 +529,7 @@ The receiver table illustrates a coverage summary; the planned receiver map is n
 
 ![Synthetic transmission timeline with three physical executors, a disconnected interval, and a selected failed frame](transmission-history-mockups/transmission-timeline.png)
 
-The selected failed frame illustrates a layout only; the completed-only specification requires a confirmed completion in that position. Move disconnect/coverage information into a separate collection-health panel. Preserve minimal provenance and explicitly ambiguous spot associations; this unchanged image is not the current behavioral specification.
+The selected failed frame illustrates a layout only; the completed-only specification requires a confirmed completion in that position. Move disconnect/coverage information into a separate collection-health panel. Preserve minimal provenance and explicitly ambiguous spot associations.
 
 #### Advisory frequency analysis concept
 
@@ -547,7 +541,7 @@ Ordinary receiver consensus remains diagnostic-only in this example. Binned frac
 
 ![Synthetic mobile timeline with explicit unavailable coverage, recent frame observations, and selected-frame evidence](transmission-history-mockups/transmission-timeline-mobile.png)
 
-At narrow widths, retain the single-station vertical layout but restrict its transmission list to confirmed completions. The depicted unknown rows do not meet the completed-only specification; collection gaps belong to a separate health section rather than transmission placeholders. This unchanged mobile image is a layout reference only; reception and advisory mobile layouts remain part of their implementation slices.
+At narrow widths, retain the single-station vertical layout but restrict its transmission list to confirmed completions. The depicted unknown rows do not meet the completed-only specification; collection gaps belong to a separate health section rather than transmission placeholders. Reception and advisory mobile layouts remain part of their implementation slices.
 
 The PNG previews correspond to the editable SVGs at 1,440-pixel desktop and 390-pixel mobile widths. Visual acceptance covers legibility, layout, units, synthetic-data disclosure, gap semantics, and the advisory-only boundary. Static visual review does not validate Grafana interactions, keyboard accessibility, real queries, responsive code, or runtime behavior. Those checks remain the applicable slice acceptance criteria.
 
@@ -562,7 +556,7 @@ Deliver the shared analytical schema, source-to-field mapping, evidence/identity
 Acceptance criteria:
 
 - Every field has a source, unit, timestamp meaning, null/unknown behavior, and retention/completeness classification.
-- The observation contract describes source evidence independently of Grafana panels and database projections. Its initial access and delivery design supports Wsprry-History only; reuse examples grant no additional consumer access, fields, fan-out, or transmitter-control authority.
+- The observation contract describes source evidence independently of Grafana panels and database projections. Its initial access and delivery design supports Wsprry History only; reuse examples grant no additional consumer access, fields, fan-out, or transmitter-control authority.
 - Pi and Pico identity mappings cover boot changes, hostname changes, controller/executor roles, and cloned or conflicting identities.
 - Accepted settings are distinguished from current settings; ARM, observed running, completion, and RF measurement remain separate.
 - Exact time/frequency representations preserve precision; monotonic timestamps cannot be joined across boots as absolute time.
@@ -793,7 +787,7 @@ Implementation documentation must cover enrollment, read-only access, retention,
 | Decision | Proposed direction | Required gate |
 | --- | --- | --- |
 | Repository creation and setup | Public `WsprryPi/Wsprry-History` repository created with this plan and its mockups; licensing remains unresolved | Select licensing before implementation; repository creation does not authorize implementation or deployment |
-| Additional consumers | Product-neutral evidence semantics are selected; each additional consumer requires separate scope/access authorization and a defined delivery contract. Consumer identity, field/origin access, local versus central access, replay, resource isolation, and retention remain open | Separate consumer proposal; not required for initial Wsprry-History delivery |
+| Additional consumers | Product-neutral evidence semantics are selected; each additional consumer requires separate scope/access authorization and a defined delivery contract. Consumer identity, field/origin access, local versus central access, replay, resource isolation, and retention remain open | Separate consumer proposal; not required for initial Wsprry History delivery |
 | Deployment host | Open: dedicated Linux VM or spare Raspberry Pi; choose the exact host, OS, CPU allocation, and SSD subject to validation of the provisional 2-vCPU/comparable-Pi, 4-GB-RAM, 100-GB-SSD target | Deployment proposal in slice A; select as a deployment prerequisite |
 | Observation-export interface | Defaults selected: dedicated read-only Pi runtime export plus filtered existing journals, local helper, and Unix-domain observation interface to the unprivileged forwarder. Define field/event allowlists, exact schema and field bounds, endpoint and peer authorization, snapshot consistency, replay resource/cadence choices, checkpoint transaction/continuation format, and detailed refusal/recovery behavior under the bounded-contract defaults; review producer changes explicitly | Slice A feasibility and contract design; slice C implementation |
 | Bounded observation contract | Trial four-byte framing, 8-KiB requests, 16-KiB observations, 128-KiB pages/snapshots, 32-item pages, 4-KiB continuations, 16-level nesting, single per-source read, and five-second deadline selected. Strict schemas, durable continuation, and explicit rejection/loss behavior selected; exact layouts, field bounds, scan budgets, continuation encoding/integrity, reason codes, and quarantine/recovery details remain open | Slice A contract design; slice C qualification |
@@ -839,7 +833,7 @@ Implementation documentation must cover enrollment, read-only access, retention,
 - Antenna switching, schedule optimization, output-power control, applying calibration changes, or any other automatic transmitter action. Slice E permits observational estimates and advisory suggestions only.
 - Worldwide spot mirroring, automatic upstream-provider fallback, or silently combining archives.
 - New general-purpose UDP telemetry export, new firmware history storage, or expanded control interfaces without a separate scope decision.
-- Additional consumer integrations, shared-credential access, or a general-purpose multi-consumer distribution service within the initial Wsprry-History scope.
+- Additional consumer integrations, shared-credential access, or a general-purpose multi-consumer distribution service within the initial Wsprry History scope.
 - Guaranteed lossless transmission history from existing bounded logs and polling.
 - Reinterpreting safety/recovery journals as an analytical transmission archive or giving Grafana access to private application state.
 - Deployment, service changes, live transmission, commits, pushes, or publication as part of saving this plan.
