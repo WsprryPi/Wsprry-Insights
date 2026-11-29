@@ -1,7 +1,5 @@
 # Wsprry History operator manual
 
-<img src="_static/WsprryPi_Logo.png" alt="WsprryPi raspberry and waveform logo" width="144">
-
 Wsprry History answers two questions about a WSPR slot. Which frames did your transmitters complete, and which receiving stations reported a decode that can be attributed to one of those frames? The command-line collector combines observations from your Pi and its enrolled Picos with public reception reports from wspr.live. It stores the results in PostgreSQL so you can review a slot later.
 
 1. [Run one slot](run-one-slot.md) walks through installation, station capture, and collection.
