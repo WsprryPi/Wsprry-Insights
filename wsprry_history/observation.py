@@ -6,6 +6,7 @@ import json
 import math
 import os
 import pwd
+import re
 import socket
 import stat
 import struct
@@ -85,11 +86,47 @@ def load(data):
         raise ValueError("excessive JSON nesting") from exc
 
 
+# Walk structural tokens in the original UTF-8 so whitespace and escape
+# sequences inside a record count toward its wire bound. load() checks syntax.
+WIRE_TOKEN = re.compile(rb'"(?:[^"\\]|\\.)*"|[][{}:]', re.DOTALL)
+
+
+def load_observation(data):
+    if len(data) > MAX_BODY:
+        raise ValueError("observation response exceeds the wire limit")
+    doc = load(data)
+    containers = []
+    record_start = None
+    records_key = False
+    for match in WIRE_TOKEN.finditer(data):
+        token = match.group()
+        if token.startswith(b'"'):
+            value = json.loads(token)
+            value.encode("utf-8")  # Reject unpaired surrogates after JSON unescaping.
+            records_key = value == "records"
+        elif token in (b"{", b"["):
+            if token == b"{" and containers and containers[-1] == "records":
+                record_start = match.start()
+            containers.append("records" if token == b"[" and records_key else token)
+            records_key = False
+            if len(containers) > 16:
+                raise ValueError("observation JSON exceeds depth limit")
+        elif token in (b"}", b"]"):
+            containers.pop()
+            if record_start is not None and containers and containers[-1] == "records":
+                if match.end() - record_start > 16384:
+                    raise ValueError("observation record exceeds the wire limit")
+                record_start = None
+    return doc
+
+
 def validate(doc, *kinds):
     if not isinstance(doc, dict) or type(doc.get("major")) is not int or doc["major"] != 1:
         raise ValueError("expected a major-1 observation document")
     if doc.get("kind") not in kinds or doc.get("contract") != CONTRACT:
-        raise ValueError(f"unexpected observation response {doc.get('kind')!r} ({doc.get('reason', '')})")
+        raise ValueError(
+            f"unexpected observation response {doc.get('kind')!r} ({doc.get('reason', '')})"
+        )
     error = next(VALIDATOR.iter_errors(doc), None)
     if error:
         raise ValueError(f"invalid major-1 {doc['kind']} document")
@@ -101,7 +138,7 @@ def pages(stream):
         body = line.removesuffix(b"\n")
         if len(body) > MAX_BODY:
             raise ValueError("observation page exceeds the wire limit")
-        yield validate(load(body), "page", "pico_page")
+        yield validate(load_observation(body), "page", "pico_page")
 
 
 def verify_inode(st, group, mode, is_socket=False):
@@ -128,7 +165,10 @@ def check_acl(path):
 
 @contextmanager
 def endpoint():
-    if not sys.platform.startswith("linux") or os.geteuid() != pwd.getpwnam("wsprry-history-reader").pw_uid:
+    if (
+        not sys.platform.startswith("linux")
+        or os.geteuid() != pwd.getpwnam("wsprry-history-reader").pw_uid
+    ):
         raise ValueError("capture requires the provisioned Linux wsprry-history-reader account")
     group = grp.getgrnam("wsprry-history-observe").gr_gid
     flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
@@ -151,6 +191,8 @@ def request(op, position=None):
     doc = {"contract": CONTRACT, "major": 1, "op": op}
     if position is not None:
         doc["position"] = position
+    if not VALIDATOR.is_valid(doc):
+        raise ValueError("invalid observation request")
     body = json.dumps(doc, separators=(",", ":")).encode()
     if len(body) + 4 > 8192:
         raise ValueError("request is too large")
@@ -176,16 +218,57 @@ def request(op, position=None):
         (length,) = struct.unpack("!I", receive(4))
         if not 0 < length <= MAX_BODY:
             raise ValueError("invalid observation response length")
-        response = load(receive(length))
+        body = receive(length)
         sock.settimeout(max(0.001, deadline - time.monotonic()))
         if sock.recv(1):
             raise ValueError("trailing bytes after observation response")
+        response = load_observation(body)
+        if time.monotonic() > deadline:
+            raise ValueError("timed-out observation response")
         return response
 
 
 def position_order(token):
     prefix, seq = token.rsplit(".", 1)
-    return prefix, int(seq, 16 if len(prefix.split(".")) == 4 else 10)
+    native = len(prefix.split(".")) == 4
+    n = int(seq, 16 if native else 10)
+    if not native and n > 2**63 - 1:
+        raise ValueError("Pico publication position exceeds store range")
+    return prefix, n
+
+
+def check_native_window(desc):
+    stream = desc["stream"]
+    native_scope = f"01.{stream['policy']:08x}.{stream['producer_boot']}.{stream['stream_epoch']}"
+    oldest_scope, oldest = position_order(desc["window"]["oldest_start"])
+    head_scope, head = position_order(desc["window"]["head"])
+    if oldest_scope != native_scope or head_scope != native_scope or not 0 <= head - oldest <= 256:
+        raise ValueError("descriptor window differs from native stream")
+    return oldest
+
+
+def check_context(ctx, pi):
+    if ctx["executor_id"] != pi:
+        raise ValueError("native executor differs from enrolled Pi")
+    wspr = ctx["wspr"]
+    if wspr["state"] == "known" and ctx["key"]["frame"] > wspr["value"]["frame_count"]:
+        raise ValueError("frame index outside accepted plan")
+
+
+def check_pico_terminal(completion):
+    start = completion["start_monotonic_ns"]
+    if start is not None and int(start) > int(completion["end_monotonic_ns"]):
+        raise ValueError("Pico completion ends before its observed start")
+    if completion["mode"] == "wspr":
+        frame = completion["frame"]
+        nominal = (frame["dial_hz"] + 1500) * 10**9 + int(frame["placement_nhz"] or 0)
+        planned = int(frame["first_planned_utc_ns"]) + (frame["index"] - 1) * 120 * 10**9
+        if (
+            not 2197265625 < nominal <= 2**63 - 1
+            or nominal != int(frame["nominal_center_nhz"])
+            or planned != int(completion["planned_start_utc_ns"])
+        ):
+            raise ValueError("inconsistent Pico frame slot or frequency")
 
 
 def check_page(doc, pi, after=None):
@@ -199,34 +282,28 @@ def check_page(doc, pi, after=None):
     if scope != next_scope or end > last:
         raise ValueError("page cursor outside its stream")
     if native:
-        s = doc["stream"]
-        expected = f"01.{s['policy']:08x}.{s['producer_boot']}.{s['stream_epoch']}"
-        oldest_scope, oldest = position_order(doc["window"]["oldest_start"])
-        if scope != expected or oldest_scope != scope or end < oldest or doc["more"] != (end < last):
+        oldest = check_native_window(doc)
+        if end < oldest or doc["more"] != (end < last):
             raise ValueError("inconsistent native replay window")
     seqs = []
     for r in part["records"]:
         if native:
             ctx = r.get("context") or r.get("terminal", {}).get("context")
-            if ctx and ctx["executor_id"] != pi:
-                raise ValueError("native executor differs from enrolled Pi")
+            if ctx:
+                check_context(ctx, pi)
             seqs.append(int(r["seq"]))
         else:
             origin, seq = position_order(r["position"])
             if origin != scope or r["pi"] != pi:
                 raise ValueError("Pico receipt differs from enrolled Pi or stream")
-            if r["kind"] == "completion" and r["completion"]["mode"] == "wspr":
-                c = r["completion"]
-                f = c["frame"]
-                start, finish = c["start_monotonic_ns"], int(c["end_monotonic_ns"])
-                nominal = (f["dial_hz"] + 1500) * 10**9 + int(f["placement_nhz"] or 0)
-                planned = int(f["first_planned_utc_ns"]) + (f["index"] - 1) * 120 * 10**9
-                if (
-                    nominal != int(f["nominal_center_nhz"])
-                    or planned != int(c["planned_start_utc_ns"])
-                    or (start is not None and int(start) > finish)
-                ):
-                    raise ValueError("inconsistent Pico frame slot, frequency, or monotonic times")
+            if r["kind"] == "gap":
+                previous = 0
+                for low, high in r["gap"]["missing_at_receipt"] or ():
+                    if not previous < int(low) <= int(high):
+                        raise ValueError("inconsistent Pico missing ranges")
+                    previous = int(high)
+            if r["kind"] == "completion":
+                check_pico_terminal(r["completion"])
             seqs.append(seq)
     if (not seqs and end != last) or (seqs and seqs[0] <= (oldest if native else 0)):
         raise ValueError("records outside retained replay window")
@@ -247,12 +324,9 @@ def capture(pi, native_position=None, pico_position=None, exchange=request):
     desc = validate(exchange("describe"), "descriptor")
     if desc["executor_id"] != pi:
         raise ValueError("descriptor differs from enrolled Pi")
-    stream = desc["stream"]
-    native_scope = f"01.{stream['policy']:08x}.{stream['producer_boot']}.{stream['stream_epoch']}"
-    oldest_scope, oldest = position_order(desc["window"]["oldest_start"])
-    head_scope, head = position_order(desc["window"]["head"])
-    if oldest_scope != native_scope or head_scope != native_scope or oldest > head:
-        raise ValueError("descriptor window differs from native stream")
+    oldest = check_native_window(desc)
+    if desc["sources"][-1]["state"] != desc["pico"]["state"]:
+        raise ValueError("descriptor disagrees on Pico availability")
     streams = [("read", native_position or desc["window"]["oldest_start"], desc["window"]["head"])]
     if desc["pico"]["state"] == "available":
         pico = desc["pico"]

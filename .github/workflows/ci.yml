@@ -79,4 +79,4 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: history-ci
           HISTORY_TEST_ADMIN_DSN: dbname=postgres
-        run: python -B -m unittest discover -s tests -p test_collector.py -v
+        run: python -B -m unittest discover -s tests -p 'test_*.py' -v

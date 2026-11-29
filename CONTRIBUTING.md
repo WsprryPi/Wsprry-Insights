@@ -10,10 +10,10 @@ Install the package in a Python 3.10+ virtual environment as described in the [o
 python -B tests/spot_matching/verify.py --pi ../WsprryPi --pico ../WsprryPico
 ```
 
-For the collector suite, point libpq at a disposable PostgreSQL server using `PGHOST`, `PGPORT`, `PGUSER`, and your test authentication settings. The test role needs permission to create databases. The suite creates and removes its own databases and supplies fixture responses for spot retrieval. Without `HISTORY_TEST_ADMIN_DSN`, the database tests are skipped.
+The foundation tests read the pinned Pi fixture corpus from the sibling checkout. Set `HISTORY_PI_SOURCE` when using another pinned source directory. For the collector suite, point libpq at a disposable PostgreSQL server using `PGHOST`, `PGPORT`, `PGUSER`, and your test authentication settings. The test role needs permission to create databases. The suite creates and removes its own databases and supplies fixture responses for spot retrieval. Without `HISTORY_TEST_ADMIN_DSN`, the database tests are skipped.
 
 ```sh
-HISTORY_TEST_ADMIN_DSN="dbname=postgres" python -B -m unittest discover -s tests -p test_collector.py -v
+HISTORY_TEST_ADMIN_DSN="dbname=postgres" python -B -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
 Supply a minimal software fixture for a regression. Review station identifiers, locations, captures, and connection details before sharing evidence. Keep private station exports and credentials outside the repository. Report sensitive issues through the [security policy](SECURITY.md).

@@ -780,11 +780,11 @@ The PNG previews correspond to the editable SVGs at 1,440-pixel desktop and 390-
 
 The slices are sequential review boundaries. Plan publication alone authorizes no implementation, deployment, or hardware work. Core slice acceptance uses published inputs or fixtures delivered with that slice. Optional metadata, journals, and noise have separate acceptance cases when enabled. Evaluate downstream matcher or advice effects in D or E once available. Each slice requires its own implementation authorization.
 
-The published CLI implements parts of slices A–D. Each slice remains open against its full criteria below. The [operator manual](../../docs/index.md) gives the commands and describes their output.
+The published CLI implements parts of slices A–D. Slice A has met its hardware-free foundation criteria. Slices B–E remain open. The [operator manual](../../docs/index.md) gives the commands and describes their output.
 
 | Slice | Available in the CLI | Remaining work includes |
 | --- | --- | --- |
-| A · Data foundation | PostgreSQL evidence schema, major-1 page validation, and hardware-free fixtures | Complete the field and retention mapping and the deployment proposal |
+| A · Data foundation | Version 1 PostgreSQL foundation, source/field mappings, dated revisions, access inventory, and hardware-free qualification | [Acceptance and deployment proposal](slice-a-data-foundation.md); host selection and station qualification remain open |
 | B · Spot collection | Fetch or refresh one UTC slot and band from `wspr.rx`. A failed refresh preserves the previous successful snapshot | Scheduled polling, bounded backfill, SigMonD retrieval, and the reception dashboard |
 | C · Transmission collection | Capture native `read` and Pico `read_pico` pages, import a trusted export transactionally, and deduplicate physical completions on replay | Automatic forwarding and recovery, the completed-transmission timeline, and the collection-health view |
 | D · Reception matching | Report matched, ambiguous, and unmatched spots from stored evidence. Rerunning the report incorporates late frames and refreshed spots | Linked Grafana drill-downs, versioned decisions, and qualification of frequency tolerances |

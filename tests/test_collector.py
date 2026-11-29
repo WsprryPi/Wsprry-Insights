@@ -51,6 +51,7 @@ def descriptor(native, remote):
         executor_id=PI, stream=native["stream"], window=native["window"], coverage=native["coverage"]
     )
     origin = remote["pico"]["head"].rsplit(".", 1)[0] + ".0"
+    desc["sources"][-1]["state"] = "available"
     desc["pico"] = {
         "state": "available",
         "incarnation": "e" * 32,

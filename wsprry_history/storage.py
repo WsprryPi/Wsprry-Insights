@@ -35,28 +35,47 @@ def digest(value):
 
 def initialize(db):
     with db.transaction():
-        db.execute(Path(__file__).with_name("schema.sql").read_text())
+        # Serialize concurrent first installs as well as upgrades of unversioned databases.
+        db.execute("SELECT pg_advisory_xact_lock(1465077842, 1)")
+        db.execute("CREATE SCHEMA IF NOT EXISTS wsprry_history")
+        db.execute("""CREATE TABLE IF NOT EXISTS wsprry_history.schema_version (
+                   version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())""")
+        versions = db.execute(
+            "SELECT version FROM wsprry_history.schema_version ORDER BY version"
+        ).fetchall()
+        if not versions:
+            db.execute(Path(__file__).with_name("schema.sql").read_text())
+            db.execute(Path(__file__).with_name("foundation.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (1)")
+        elif versions != [(1,)]:
+            raise ValueError("unsupported History database version")
 
 
-def evidence(db, key, body, completed, frames, planned, frequency):
+def evidence(db, pi, position, key, body, completed, frames, planned, frequency, receipt=""):
     projection = None
     if frames:
         (f,) = frames
         projection = asdict(f)
         projection["calls"] = sorted(f.calls)
     slot = int(planned) // (120 * NS) * 120 if planned else None
+    frame_key, body_digest = canonical(key), digest(body)
     db.execute(
         """INSERT INTO wsprry_history.frame_evidence VALUES (%s,%s,%s,%s,%s,%s,%s)
                   ON CONFLICT DO NOTHING""",
         (
-            canonical(key),
-            digest(body),
+            frame_key,
+            body_digest,
             Jsonb(body),
             Jsonb(projection) if projection else None,
             slot,
             band(int(frequency)) if frequency else None,
             completed,
         ),
+    )
+    db.execute(
+        """INSERT INTO wsprry_history.evidence_origin (pi,position,frame_key,receipt_key,digest)
+           VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+        (pi, position, frame_key, receipt, body_digest),
     )
 
 
@@ -105,9 +124,6 @@ def ingest(db, pi, docs):
                         continue
                     key = ("pi", pi, doc["stream"]["producer_boot"], c["key"]["run"], c["key"]["frame"])
                     bind_publication(db, pi, position, key)
-                    if c["mode"] != "wspr":
-                        evidence(db, key, {"mode": c["mode"]}, False, [], None, None)
-                        continue
                     ok = (t["outcome"], t["source_outcome"], t["reason"], t["cleanup"]) == (
                         "complete",
                         "complete",
@@ -118,10 +134,14 @@ def ingest(db, pi, docs):
                     freq = known(c, "frequency")
                     # A contradictory terminal must withdraw earlier success even when it arrives first.
                     retained = (
-                        t if ok else {k: t[k] for k in ("outcome", "source_outcome", "reason", "cleanup")}
+                        t
+                        if ok
+                        else {k: t[k] for k in ("outcome", "source_outcome", "reason", "cleanup")}
                     )
                     evidence(
                         db,
+                        pi,
+                        position,
                         key,
                         retained,
                         ok,
@@ -145,15 +165,13 @@ def ingest(db, pi, docs):
                     c = row["completion"]
                     key = ("pico", row["pico"], row["boot"], c["occurrence"])
                     bind_publication(db, pi, row["position"], key, receipt)
-                    if c["mode"] == "wspr":
-                        projected = pico_frames([dict(part, records=[row])])
-                        if not projected:
-                            raise ValueError("invalid WSPR completion evidence")
-                        evidence(
-                            db, key, c, True, projected, c["planned_start_utc_ns"], projected[0].center
-                        )
-                    else:
-                        evidence(db, key, {"mode": c["mode"]}, False, [], None, None)
+                    projected = pico_frames([dict(part, records=[row])]) if c["mode"] == "wspr" else []
+                    if c["mode"] == "wspr" and not projected:
+                        raise ValueError("invalid WSPR completion evidence")
+                    evidence(
+                        db, pi, row["position"], key, c, True, projected, c["planned_start_utc_ns"],
+                        projected[0].center if projected else None, receipt,
+                    )
                     db.execute(
                         "INSERT INTO wsprry_history.receipt VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING",
                         (receipt, canonical(key), row["boot_generation"], row["position"]),
@@ -181,7 +199,9 @@ def refresh(db, slot, channel, retrieve=feed.fetch):
             # cannot silently remove a row from that window's successful fetch.
             try:
                 with db.transaction():
-                    db.execute("DELETE FROM wsprry_history.spot WHERE slot=%s AND band=%s", (slot, channel))
+                    db.execute(
+                        "DELETE FROM wsprry_history.spot WHERE slot=%s AND band=%s", (slot, channel)
+                    )
                     if rows:
                         with db.cursor() as cur:
                             cur.executemany(
@@ -191,6 +211,13 @@ def refresh(db, slot, channel, retrieve=feed.fetch):
                             )
                             if cur.rowcount != len(rows):
                                 raise ValueError("spot ID already belongs to another fetch window")
+                    db.execute(
+                        """INSERT INTO wsprry_history.spot_revision (id,body,observed_at,digest)
+                           SELECT id,body,statement_timestamp(),sha256(convert_to(body::text,'UTF8'))
+                           FROM wsprry_history.spot WHERE slot=%s AND band=%s
+                           ON CONFLICT DO NOTHING""",
+                        (slot, channel),
+                    )
             except ValueError as exc:
                 error = str(exc)
         db.execute(
@@ -221,7 +248,8 @@ def report(db, slot, channel, tolerance):
         eligible = []
         for key, projection, body in db.execute(
             """SELECT frame_key, projection, body FROM wsprry_history.completed
-                WHERE slot=%s AND band=%s ORDER BY frame_key""",
+                WHERE slot=%s AND band=%s AND coalesce(body#>>'{context,mode}', body->>'mode')='wspr'
+                ORDER BY frame_key""",
             args,
         ):
             k = tuple(json.loads(key))
