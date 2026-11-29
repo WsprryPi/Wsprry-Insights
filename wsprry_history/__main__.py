@@ -1,0 +1,91 @@
+"""One-shot Wsprry History commands. Connection settings use standard libpq environment variables."""
+
+import argparse
+import json
+import re
+import sys
+from contextlib import nullcontext
+from datetime import datetime, timezone
+
+from . import feed, observation
+
+
+def station(value):
+    if not re.fullmatch("[0-9a-f]{32}", value):
+        raise argparse.ArgumentTypeError(
+            "expected the enrolled Pi's 32-character lowercase hex executor ID"
+        )
+    return value
+
+
+def utc_slot(value):
+    try:
+        t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if t.utcoffset() != timezone.utc.utcoffset(t) or t.second or t.microsecond or t.minute % 2:
+            raise ValueError()
+        return int(t.timestamp())
+    except (ValueError, OverflowError):
+        raise argparse.ArgumentTypeError("expected an even UTC minute, e.g. 2025-01-01T00:04:00Z") from None
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest="command", required=True)
+    commands.add_parser("init", help="initialize the collector schema in the selected PostgreSQL database")
+    for name in ("capture", "ingest", "fetch", "report", "collect"):
+        p = commands.add_parser(name)
+        if name in ("capture", "ingest", "collect"):
+            p.add_argument("--pi", type=station, required=True)
+        if name == "capture":
+            p.add_argument("--native-position")
+            p.add_argument("--pico-position")
+        if name in ("collect", "ingest"):
+            p.add_argument("pages", help="trusted major-1 NDJSON pages, or - for standard input")
+        if name in ("collect", "fetch", "report"):
+            p.add_argument("--slot", type=utc_slot, required=True)
+            p.add_argument("--band", type=int, required=True, choices=sorted(feed.BANDS))
+        if name in ("collect", "report"):
+            p.add_argument("--tolerance-hz", type=int, choices=range(1001), metavar="0..1000", default=5)
+    args = cli.parse_args(argv)
+    if args.command == "capture":
+        for page in observation.capture(args.pi, args.native_position, args.pico_position):
+            print(json.dumps(page, separators=(",", ":")), flush=True)
+        return
+    import psycopg
+
+    from . import storage
+
+    try:
+        with psycopg.connect(autocommit=True) as db:
+            if args.command == "init":
+                storage.initialize(db)
+                return
+            if args.command in ("ingest", "collect"):
+                with (
+                    nullcontext(sys.stdin.buffer) if args.pages == "-" else open(args.pages, "rb")
+                ) as stream:
+                    result = storage.ingest(db, args.pi, observation.pages(stream))
+                if args.command == "ingest":
+                    print(json.dumps(result))
+            if args.command in ("fetch", "collect"):
+                try:
+                    storage.refresh(db, args.slot, args.band)
+                except ValueError:
+                    if args.command == "collect":
+                        print(
+                            json.dumps(
+                                storage.report(db, args.slot, args.band, args.tolerance_hz), indent=2
+                            )
+                        )
+                    raise
+            if args.command in ("report", "collect"):
+                print(json.dumps(storage.report(db, args.slot, args.band, args.tolerance_hz), indent=2))
+    except psycopg.Error as exc:
+        raise ValueError(str(exc)) from exc
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, KeyError) as exc:
+        sys.exit(f"History: {exc}")

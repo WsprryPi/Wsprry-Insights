@@ -1,0 +1,1 @@
+"""Wsprry History collector."""

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wsprry-history"
+version = "0.1.0"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/WsprryPi-MIT.txt"]
+requires-python = ">=3.10"
+description = "Collect major-1 Wsprry frame evidence and match wspr.live spots in PostgreSQL"
+dependencies = ["jsonschema>=4.18,<5", "psycopg[binary]>=3.2,<4"]
+
+[tool.setuptools]
+packages = ["wsprry_history"]
+
+[tool.setuptools.package-data]
+wsprry_history = ["schema.sql", "contract-1.schema.json"]

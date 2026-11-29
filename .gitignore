@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+build/
+*.egg-info/
+dist/
+.pytest_cache/
+.DS_Store
+
+# Private exports produced by the README capture example.
+frames.ndjson
+frames.ndjson.tmp

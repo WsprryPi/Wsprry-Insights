@@ -1,0 +1,82 @@
+name: Collector checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: history-ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    defaults:
+      run:
+        working-directory: Wsprry-History
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: Wsprry-History
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: WsprryPi/WsprryPi
+          ref: 195c138e57d239e1fab612511197f973b94d6be2
+          path: WsprryPi
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: WsprryPi/WsprryPico
+          ref: 61dad03f53f8e1e07a131aa8c790f3aa8c07efc6
+          path: WsprryPico
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.10'
+      - name: Check local documentation links
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          tracked = subprocess.check_output(["git", "ls-files", "*.md"], text=True)
+          missing = []
+          for source in map(Path, tracked.splitlines()):
+              for target in re.findall(r"\]\(([^\s)]+)\)", source.read_text()):
+                  url = urlsplit(target)
+                  if url.scheme or url.netloc or not url.path:
+                      continue
+                  if not (source.parent / unquote(url.path)).exists():
+                      missing.append(f"{source} -> {target}")
+          if missing:
+              raise SystemExit("\n".join(missing))
+          PY
+      - name: Install collector
+        run: python -m pip install .
+      - name: Compare pinned encoders and replay fixtures
+        run: python -B tests/spot_matching/verify.py
+      - name: Exercise collector against PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: history-ci
+          HISTORY_TEST_ADMIN_DSN: dbname=postgres
+        run: python -B -m unittest discover -s tests -p test_collector.py -v

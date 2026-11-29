@@ -1,0 +1,65 @@
+{
+  "contract": "wsprrypi.history-observation",
+  "major": 1,
+  "stream": {
+    "producer_boot": "11111111111111111111111111111111",
+    "stream_epoch": "2222222222222222",
+    "policy": 1
+  },
+  "kind": "descriptor",
+  "framing": "u32be_utf8_json_half_close",
+  "limits": {
+    "request_wire_bytes": 8192,
+    "record_json_bytes": 16384,
+    "response_wire_bytes": 131072,
+    "page_items": 32,
+    "position_bytes": 4096,
+    "json_depth": 16,
+    "request_deadline_ms": 5000,
+    "outstanding_requests": 1,
+    "retained_records": 256,
+    "retained_json_bytes": 4194304,
+    "snapshot_contexts": 1,
+    "handoff_entries": 64
+  },
+  "units": {
+    "time": "ns",
+    "frequency": "nHz",
+    "correction": "ppm",
+    "advertised_power": "dBm"
+  },
+  "executor_id": "33333333333333333333333333333333",
+  "sources": [
+    {
+      "source": "native_pi",
+      "state": "available",
+      "eligibility": "owner_confirmed_finite_frame"
+    },
+    {
+      "source": "managed_pi",
+      "state": "unavailable",
+      "eligibility": "no_bound_remote_terminal"
+    },
+    {
+      "source": "usb_pico",
+      "state": "unavailable",
+      "eligibility": "journal_only"
+    },
+    {
+      "source": "network_pico",
+      "state": "unavailable",
+      "eligibility": "device_confirmed_finite_completion"
+    }
+  ],
+  "window": {
+    "oldest_start": "01.00000001.11111111111111111111111111111111.2222222222222222.0000000000000000",
+    "head": "01.00000001.11111111111111111111111111111111.2222222222222222.0000000000000003"
+  },
+  "coverage": {
+    "state": "continuous",
+    "loss_epoch": "0"
+  },
+  "pico": {
+    "state": "unavailable"
+  }
+}

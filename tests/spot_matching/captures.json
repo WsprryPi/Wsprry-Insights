@@ -1,0 +1,3833 @@
+{
+  "native": [
+    {
+      "contract": "wsprrypi.history-observation",
+      "coverage": {
+        "loss_epoch": "0",
+        "state": "continuous"
+      },
+      "kind": "page",
+      "major": 1,
+      "more": false,
+      "next": "01.00000001.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000003",
+      "stream": {
+        "policy": 1,
+        "producer_boot": "f27954427b62a3ab7597647db6dcc73a",
+        "stream_epoch": "afe1be4b6e24e6bb"
+      },
+      "window": {
+        "head": "01.00000001.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000003",
+        "oldest_start": "01.00000001.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000000"
+      },
+      "records": [
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410763542000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846627951000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "1"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "reason": "not_captured",
+              "state": "unavailable"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff30c465"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type1_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "admitted",
+          "seq": "1"
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410763542000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846627951000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "1"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977846650000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff30c465"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type1_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "started",
+          "seq": "2"
+        },
+        {
+          "kind": "terminal",
+          "seq": "3",
+          "terminal": {
+            "cleanup": "confirmed",
+            "context": {
+              "accepted_observed": {
+                "monotonic": {
+                  "state": "known",
+                  "value": {
+                    "ns": "106410763542000",
+                    "resolution_ns": "1000"
+                  }
+                },
+                "realtime": {
+                  "state": "known",
+                  "value": {
+                    "ns": "1795977846627951000",
+                    "resolution_ns": "1000"
+                  }
+                }
+              },
+              "backend": "simulated",
+              "correction": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "executor_id": "123456789012345678901234567890ab",
+              "frequency": {
+                "state": "known",
+                "value": {
+                  "meaning": "wspr_nominal_center",
+                  "nhz": "14097100000000000"
+                }
+              },
+              "key": {
+                "frame": 1,
+                "run": "1"
+              },
+              "lifecycle": "finite_frame",
+              "mode": "wspr",
+              "planned_start_utc_ns": {
+                "state": "known",
+                "value": "1795977846650000000"
+              },
+              "profile": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "source": "native_pi",
+              "trust": "software_fixture",
+              "wspr": {
+                "state": "known",
+                "value": {
+                  "advertised_dbm": {
+                    "state": "known",
+                    "value": 37
+                  },
+                  "alternate_call": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "call_hash": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "callsign": {
+                    "state": "known",
+                    "value": "AA0NT"
+                  },
+                  "frame_callsign": {
+                    "state": "known",
+                    "value": "AA0NT"
+                  },
+                  "frame_count": 1,
+                  "frame_locator": {
+                    "state": "known",
+                    "value": "EM18"
+                  },
+                  "locator": {
+                    "state": "known",
+                    "value": "EM18"
+                  },
+                  "nominal_dial_nhz": {
+                    "state": "known",
+                    "value": "14095600000000000"
+                  },
+                  "payload50": {
+                    "state": "known",
+                    "value": "115d9ff30c465"
+                  },
+                  "placement_offset_nhz": {
+                    "state": "known",
+                    "value": 0
+                  },
+                  "plan": "type1_single"
+                }
+              }
+            },
+            "outcome": "complete",
+            "reason": "confirmed",
+            "selector": {
+              "state": "none"
+            },
+            "source_outcome": "complete",
+            "start_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410788477000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846652886000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "terminal_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410789807000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846654216000",
+                  "resolution_ns": "1000"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "contract": "wsprrypi.history-observation",
+      "coverage": {
+        "loss_epoch": "0",
+        "state": "continuous"
+      },
+      "kind": "page",
+      "major": 1,
+      "more": false,
+      "next": "01.00000001.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000003",
+      "stream": {
+        "policy": 1,
+        "producer_boot": "8ae400720a7a2d13f45a85374014c8ae",
+        "stream_epoch": "6fa2766e2363043f"
+      },
+      "window": {
+        "head": "01.00000001.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000003",
+        "oldest_start": "01.00000001.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000000"
+      },
+      "records": [
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410822280000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846686689000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "2"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "reason": "not_captured",
+              "state": "unavailable"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff353d67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "admitted",
+          "seq": "1"
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410822280000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846686689000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "2"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977846700000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff353d67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "started",
+          "seq": "2"
+        },
+        {
+          "kind": "terminal",
+          "seq": "3",
+          "terminal": {
+            "cleanup": "confirmed",
+            "context": {
+              "accepted_observed": {
+                "monotonic": {
+                  "state": "known",
+                  "value": {
+                    "ns": "106410822280000",
+                    "resolution_ns": "1000"
+                  }
+                },
+                "realtime": {
+                  "state": "known",
+                  "value": {
+                    "ns": "1795977846686689000",
+                    "resolution_ns": "1000"
+                  }
+                }
+              },
+              "backend": "simulated",
+              "correction": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "executor_id": "123456789012345678901234567890ab",
+              "frequency": {
+                "state": "known",
+                "value": {
+                  "meaning": "wspr_nominal_center",
+                  "nhz": "14097100000000000"
+                }
+              },
+              "key": {
+                "frame": 1,
+                "run": "2"
+              },
+              "lifecycle": "finite_frame",
+              "mode": "wspr",
+              "planned_start_utc_ns": {
+                "state": "known",
+                "value": "1795977846700000000"
+              },
+              "profile": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "source": "native_pi",
+              "trust": "software_fixture",
+              "wspr": {
+                "state": "known",
+                "value": {
+                  "advertised_dbm": {
+                    "state": "known",
+                    "value": 37
+                  },
+                  "alternate_call": {
+                    "state": "known",
+                    "value": "AA0NT/00"
+                  },
+                  "call_hash": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "callsign": {
+                    "state": "known",
+                    "value": "AA0NT/Q"
+                  },
+                  "frame_callsign": {
+                    "state": "known",
+                    "value": "AA0NT/Q"
+                  },
+                  "frame_count": 1,
+                  "frame_locator": {
+                    "reason": "not_encoded",
+                    "state": "unavailable"
+                  },
+                  "locator": {
+                    "state": "known",
+                    "value": "EM18"
+                  },
+                  "nominal_dial_nhz": {
+                    "state": "known",
+                    "value": "14095600000000000"
+                  },
+                  "payload50": {
+                    "state": "known",
+                    "value": "115d9ff353d67"
+                  },
+                  "placement_offset_nhz": {
+                    "state": "known",
+                    "value": 0
+                  },
+                  "plan": "type2_single"
+                }
+              }
+            },
+            "outcome": "complete",
+            "reason": "confirmed",
+            "selector": {
+              "state": "none"
+            },
+            "source_outcome": "complete",
+            "start_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410836296000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846700705000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "terminal_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410837701000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846702110000",
+                  "resolution_ns": "1000"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "contract": "wsprrypi.history-observation",
+      "coverage": {
+        "loss_epoch": "0",
+        "state": "continuous"
+      },
+      "kind": "page",
+      "major": 1,
+      "more": false,
+      "next": "01.00000001.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000003",
+      "stream": {
+        "policy": 1,
+        "producer_boot": "c55499c8ecf502321adba57dbd390997",
+        "stream_epoch": "f56e497674ec1c53"
+      },
+      "window": {
+        "head": "01.00000001.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000003",
+        "oldest_start": "01.00000001.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000000"
+      },
+      "records": [
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410867053000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846731462000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "3"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "reason": "not_captured",
+              "state": "unavailable"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff353d67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "admitted",
+          "seq": "1"
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410867053000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846731462000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "3"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977846750000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff353d67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "started",
+          "seq": "2"
+        },
+        {
+          "kind": "terminal",
+          "seq": "3",
+          "terminal": {
+            "cleanup": "confirmed",
+            "context": {
+              "accepted_observed": {
+                "monotonic": {
+                  "state": "known",
+                  "value": {
+                    "ns": "106410867053000",
+                    "resolution_ns": "1000"
+                  }
+                },
+                "realtime": {
+                  "state": "known",
+                  "value": {
+                    "ns": "1795977846731462000",
+                    "resolution_ns": "1000"
+                  }
+                }
+              },
+              "backend": "simulated",
+              "correction": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "executor_id": "123456789012345678901234567890ab",
+              "frequency": {
+                "state": "known",
+                "value": {
+                  "meaning": "wspr_nominal_center",
+                  "nhz": "14097100000000000"
+                }
+              },
+              "key": {
+                "frame": 1,
+                "run": "3"
+              },
+              "lifecycle": "finite_frame",
+              "mode": "wspr",
+              "planned_start_utc_ns": {
+                "state": "known",
+                "value": "1795977846750000000"
+              },
+              "profile": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "source": "native_pi",
+              "trust": "software_fixture",
+              "wspr": {
+                "state": "known",
+                "value": {
+                  "advertised_dbm": {
+                    "state": "known",
+                    "value": 37
+                  },
+                  "alternate_call": {
+                    "state": "known",
+                    "value": "AA0NT/Q"
+                  },
+                  "call_hash": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "callsign": {
+                    "state": "known",
+                    "value": "AA0NT/00"
+                  },
+                  "frame_callsign": {
+                    "state": "known",
+                    "value": "AA0NT/00"
+                  },
+                  "frame_count": 1,
+                  "frame_locator": {
+                    "reason": "not_encoded",
+                    "state": "unavailable"
+                  },
+                  "locator": {
+                    "state": "known",
+                    "value": "EM18"
+                  },
+                  "nominal_dial_nhz": {
+                    "state": "known",
+                    "value": "14095600000000000"
+                  },
+                  "payload50": {
+                    "state": "known",
+                    "value": "115d9ff353d67"
+                  },
+                  "placement_offset_nhz": {
+                    "state": "known",
+                    "value": 0
+                  },
+                  "plan": "type2_single"
+                }
+              }
+            },
+            "outcome": "complete",
+            "reason": "confirmed",
+            "selector": {
+              "state": "none"
+            },
+            "source_outcome": "complete",
+            "start_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410888384000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846752793000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "terminal_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410889545000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846753954000",
+                  "resolution_ns": "1000"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "contract": "wsprrypi.history-observation",
+      "coverage": {
+        "loss_epoch": "0",
+        "state": "continuous"
+      },
+      "kind": "page",
+      "major": 1,
+      "more": false,
+      "next": "01.00000001.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000003",
+      "stream": {
+        "policy": 1,
+        "producer_boot": "03f861f168d11124c29e200aaf83a03b",
+        "stream_epoch": "b51c7864cf455ce6"
+      },
+      "window": {
+        "head": "01.00000001.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000003",
+        "oldest_start": "01.00000001.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000000"
+      },
+      "records": [
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410930733000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846795142000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "4"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "reason": "not_captured",
+              "state": "unavailable"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "state": "known",
+                  "value": 19169
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "<AA0NT>"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "<AA0NT>"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "2540b8d25709a"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type3_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "admitted",
+          "seq": "1"
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410930733000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846795142000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "4"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977846850000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "state": "known",
+                  "value": 19169
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "<AA0NT>"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "<AA0NT>"
+                },
+                "frame_count": 1,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "2540b8d25709a"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type3_single"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "started",
+          "seq": "2"
+        },
+        {
+          "kind": "terminal",
+          "seq": "3",
+          "terminal": {
+            "cleanup": "confirmed",
+            "context": {
+              "accepted_observed": {
+                "monotonic": {
+                  "state": "known",
+                  "value": {
+                    "ns": "106410930733000",
+                    "resolution_ns": "1000"
+                  }
+                },
+                "realtime": {
+                  "state": "known",
+                  "value": {
+                    "ns": "1795977846795142000",
+                    "resolution_ns": "1000"
+                  }
+                }
+              },
+              "backend": "simulated",
+              "correction": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "executor_id": "123456789012345678901234567890ab",
+              "frequency": {
+                "state": "known",
+                "value": {
+                  "meaning": "wspr_nominal_center",
+                  "nhz": "14097100000000000"
+                }
+              },
+              "key": {
+                "frame": 1,
+                "run": "4"
+              },
+              "lifecycle": "finite_frame",
+              "mode": "wspr",
+              "planned_start_utc_ns": {
+                "state": "known",
+                "value": "1795977846850000000"
+              },
+              "profile": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "source": "native_pi",
+              "trust": "software_fixture",
+              "wspr": {
+                "state": "known",
+                "value": {
+                  "advertised_dbm": {
+                    "state": "known",
+                    "value": 37
+                  },
+                  "alternate_call": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "call_hash": {
+                    "state": "known",
+                    "value": 19169
+                  },
+                  "callsign": {
+                    "state": "known",
+                    "value": "<AA0NT>"
+                  },
+                  "frame_callsign": {
+                    "state": "known",
+                    "value": "<AA0NT>"
+                  },
+                  "frame_count": 1,
+                  "frame_locator": {
+                    "state": "known",
+                    "value": "EM18IG"
+                  },
+                  "locator": {
+                    "state": "known",
+                    "value": "EM18IG"
+                  },
+                  "nominal_dial_nhz": {
+                    "state": "known",
+                    "value": "14095600000000000"
+                  },
+                  "payload50": {
+                    "state": "known",
+                    "value": "2540b8d25709a"
+                  },
+                  "placement_offset_nhz": {
+                    "state": "known",
+                    "value": 0
+                  },
+                  "plan": "type3_single"
+                }
+              }
+            },
+            "outcome": "complete",
+            "reason": "confirmed",
+            "selector": {
+              "state": "none"
+            },
+            "source_outcome": "complete",
+            "start_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410987821000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846852230000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "terminal_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106410990967000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846855377000",
+                  "resolution_ns": "1000"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "contract": "wsprrypi.history-observation",
+      "coverage": {
+        "loss_epoch": "0",
+        "state": "continuous"
+      },
+      "kind": "page",
+      "major": 1,
+      "more": false,
+      "next": "01.00000001.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000006",
+      "stream": {
+        "policy": 1,
+        "producer_boot": "f1efef914df0e6cd9ed81de06b77f06a",
+        "stream_epoch": "6734db6d9f321fc0"
+      },
+      "window": {
+        "head": "01.00000001.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000006",
+        "oldest_start": "01.00000001.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000000"
+      },
+      "records": [
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411017440000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846881849000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "5"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "reason": "not_captured",
+              "state": "unavailable"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff043a67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "admitted",
+          "seq": "1"
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411017440000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846881849000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "5"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977846900000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff043a67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "started",
+          "seq": "2"
+        },
+        {
+          "kind": "terminal",
+          "seq": "3",
+          "terminal": {
+            "cleanup": "confirmed",
+            "context": {
+              "accepted_observed": {
+                "monotonic": {
+                  "state": "known",
+                  "value": {
+                    "ns": "106411017440000",
+                    "resolution_ns": "1000"
+                  }
+                },
+                "realtime": {
+                  "state": "known",
+                  "value": {
+                    "ns": "1795977846881849000",
+                    "resolution_ns": "1000"
+                  }
+                }
+              },
+              "backend": "simulated",
+              "correction": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "executor_id": "123456789012345678901234567890ab",
+              "frequency": {
+                "state": "known",
+                "value": {
+                  "meaning": "wspr_nominal_center",
+                  "nhz": "14097100000000000"
+                }
+              },
+              "key": {
+                "frame": 1,
+                "run": "5"
+              },
+              "lifecycle": "finite_frame",
+              "mode": "wspr",
+              "planned_start_utc_ns": {
+                "state": "known",
+                "value": "1795977846900000000"
+              },
+              "profile": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "source": "native_pi",
+              "trust": "software_fixture",
+              "wspr": {
+                "state": "known",
+                "value": {
+                  "advertised_dbm": {
+                    "state": "known",
+                    "value": 37
+                  },
+                  "alternate_call": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "call_hash": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "callsign": {
+                    "state": "known",
+                    "value": "PJ4/AA0NT"
+                  },
+                  "frame_callsign": {
+                    "state": "known",
+                    "value": "PJ4/AA0NT"
+                  },
+                  "frame_count": 2,
+                  "frame_locator": {
+                    "reason": "not_encoded",
+                    "state": "unavailable"
+                  },
+                  "locator": {
+                    "state": "known",
+                    "value": "EM18IG"
+                  },
+                  "nominal_dial_nhz": {
+                    "state": "known",
+                    "value": "14095600000000000"
+                  },
+                  "payload50": {
+                    "state": "known",
+                    "value": "115d9ff043a67"
+                  },
+                  "placement_offset_nhz": {
+                    "state": "known",
+                    "value": 0
+                  },
+                  "plan": "type2_type3_paired"
+                }
+              }
+            },
+            "outcome": "complete",
+            "reason": "confirmed",
+            "selector": {
+              "state": "none"
+            },
+            "source_outcome": "complete",
+            "start_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411039917000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846904326000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "terminal_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411041000000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846905409000",
+                  "resolution_ns": "1000"
+                }
+              }
+            }
+          }
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411071788000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846936198000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 2,
+              "run": "5"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "reason": "not_captured",
+              "state": "unavailable"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "state": "known",
+                  "value": 10051
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "<PJ4/AA0NT>"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "2540b8d13a19a"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "admitted",
+          "seq": "4"
+        },
+        {
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411071788000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846936198000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 2,
+              "run": "5"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977846950000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "state": "known",
+                  "value": 10051
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "<PJ4/AA0NT>"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "2540b8d13a19a"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "kind": "context",
+          "phase": "started",
+          "seq": "5"
+        },
+        {
+          "kind": "terminal",
+          "seq": "6",
+          "terminal": {
+            "cleanup": "confirmed",
+            "context": {
+              "accepted_observed": {
+                "monotonic": {
+                  "state": "known",
+                  "value": {
+                    "ns": "106411071788000",
+                    "resolution_ns": "1000"
+                  }
+                },
+                "realtime": {
+                  "state": "known",
+                  "value": {
+                    "ns": "1795977846936198000",
+                    "resolution_ns": "1000"
+                  }
+                }
+              },
+              "backend": "simulated",
+              "correction": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "executor_id": "123456789012345678901234567890ab",
+              "frequency": {
+                "state": "known",
+                "value": {
+                  "meaning": "wspr_nominal_center",
+                  "nhz": "14097100000000000"
+                }
+              },
+              "key": {
+                "frame": 2,
+                "run": "5"
+              },
+              "lifecycle": "finite_frame",
+              "mode": "wspr",
+              "planned_start_utc_ns": {
+                "state": "known",
+                "value": "1795977846950000000"
+              },
+              "profile": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "source": "native_pi",
+              "trust": "software_fixture",
+              "wspr": {
+                "state": "known",
+                "value": {
+                  "advertised_dbm": {
+                    "state": "known",
+                    "value": 37
+                  },
+                  "alternate_call": {
+                    "reason": "not_applicable",
+                    "state": "unavailable"
+                  },
+                  "call_hash": {
+                    "state": "known",
+                    "value": 10051
+                  },
+                  "callsign": {
+                    "state": "known",
+                    "value": "PJ4/AA0NT"
+                  },
+                  "frame_callsign": {
+                    "state": "known",
+                    "value": "<PJ4/AA0NT>"
+                  },
+                  "frame_count": 2,
+                  "frame_locator": {
+                    "state": "known",
+                    "value": "EM18IG"
+                  },
+                  "locator": {
+                    "state": "known",
+                    "value": "EM18IG"
+                  },
+                  "nominal_dial_nhz": {
+                    "state": "known",
+                    "value": "14095600000000000"
+                  },
+                  "payload50": {
+                    "state": "known",
+                    "value": "2540b8d13a19a"
+                  },
+                  "placement_offset_nhz": {
+                    "state": "known",
+                    "value": 0
+                  },
+                  "plan": "type2_type3_paired"
+                }
+              }
+            },
+            "outcome": "complete",
+            "reason": "confirmed",
+            "selector": {
+              "state": "none"
+            },
+            "source_outcome": "complete",
+            "start_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411085952000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846950361000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "terminal_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106411087249000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977846951659000",
+                  "resolution_ns": "1000"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "scheduled": {
+    "contract": "wsprrypi.history-observation",
+    "coverage": {
+      "loss_epoch": "0",
+      "state": "continuous"
+    },
+    "kind": "page",
+    "major": 1,
+    "more": false,
+    "next": "01.00000001.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000006",
+    "records": [
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120286497000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556150906000",
+                "resolution_ns": "1000"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 1,
+            "run": "1"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "state": "known",
+            "value": "1795977601000000000"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "call_hash": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "callsign": {
+                "state": "known",
+                "value": "PJ4/AA0NT"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "PJ4/AA0NT"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "reason": "not_encoded",
+                "state": "unavailable"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "115d9ff043a67"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "admitted",
+        "seq": "1"
+      },
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120286497000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556150906000",
+                "resolution_ns": "1000"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 1,
+            "run": "1"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "state": "known",
+            "value": "1795977601000000000"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "call_hash": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "callsign": {
+                "state": "known",
+                "value": "PJ4/AA0NT"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "PJ4/AA0NT"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "reason": "not_encoded",
+                "state": "unavailable"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "115d9ff043a67"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "started",
+        "seq": "2"
+      },
+      {
+        "kind": "terminal",
+        "seq": "3",
+        "terminal": {
+          "cleanup": "confirmed",
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106120286497000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977556150906000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "1"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977601000000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff043a67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "outcome": "complete",
+          "reason": "confirmed",
+          "selector": {
+            "state": "none"
+          },
+          "source_outcome": "complete",
+          "start_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120286585000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556150994000",
+                "resolution_ns": "1000"
+              }
+            }
+          },
+          "terminal_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120289049000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556153459000",
+                "resolution_ns": "1000"
+              }
+            }
+          }
+        }
+      },
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120290736000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556155146000",
+                "resolution_ns": "1000"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 2,
+            "run": "1"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "state": "known",
+            "value": "1795977721000000000"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "call_hash": {
+                "state": "known",
+                "value": 10051
+              },
+              "callsign": {
+                "state": "known",
+                "value": "PJ4/AA0NT"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "<PJ4/AA0NT>"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "2540b8d13a19a"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "admitted",
+        "seq": "4"
+      },
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120290736000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556155146000",
+                "resolution_ns": "1000"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 2,
+            "run": "1"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "state": "known",
+            "value": "1795977721000000000"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "call_hash": {
+                "state": "known",
+                "value": 10051
+              },
+              "callsign": {
+                "state": "known",
+                "value": "PJ4/AA0NT"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "<PJ4/AA0NT>"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "2540b8d13a19a"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "started",
+        "seq": "5"
+      },
+      {
+        "kind": "terminal",
+        "seq": "6",
+        "terminal": {
+          "cleanup": "confirmed",
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "106120290736000",
+                  "resolution_ns": "1000"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977556155146000",
+                  "resolution_ns": "1000"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 2,
+              "run": "1"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977721000000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "state": "known",
+                  "value": 10051
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "PJ4/AA0NT"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "<PJ4/AA0NT>"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "2540b8d13a19a"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "outcome": "complete",
+          "reason": "confirmed",
+          "selector": {
+            "state": "none"
+          },
+          "source_outcome": "complete",
+          "start_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120290811000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556155220000",
+                "resolution_ns": "1000"
+              }
+            }
+          },
+          "terminal_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "106120292326000",
+                "resolution_ns": "1000"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977556156735000",
+                "resolution_ns": "1000"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "stream": {
+      "policy": 1,
+      "producer_boot": "e4846ef0cfd984f06323634b3ec1c598",
+      "stream_epoch": "5af26e2d6b08e4ee"
+    },
+    "window": {
+      "head": "01.00000001.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000006",
+      "oldest_start": "01.00000001.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000000"
+    }
+  },
+  "pico": {
+    "head": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.12",
+    "next": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.12",
+    "records": [
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.1",
+        "sequence": "1"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "boot_generation": "0000000000000001",
+        "completion": {
+          "cleanup": "device_confirmed_inactive",
+          "duration_ns": "110592000000",
+          "end_monotonic_ns": "352000000000",
+          "frame": {
+            "advertised_dbm": 37,
+            "alternate_call": null,
+            "call_hash": null,
+            "count": 2,
+            "dial_hz": 3568600,
+            "encoded_call": "PJ4/AA0NT",
+            "encoded_grid": null,
+            "first_planned_utc_ns": "1735689841000000000",
+            "hash_input": null,
+            "index": 1,
+            "nominal_center_nhz": "3570100000000000",
+            "payload50": "115d9ff043a67",
+            "period_ns": "120000000000",
+            "placement_nhz": null,
+            "selector": {
+              "filter_id": 2,
+              "state": "selected"
+            },
+            "station_call": "PJ4/AA0NT",
+            "station_grid": "EM18IG",
+            "type": 2
+          },
+          "job": "eeeeeeeeeeeeeeee181668b6dd0f2a00",
+          "mode": "wspr",
+          "occurrence": "1",
+          "planned_start_utc_ns": "1735689841000000000",
+          "start_monotonic_ns": "241000000000"
+        },
+        "epoch": "1",
+        "kind": "completion",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.2",
+        "sequence": "1"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "boot_generation": "0000000000000001",
+        "completion": {
+          "cleanup": "device_confirmed_inactive",
+          "duration_ns": "110592000000",
+          "end_monotonic_ns": "472000000000",
+          "frame": {
+            "advertised_dbm": 37,
+            "alternate_call": null,
+            "call_hash": 10051,
+            "count": 2,
+            "dial_hz": 3568600,
+            "encoded_call": null,
+            "encoded_grid": "EM18IG",
+            "first_planned_utc_ns": "1735689841000000000",
+            "hash_input": "PJ4/AA0NT",
+            "index": 2,
+            "nominal_center_nhz": "3570100000000000",
+            "payload50": "2540b8d13a19a",
+            "period_ns": "120000000000",
+            "placement_nhz": null,
+            "selector": {
+              "filter_id": 5,
+              "state": "selected"
+            },
+            "station_call": "PJ4/AA0NT",
+            "station_grid": "EM18IG",
+            "type": 3
+          },
+          "job": "eeeeeeeeeeeeeeee181668d2cd9dda00",
+          "mode": "wspr",
+          "occurrence": "2",
+          "planned_start_utc_ns": "1735689961000000000",
+          "start_monotonic_ns": "361000000000"
+        },
+        "epoch": "1",
+        "kind": "completion",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.3",
+        "sequence": "2"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot_closed",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.4",
+        "sequence": "1"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.5",
+        "sequence": "2"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "boot_generation": "0000000000000002",
+        "completion": {
+          "cleanup": "device_confirmed_inactive",
+          "duration_ns": "110592000000",
+          "end_monotonic_ns": "352000000000",
+          "frame": {
+            "advertised_dbm": 37,
+            "alternate_call": null,
+            "call_hash": null,
+            "count": 1,
+            "dial_hz": 3568600,
+            "encoded_call": "AA0NT",
+            "encoded_grid": "EM18",
+            "first_planned_utc_ns": "1735689841000000000",
+            "hash_input": null,
+            "index": 1,
+            "nominal_center_nhz": "3570100000000000",
+            "payload50": "115d9ff30c465",
+            "period_ns": "120000000000",
+            "placement_nhz": null,
+            "selector": {
+              "state": "none"
+            },
+            "station_call": "AA0NT",
+            "station_grid": "EM18IG",
+            "type": 1
+          },
+          "job": "eeeeeeeeeeeeeeee181668b6dd0f2a00",
+          "mode": "wspr",
+          "occurrence": "1",
+          "planned_start_utc_ns": "1735689841000000000",
+          "start_monotonic_ns": "241000000000"
+        },
+        "epoch": "1",
+        "kind": "completion",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.6",
+        "sequence": "1"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot_closed",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.7",
+        "sequence": "2"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "cccccccccccccccccccccccccccccccc",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.8",
+        "sequence": "3"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "cccccccccccccccccccccccccccccccc",
+        "boot_generation": "0000000000000003",
+        "completion": {
+          "cleanup": "device_confirmed_inactive",
+          "duration_ns": "110592000000",
+          "end_monotonic_ns": "352000000000",
+          "frame": {
+            "advertised_dbm": 37,
+            "alternate_call": "AA0NT/00",
+            "call_hash": null,
+            "count": 1,
+            "dial_hz": 3568600,
+            "encoded_call": "AA0NT/Q",
+            "encoded_grid": null,
+            "first_planned_utc_ns": "1735689841000000000",
+            "hash_input": null,
+            "index": 1,
+            "nominal_center_nhz": "3570100000000000",
+            "payload50": "115d9ff353d67",
+            "period_ns": "120000000000",
+            "placement_nhz": null,
+            "selector": {
+              "state": "unknown"
+            },
+            "station_call": "AA0NT/Q",
+            "station_grid": "EM18",
+            "type": 2
+          },
+          "job": "eeeeeeeeeeeeeeee181668b6dd0f2a00",
+          "mode": "wspr",
+          "occurrence": "1",
+          "planned_start_utc_ns": "1735689841000000000",
+          "start_monotonic_ns": "241000000000"
+        },
+        "epoch": "1",
+        "kind": "completion",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.9",
+        "sequence": "1"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "cccccccccccccccccccccccccccccccc",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot_closed",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.10",
+        "sequence": "3"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "dddddddddddddddddddddddddddddddd",
+        "coverage": "unknown",
+        "epoch": "1",
+        "kind": "boot",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.11",
+        "sequence": "4"
+      },
+      {
+        "assignment": "33333333333333333333333333333333",
+        "boot": "dddddddddddddddddddddddddddddddd",
+        "boot_generation": "0000000000000004",
+        "completion": {
+          "cleanup": "device_confirmed_inactive",
+          "duration_ns": "110592000000",
+          "end_monotonic_ns": "352000000000",
+          "frame": {
+            "advertised_dbm": 37,
+            "alternate_call": null,
+            "call_hash": 19169,
+            "count": 1,
+            "dial_hz": 3568600,
+            "encoded_call": null,
+            "encoded_grid": "EM18IG",
+            "first_planned_utc_ns": "1735689841000000000",
+            "hash_input": "AA0NT",
+            "index": 1,
+            "nominal_center_nhz": "3570100000000000",
+            "payload50": "2540b8d25709a",
+            "period_ns": "120000000000",
+            "placement_nhz": null,
+            "selector": {
+              "state": "unknown"
+            },
+            "station_call": "<AA0NT>",
+            "station_grid": "EM18IG",
+            "type": 3
+          },
+          "job": "eeeeeeeeeeeeeeee181668b6dd0f2a00",
+          "mode": "wspr",
+          "occurrence": "1",
+          "planned_start_utc_ns": "1735689841000000000",
+          "start_monotonic_ns": "241000000000"
+        },
+        "epoch": "1",
+        "kind": "completion",
+        "pi": "2216ff4152264e9c83b3cdeaf378da4c",
+        "pico": "11111111111111111111111111111111",
+        "position": "01.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.12",
+        "sequence": "1"
+      }
+    ],
+    "state": "ready"
+  },
+  "native_selector": {
+    "contract": "wsprrypi.history-observation",
+    "coverage": {
+      "loss_epoch": "0",
+      "state": "continuous"
+    },
+    "kind": "page",
+    "major": 1,
+    "more": false,
+    "next": "01.00000001.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000006",
+    "records": [
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415261032105",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977889957292428",
+                "resolution_ns": "1"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "123456789012345678901234567890ab",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 1,
+            "run": "117"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "reason": "not_captured",
+            "state": "unavailable"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "state": "known",
+                "value": "AA0NT/00"
+              },
+              "call_hash": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "callsign": {
+                "state": "known",
+                "value": "AA0NT/Q"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "AA0NT/Q"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "reason": "not_encoded",
+                "state": "unavailable"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "115d9ff353d67"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "admitted",
+        "seq": "1"
+      },
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415261032105",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977889957292428",
+                "resolution_ns": "1"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "123456789012345678901234567890ab",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 1,
+            "run": "117"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "state": "known",
+            "value": "1795977890000000000"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "state": "known",
+                "value": "AA0NT/00"
+              },
+              "call_hash": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "callsign": {
+                "state": "known",
+                "value": "AA0NT/Q"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "AA0NT/Q"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "reason": "not_encoded",
+                "state": "unavailable"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "115d9ff353d67"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "started",
+        "seq": "2"
+      },
+      {
+        "kind": "terminal",
+        "seq": "3",
+        "terminal": {
+          "cleanup": "confirmed",
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "415261032105",
+                  "resolution_ns": "1"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977889957292428",
+                  "resolution_ns": "1"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 1,
+              "run": "117"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977890000000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "state": "known",
+                  "value": "AA0NT/00"
+                },
+                "call_hash": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "reason": "not_encoded",
+                  "state": "unavailable"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "115d9ff353d67"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "outcome": "complete",
+          "reason": "confirmed",
+          "selector": {
+            "gpio": 17,
+            "high": false,
+            "state": "selected"
+          },
+          "source_outcome": "complete",
+          "start_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415303789188",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977890000048595",
+                "resolution_ns": "1"
+              }
+            }
+          },
+          "terminal_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415378103521",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977890074362928",
+                "resolution_ns": "1"
+              }
+            }
+          }
+        }
+      },
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415381087438",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977890077347053",
+                "resolution_ns": "1"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "123456789012345678901234567890ab",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 2,
+            "run": "117"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "reason": "not_captured",
+            "state": "unavailable"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "call_hash": {
+                "state": "known",
+                "value": 17920
+              },
+              "callsign": {
+                "state": "known",
+                "value": "AA0NT/Q"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "<AA0NT/Q>"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "2540b8d23001a"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "admitted",
+        "seq": "4"
+      },
+      {
+        "context": {
+          "accepted_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415381087438",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977890077347053",
+                "resolution_ns": "1"
+              }
+            }
+          },
+          "backend": "simulated",
+          "correction": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "executor_id": "123456789012345678901234567890ab",
+          "frequency": {
+            "state": "known",
+            "value": {
+              "meaning": "wspr_nominal_center",
+              "nhz": "14097100000000000"
+            }
+          },
+          "key": {
+            "frame": 2,
+            "run": "117"
+          },
+          "lifecycle": "finite_frame",
+          "mode": "wspr",
+          "planned_start_utc_ns": {
+            "state": "known",
+            "value": "1795977890100000000"
+          },
+          "profile": {
+            "reason": "not_applicable",
+            "state": "unavailable"
+          },
+          "source": "native_pi",
+          "trust": "software_fixture",
+          "wspr": {
+            "state": "known",
+            "value": {
+              "advertised_dbm": {
+                "state": "known",
+                "value": 37
+              },
+              "alternate_call": {
+                "reason": "not_applicable",
+                "state": "unavailable"
+              },
+              "call_hash": {
+                "state": "known",
+                "value": 17920
+              },
+              "callsign": {
+                "state": "known",
+                "value": "AA0NT/Q"
+              },
+              "frame_callsign": {
+                "state": "known",
+                "value": "<AA0NT/Q>"
+              },
+              "frame_count": 2,
+              "frame_locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "locator": {
+                "state": "known",
+                "value": "EM18IG"
+              },
+              "nominal_dial_nhz": {
+                "state": "known",
+                "value": "14095600000000000"
+              },
+              "payload50": {
+                "state": "known",
+                "value": "2540b8d23001a"
+              },
+              "placement_offset_nhz": {
+                "state": "known",
+                "value": 0
+              },
+              "plan": "type2_type3_paired"
+            }
+          }
+        },
+        "kind": "context",
+        "phase": "started",
+        "seq": "5"
+      },
+      {
+        "kind": "terminal",
+        "seq": "6",
+        "terminal": {
+          "cleanup": "confirmed",
+          "context": {
+            "accepted_observed": {
+              "monotonic": {
+                "state": "known",
+                "value": {
+                  "ns": "415381087438",
+                  "resolution_ns": "1"
+                }
+              },
+              "realtime": {
+                "state": "known",
+                "value": {
+                  "ns": "1795977890077347053",
+                  "resolution_ns": "1"
+                }
+              }
+            },
+            "backend": "simulated",
+            "correction": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "executor_id": "123456789012345678901234567890ab",
+            "frequency": {
+              "state": "known",
+              "value": {
+                "meaning": "wspr_nominal_center",
+                "nhz": "14097100000000000"
+              }
+            },
+            "key": {
+              "frame": 2,
+              "run": "117"
+            },
+            "lifecycle": "finite_frame",
+            "mode": "wspr",
+            "planned_start_utc_ns": {
+              "state": "known",
+              "value": "1795977890100000000"
+            },
+            "profile": {
+              "reason": "not_applicable",
+              "state": "unavailable"
+            },
+            "source": "native_pi",
+            "trust": "software_fixture",
+            "wspr": {
+              "state": "known",
+              "value": {
+                "advertised_dbm": {
+                  "state": "known",
+                  "value": 37
+                },
+                "alternate_call": {
+                  "reason": "not_applicable",
+                  "state": "unavailable"
+                },
+                "call_hash": {
+                  "state": "known",
+                  "value": 17920
+                },
+                "callsign": {
+                  "state": "known",
+                  "value": "AA0NT/Q"
+                },
+                "frame_callsign": {
+                  "state": "known",
+                  "value": "<AA0NT/Q>"
+                },
+                "frame_count": 2,
+                "frame_locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "locator": {
+                  "state": "known",
+                  "value": "EM18IG"
+                },
+                "nominal_dial_nhz": {
+                  "state": "known",
+                  "value": "14095600000000000"
+                },
+                "payload50": {
+                  "state": "known",
+                  "value": "2540b8d23001a"
+                },
+                "placement_offset_nhz": {
+                  "state": "known",
+                  "value": 0
+                },
+                "plan": "type2_type3_paired"
+              }
+            }
+          },
+          "outcome": "complete",
+          "reason": "confirmed",
+          "selector": {
+            "gpio": 17,
+            "high": false,
+            "state": "selected"
+          },
+          "source_outcome": "complete",
+          "start_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415403808938",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977890100068428",
+                "resolution_ns": "1"
+              }
+            }
+          },
+          "terminal_observed": {
+            "monotonic": {
+              "state": "known",
+              "value": {
+                "ns": "415406012396",
+                "resolution_ns": "1"
+              }
+            },
+            "realtime": {
+              "state": "known",
+              "value": {
+                "ns": "1795977890102272178",
+                "resolution_ns": "1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "stream": {
+      "policy": 1,
+      "producer_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f",
+      "stream_epoch": "f37aa071f7532e07"
+    },
+    "window": {
+      "head": "01.00000001.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000006",
+      "oldest_start": "01.00000001.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000000"
+    }
+  }
+}
