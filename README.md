@@ -2,7 +2,7 @@
 
 Wsprry History collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The first path runs on demand and stores its evidence in PostgreSQL. Station wiring, reference and sensor reporters, WSPRDaemon, and Debug logging are optional and the collector makes no requests to them.
 
-The [implementation plan](docs/development/transmission-history-grafana-plan.md) governs the project. See the [contribution guide](CONTRIBUTING.md) for development and verification, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
+The [implementation plan](docs/development/transmission-history-grafana-plan.md) governs the project. The [implementation TODO](TODO.md) tracks its five slices and links to their prompts. See the [contribution guide](CONTRIBUTING.md) for development and verification, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
 
 ## Run one slot
 

@@ -1,0 +1,11 @@
+# Wsprry History implementation TODO
+
+Follow the [governing implementation plan](docs/development/transmission-history-grafana-plan.md#implementation-slices-and-acceptance-criteria) in order. Wsprry History is the sole initial consumer of the station observation interface. Additional consumers require separate scope and access authorization.
+
+▧ indicates an open slice, ⏳ indicates work in progress, and ✅ indicates that the full slice has met its acceptance criteria. The published on-demand CLI already supplies parts of A–D. Each slice requires separate implementation authorization, and deployment requires its own authorization.
+
+1. ▧ **Slice A. Data foundation and access verification.** [Implementation prompt](docs/development/implementation-prompts/a-data-foundation.md)
+2. ▧ **Slice B. Spot collector and reception dashboard.** [Implementation prompt](docs/development/implementation-prompts/b-spot-collector.md)
+3. ▧ **Slice C. Pi/Pico transmission collection and timeline.** [Implementation prompt](docs/development/implementation-prompts/c-transmission-collection.md)
+4. ▧ **Slice D. Combined transmission/reception view.** [Implementation prompt](docs/development/implementation-prompts/d-combined-view.md)
+5. ▧ **Slice E. Advisory frequency-consensus calibration.** [Implementation prompt](docs/development/implementation-prompts/e-frequency-advice.md)
