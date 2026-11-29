@@ -780,7 +780,7 @@ The PNG previews correspond to the editable SVGs at 1,440-pixel desktop and 390-
 
 The slices are sequential review boundaries. Plan publication alone authorizes no implementation, deployment, or hardware work. Core slice acceptance uses published inputs or fixtures delivered with that slice. Optional metadata, journals, and noise have separate acceptance cases when enabled. Evaluate downstream matcher or advice effects in D or E once available. Each slice requires its own implementation authorization.
 
-The published CLI implements parts of slices A–D. Each slice remains open against its full criteria below. The [README](../../README.md) gives the commands and describes their output.
+The published CLI implements parts of slices A–D. Each slice remains open against its full criteria below. The [operator manual](../../docs/index.md) gives the commands and describes their output.
 
 | Slice | Available in the CLI | Remaining work includes |
 | --- | --- | --- |

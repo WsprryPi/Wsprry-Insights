@@ -5,3 +5,5 @@ The [major-1 observation schema](wsprry_history/contract-1.schema.json) is an un
 The matcher implements the WSPR callsign hash using Bob Jenkins’s lookup3/hashlittle algorithm with seed 146 and a 15-bit result. The parity suite builds the Pi and Pico reference encoders from separately supplied source checkouts. The package contains the History matcher. [Pinned Pico encoding source](https://github.com/WsprryPi/WsprryPico/blob/61dad03f53f8e1e07a131aa8c790f3aa8c07efc6/src/encoding/wspr_plan.cpp)
 
 Runtime dependencies are declared in [pyproject.toml](pyproject.toml) and distributed under their respective licenses. Use of public reception data is subject to the provider’s conditions. [WSPR Live](https://wspr.live/)
+
+The handbook adapts the WsprryPi-Docs build setup, stylesheet, favicon, and accessible navigation under its MIT license. [Source revision](https://github.com/WsprryPi/WsprryPi-Docs/tree/051cf4656c82dc2d1b9e98982b2f3cd76bf97bd3) · [Original license](licenses/WsprryPi-Docs-MIT.txt)

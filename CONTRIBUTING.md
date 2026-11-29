@@ -1,10 +1,10 @@
 # Contributing
 
-Use `main` as the base for changes. Check the [governing plan](docs/development/transmission-history-grafana-plan.md) for the affected slice and the [project contract](CONTRACT.md) for ownership. In a pull request, describe the behavior change, the evidence used to verify it, and any remaining limitations. Keep prose paragraphs on one source line.
+Use `main` as the base for changes. Check the [governing plan](engineering/development/transmission-history-grafana-plan.md) for the affected slice and the [project contract](CONTRACT.md) for ownership. In a pull request, describe the behavior change, the evidence used to verify it, and any remaining limitations. Keep prose paragraphs on one source line.
 
 ## Verification
 
-Install the package in a Python 3.10+ virtual environment as described in the [README](README.md#run-one-slot). The matching suite compiles the two reference encoders with a C++20 compiler. For the reviewed baseline, use WsprryPi at `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico at `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. The paths can be supplied explicitly.
+Install the package in a Python 3.10+ virtual environment as described in the [operator manual](docs/run-one-slot.md). The matching suite compiles the two reference encoders with a C++20 compiler. For the reviewed baseline, use WsprryPi at `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico at `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. The paths can be supplied explicitly.
 
 ```sh
 python -B tests/spot_matching/verify.py --pi ../WsprryPi --pico ../WsprryPico
@@ -17,5 +17,20 @@ HISTORY_TEST_ADMIN_DSN="dbname=postgres" python -B -m unittest discover -s tests
 ```
 
 Supply a minimal software fixture for a regression. Review station identifiers, locations, captures, and connection details before sharing evidence. Keep private station exports and credentials outside the repository. Report sensitive issues through the [security policy](SECURITY.md).
+
+## Build the operator manual
+
+Keep consumer documentation in `docs/` and engineering plans, prompts, and mockups in `engineering/development/`. Add operator pages to the table of contents in [the manual](docs/index.md). To build the handbook from the repository root with the same Python version as Read the Docs, run the following commands.
+
+```sh
+python3.11 -m venv docs/.venv
+. docs/.venv/bin/activate
+python -m pip install -r docs/requirements.txt
+make -C docs html SPHINXOPTS="-E -a -n -W --keep-going"
+```
+
+Open `docs/_build/html/index.html` to read the manual locally.
+
+## Licensing
 
 Original contributions use the [MIT license](LICENSE). For copied material, record its source, revision, applicable license, and notice in [third-party notices](THIRD_PARTY_NOTICES.md).

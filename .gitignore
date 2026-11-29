@@ -6,6 +6,9 @@ dist/
 .pytest_cache/
 .DS_Store
 
-# Private exports produced by the README capture example.
+# Private exports produced by the operator manual capture example.
 frames.ndjson
 frames.ndjson.tmp
+
+# Local Sphinx output.
+docs/_build/
