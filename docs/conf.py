@@ -13,7 +13,7 @@ source_suffix = {".md": "markdown"}
 root_doc = "index"
 language = "en"
 exclude_patterns = ["_build", ".venv", "Thumbs.db", ".DS_Store"]
-myst_enable_extensions = ["colon_fence", "deflist", "tasklist"]
+myst_enable_extensions = ["colon_fence", "deflist", "html_image", "tasklist"]
 myst_heading_anchors = 3
 
 html_title = f"{project} operator manual"

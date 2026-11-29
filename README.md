@@ -1,5 +1,7 @@
 # Wsprry History
 
+<img src="docs/_static/WsprryPi_Logo.png" alt="WsprryPi raspberry and waveform logo" width="144">
+
 Wsprry History collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The command-line collector runs on demand and stores its evidence in PostgreSQL.
 
 ## Run one slot
