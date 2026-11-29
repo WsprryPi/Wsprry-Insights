@@ -2,13 +2,13 @@
 
 ## Status and scope
 
-Tracking issue: [WsprryPi #477](https://github.com/WsprryPi/WsprryPi/issues/477).
+WsprryPi completed its producer handoff, including Pico delivery, and transferred consumer tracking to the Wsprry History repository and its Codex project. [WsprryPi TODO item 9 handoff](https://github.com/WsprryPi/WsprryPi/commit/faca891a4592e326211f543b9810742a1194953c) · [Original WsprryPi issue #477](https://github.com/WsprryPi/WsprryPi/issues/477)
 
-This file, `docs/development/transmission-history-grafana-plan.md` on `WsprryPi/Wsprry-History` `main`, is the authoritative implementation plan for Wsprry History. WsprryPi TODO links and any copied plans are references to this authority, not independent specifications. The pinned producer contracts govern supplied evidence. Use this plan for consumer behavior when the tracking issue, older diagrams, or local candidate code describe an earlier design. Work in the Wsprry History project follows this plan and its acceptance gates. Plan publication authorizes no implementation or deployment.
+This file on `WsprryPi/Wsprry-History` `main` is the authoritative implementation plan for the consumer. The pinned producer contracts govern the evidence each transmitter supplies. The [implementation slices and acceptance criteria](#implementation-slices-and-acceptance-criteria) govern History implementation and review. Each slice and any deployment require separate authorization.
 
 The repository includes an on-demand collector for the two major-1 Pi observation streams, PostgreSQL evidence retention, bounded wspr.live slot/band queries, and matched, ambiguous, and unmatched associations with optional station metadata off. The [repository README](../../README.md) describes the repository entry point; this plan governs the remaining consumer service, Grafana views, SigMonD receiver evidence, and optional enrichments. No station deployment or RF qualification is implied.
 
-Current producer inspection references: WsprryPi `devel` at `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico `devel` at `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. Item 9 marks the WsprryPi producer complete, including Pico delivery; History consumer work remains separately tracked. Use the pinned [consumer handoff](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/consumer-handoff.md), [major-1 schema](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/contract-1.schema.json), [fixtures](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/fixtures.json), and [validation manifest](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/validation.md) as the source-contract baseline. Inspection refs do not establish deployment or physical qualification of this collector. Historical source citations below explain earlier limitations only and must not override the delivered contract.
+The reviewed producer revisions are WsprryPi `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. Use the pinned [consumer handoff](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/consumer-handoff.md), [major-1 schema](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/contract-1.schema.json), [fixtures](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/fixtures.json), and [validation manifest](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/validation.md) as the source-contract baseline. Inspection refs do not establish deployment or physical qualification of this collector. Historical source citations below explain earlier limitations only and must not override the delivered contract.
 
 ## Delivered producer boundary and remaining consumer work
 
@@ -779,6 +779,16 @@ The PNG previews correspond to the editable SVGs at 1,440-pixel desktop and 390-
 ## Implementation slices and acceptance criteria
 
 The slices are sequential review boundaries. Plan publication alone authorizes no implementation, deployment, or hardware work. Core slice acceptance uses published inputs or fixtures delivered with that slice. Optional metadata, journals, and noise have separate acceptance cases when enabled. Evaluate downstream matcher or advice effects in D or E once available. Each slice requires its own implementation authorization.
+
+The published CLI implements parts of slices A–D. Each slice remains open against its full criteria below. The [README](../../README.md) gives the commands and describes their output.
+
+| Slice | Available in the CLI | Remaining work includes |
+| --- | --- | --- |
+| A · Data foundation | PostgreSQL evidence schema, major-1 page validation, and hardware-free fixtures | Complete the field and retention mapping and the deployment proposal |
+| B · Spot collection | Fetch or refresh one UTC slot and band from `wspr.rx`. A failed refresh preserves the previous successful snapshot | Scheduled polling, bounded backfill, SigMonD retrieval, and the reception dashboard |
+| C · Transmission collection | Capture native `read` and Pico `read_pico` pages, import a trusted export transactionally, and deduplicate physical completions on replay | Automatic forwarding and recovery, the completed-transmission timeline, and the collection-health view |
+| D · Reception matching | Report matched, ambiguous, and unmatched spots from stored evidence. Rerunning the report incorporates late frames and refreshed spots | Linked Grafana drill-downs, versioned decisions, and qualification of frequency tolerances |
+| E · Frequency advice | Planned | Qualify reference evidence, uncertainty, and correction advice |
 
 ### Slice A: Data foundation and access verification
 
