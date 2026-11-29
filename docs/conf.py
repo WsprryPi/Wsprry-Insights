@@ -28,6 +28,7 @@ html_theme_options = {
     "titles_only": True,
 }
 templates_path = ["_templates"]
+html_logo = "_static/WsprryPi_Logo.png"
 html_favicon = "_static/favicon.ico"
 html_static_path = ["_static"]
 html_css_files = ["css/custom.css"]

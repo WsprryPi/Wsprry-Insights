@@ -6,4 +6,4 @@ The matcher implements the WSPR callsign hash using Bob Jenkins’s lookup3/hash
 
 Runtime dependencies are declared in [pyproject.toml](pyproject.toml) and distributed under their respective licenses. Use of public reception data is subject to the provider’s conditions. [WSPR Live](https://wspr.live/)
 
-The handbook adapts the WsprryPi-Docs build setup, stylesheet, favicon, and accessible navigation under its MIT license. [Source revision](https://github.com/WsprryPi/WsprryPi-Docs/tree/051cf4656c82dc2d1b9e98982b2f3cd76bf97bd3) · [Original license](licenses/WsprryPi-Docs-MIT.txt)
+The handbook adapts the WsprryPi-Docs build setup, stylesheet, logo, antenna artwork, favicon, and accessible navigation under its MIT license. [Source revision](https://github.com/WsprryPi/WsprryPi-Docs/tree/051cf4656c82dc2d1b9e98982b2f3cd76bf97bd3) · [Original license](licenses/WsprryPi-Docs-MIT.txt)
