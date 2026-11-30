@@ -27,6 +27,8 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 3. Run native Pi history unattended
 
+[Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
+
 - Confirm provider permission, intended dashboard audience, shared request quota, and live field conventions. Enroll dated callsigns and bands, enable polling and reconciliation, and connect the reception, transmission, and combined dashboards. Add direct SigMonD collection when access and its dated receiver roster are confirmed.
 - Qualify the matching tolerance for the feed, receiver, band, and date used in the pilot. The default ±5 Hz window has fixture evidence. Verify the dashboard distinguishes a match, ambiguity, incomplete retrieval, and a completed search with zero candidates.
 - Interrupt the collector, queue station observations, restore connectivity, and verify replay. Exercise reboot, credential rotation, and restoration of an off-host backup into an isolated database. Use observed database and queue growth to set storage and recovery targets.
