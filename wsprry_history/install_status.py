@@ -4,7 +4,9 @@ import argparse
 import grp
 import os
 import pwd
+import sqlite3
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -85,10 +87,30 @@ def inspect():
     return enabled, missing
 
 
+def last_acceptance():
+    station.accounts(station.FORWARDER)
+    path = station.STATE / "queue.sqlite"
+    if not path.exists():
+        print("last durable central acceptance: none recorded")
+        return
+    # Do not create a spool, migrate it, or write pragmas from a status query.
+    with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2) as db:
+        handoff.check(db.execute("SELECT pi FROM identity").fetchall() == [(station.forward_config()["pi"],)])
+        last = db.execute("SELECT max(last_success) FROM delivery_status").fetchone()[0]
+    print("last durable central acceptance (Unix UTC):", last if last is not None else "none recorded")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--gate", action="store_true", help=argparse.SUPPRESS)
+    cli.add_argument("--last-acceptance", action="store_true", help=argparse.SUPPRESS)
     args = cli.parse_args()
+    if args.last_acceptance:
+        try:
+            last_acceptance()
+        except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
+            sys.exit(f"unable to read retained queue status: {exc}")
+        return
     if args.gate:
         READY.unlink(missing_ok=True)
     try:
@@ -102,7 +124,13 @@ def main():
     else:
         if args.gate:
             READY.touch(mode=0o600)
-        print("locally provisioned; inspect wsprry_history.station status as the forwarder for last durable acceptance")
+        print("locally provisioned", flush=True)
+        if not args.gate:
+            if not station.STATE.exists():
+                print("last durable central acceptance: none recorded")
+            else:
+                subprocess.run(["runuser", "-u", station.FORWARDER, "--", sys.executable, "-I", "-m",
+                                "wsprry_history.install_status", "--last-acceptance"], check=True)
 
 
 if __name__ == "__main__":

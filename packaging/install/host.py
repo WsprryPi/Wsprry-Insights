@@ -314,7 +314,7 @@ def install(args):
         for service_user in ("wsprry-history-ingest", "wsprry-history-poll"):
             peer = run("runuser", "-u", service_user, "--", "psql", "-XAtw", "-h", "/var/run/postgresql",
                        "-p", "5432", "-d", args.database, "-c", "SELECT system_user", capture=True,
-                       env={"PATH": "/usr/bin:/bin"}, cwd="/")
+                       env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin"}, cwd="/")
             if peer != "peer:" + service_user:
                 raise ValueError(f"local peer authentication required for {service_user}")
         atomic(ETC/"server-chain.pem", args.chain.read_bytes())
@@ -385,6 +385,6 @@ with open("/run/wsprry-history-install.lock", "a") as lock:
                 subprocess.run(["runuser", "-u", args.owner, "--", "psql", "-XAtw", "-h", "/var/run/postgresql",
                                 "-p", "5432", "-d", args.database, "-c",
                                 "SELECT 'Installed schema '||max(version) FROM wsprry_history.schema_version"],
-                               cwd="/", env={"PATH":"/usr/bin:/bin"})
+                               cwd="/", env={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin"})
         sys.exit(f"{ROLE} {META['version']} ({META['commit']}) installation incomplete: {exc}. "
                  "Review the selected schema and installed runtime, then rerun the compatible artifact with the same inputs.")

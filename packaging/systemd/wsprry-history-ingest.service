@@ -1,6 +1,7 @@
 [Unit]
 Description=Wsprry Insights HTTPS ingestion
 After=network.target postgresql.service
+ConditionPathExists=/etc/wsprry-history/credentials/fence
 
 [Service]
 User=wsprry-history-ingest
