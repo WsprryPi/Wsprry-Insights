@@ -26,9 +26,9 @@ The deferred collector platforms can be revisited independently of the native Pi
 [Phase 1 implementation plan](engineering/plans/phase-1-installers.md)
 
 - Wsprry Insights owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
-- Wsprry Insights also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. The WsprryPi installer offers **Forward station history** as an opt-in choice and configures the backend to start with `--history-observation` on every service start. An attached Pico uses its enrolled Pi’s reader and forwarder.
-- Allow station installation before enrollment. Show *installed, awaiting enrollment* until the collector endpoint, certificate trust, and forwarding credential are configured.
-- Document **Install the collector** in the Insights manual and **Forward station history** in the WsprryPi installation guide. Show where each service runs, prerequisites for each host, and upgrade behavior. Link both guides to the same station enrollment procedure. [Existing provisioning procedure](docs/transmission.md)
+- Wsprry Insights also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. A fresh station installation defaults to forwarding off. An ordinary upgrade preserves the saved preference, credentials, checkpoints, and queued observations. An attached Pico uses its enrolled Pi’s reader and forwarder.
+- After installation, select each participating Pi and review its HTTPS collector destination. The station can save the destination while enrollment is pending. Provision trust and a station-bound credential through the protected transfer procedure. Enabling or disabling forwarding is a separate operator decision.
+- WsprryPi owns **Setup → Wsprry Insights**, the producer’s `--history-observation` option, and any safe transmitter restart. Insights supplies the local station commands that Setup invokes. [Install the collector](docs/install-collector.md) · [Station control and enrollment](docs/transmission.md#change-a-stations-collector)
 
 **Completion criterion.** Verify clean installation, rerun, upgrade, and reboot on the target OS. Confirm that the station reports its enrollment state and that upgrades preserve existing Insights data, credentials, and queued observations.
 
@@ -36,7 +36,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 [Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
 
-- Install the collector and enable forwarding on one Pi. Enroll the verified executor identity, provision the credential and certificate trust, and confirm the first durable delivery centrally.
+- Install the collector and station package, verify one native Pi’s identity, and enroll it at the selected HTTPS origin. Enable forwarding for that reviewed destination, verify observation is active on the running producer, and confirm a fresh durable delivery at that collector. The pilot can use the installed station commands. Record a Setup result only on a WsprryPi build verified through the protected routes. [Station archive and qualification](engineering/development/station-destination.md)
 - Use one known native WSPR completion on one band. With permission for a bounded wspr.live query, retrieve its slot and inspect the frame, candidate decodes, and retrieval status. Independently import a trusted capture of the same slot and replay it.
 - Use the pilot to write a **First station** quickstart. Show what the operator sees at enrollment, first delivery, and first report, including how to distinguish a successful search with zero reports from a failed or incomplete search. [Run one slot](docs/run-one-slot.md) · [Read the report](docs/read-the-report.md)
 
