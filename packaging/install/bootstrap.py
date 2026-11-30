@@ -16,6 +16,9 @@ with ZipFile(sys.argv[0]) as archive:
     if os.geteuid() or sys.platform != "linux":
         sys.exit("Run the verified installer as root on the selected Linux/systemd host.")
     with tempfile.TemporaryDirectory(dir="/var/tmp", prefix="wsprry-install-") as work:
+        # The temporary directory stays private. Installed units and grant files
+        # must be readable by their service and migration identities.
+        os.umask(0o022)
         archive.extractall(work)
         subprocess.run([sys.executable, "-I", str(Path(work)/"installer"/"host.py"), *sys.argv[1:]],
                        check=True)

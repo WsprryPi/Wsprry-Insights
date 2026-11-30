@@ -15,6 +15,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -202,6 +203,9 @@ def tls_inputs(args):
     result = run("openssl", "x509", "-in", args.chain, "-noout", "-checkhost", args.hostname, capture=True)
     if not result.endswith(" does match certificate"):
         raise ValueError("certificate does not cover selected hostname")
+    start = run("openssl", "x509", "-in", args.chain, "-noout", "-startdate", capture=True)
+    if ssl.cert_time_to_seconds(start.removeprefix("notBefore=")) > time.time():
+        raise ValueError("certificate is not yet valid")
     run("openssl", "x509", "-in", args.chain, "-noout", "-checkend", "0")
     for dest, src, mode in ((ETC/"server-chain.pem",args.chain,None),(CREDS/"server-key",args.key,0o600)):
         if os.path.lexists(dest):
@@ -256,8 +260,8 @@ def install(args):
     services = {}
     runtime = stage(args)
     if ROLE == "collector":
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", args.database):
-            raise ValueError("expected a simple PostgreSQL database name")
+        if not args.database.isprintable() or not 1 <= len(args.database.encode()) <= 63:
+            raise ValueError("expected a printable PostgreSQL database name of at most 63 bytes")
         if any(state.get("database", args.database) != args.database for state in (saved, journal)):
             raise ValueError("database conflicts with the prior installation")
         tls_inputs(args)
@@ -275,7 +279,8 @@ def install(args):
         data = src.read_bytes()
         if ROLE == "collector":
             data = data.replace(b"Environment=PGDATABASE=wsprry_history\n", b"")
-            data = data.replace(b"[Service]\n", ("[Service]\nEnvironment=PGDATABASE=" + args.database +
+            name = args.database.replace(chr(92), chr(92)*2).replace('"', chr(92)+'"').replace("%", "%%")
+            data = data.replace(b"[Service]\n", ('[Service]\nEnvironment="PGDATABASE=' + name + '"'
                                 " PGHOST=/var/run/postgresql PGPORT=5432\n").encode())
         digest = hashlib.sha256(data).hexdigest()
         if os.path.lexists(dest):
@@ -341,8 +346,8 @@ def install(args):
                                *(["--fresh-digest", file_hash] if activate else []))
         for service_user in ("wsprry-history-ingest", "wsprry-history-poll"):
             peer = run("runuser", "-u", service_user, "--", "psql", "-XAtw", "-h", "/var/run/postgresql",
-                       "-p", "5432", "-d", args.database, "-c", "SELECT system_user", capture=True,
-                       env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin"}, cwd="/")
+                       "-p", "5432", "-c", "SELECT system_user", capture=True,
+                       env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "PGDATABASE": args.database}, cwd="/")
             if peer != "peer:" + service_user:
                 raise ValueError(f"local peer authentication required for {service_user}")
         atomic(ETC/"server-chain.pem", args.chain.read_bytes())
@@ -416,8 +421,8 @@ with open("/run/wsprry-history-install.lock", "a") as lock:
                   f"candidate: {META['commit']}", file=sys.stderr)
             if ROLE == "collector":
                 subprocess.run(["runuser", "-u", args.owner, "--", "psql", "-XAtw", "-h", "/var/run/postgresql",
-                                "-p", "5432", "-d", args.database, "-c",
+                                "-p", "5432", "-c",
                                 "SELECT 'Installed schema '||max(version) FROM wsprry_history.schema_version"],
-                               cwd="/", env={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin"})
+                               cwd="/", env={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin", "PGDATABASE":args.database})
         sys.exit(f"{ROLE} {META['version']} ({META['commit']}) installation incomplete: {exc}. "
                  "Review the selected schema and installed runtime, then rerun the compatible artifact with the same inputs.")
