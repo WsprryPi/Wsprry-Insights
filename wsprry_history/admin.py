@@ -1,6 +1,7 @@
 """Local database-owner operations. Station tokens are never administration credentials."""
 
 import argparse
+import json
 import os
 import secrets
 from pathlib import Path
@@ -39,6 +40,72 @@ def manage(db, args):
             (args.pi,),
         ):
             print(*row)
+    elif name == "restore-hold":
+        db.execute("DELETE FROM wsprry_history.ingestion_fence")
+        db.execute("UPDATE wsprry_history.station SET enabled=false")
+        db.execute(
+            "UPDATE wsprry_history.station_key SET retired=coalesce(retired,clock_timestamp())"
+        )
+        db.execute("UPDATE wsprry_history.pico_grant SET suspended=true")
+        db.execute(
+            "INSERT INTO wsprry_history.recovery_review(decision,evidence) VALUES('restore hold',%s)",
+            (args.evidence,),
+        )
+    elif name in ("resume", "confirm-grant", "suspect"):
+        wire.check(bool(args.evidence))
+        if name == "resume":
+            result = db.execute(
+                "UPDATE wsprry_history.station SET enabled=true WHERE pi=%s RETURNING pi",
+                (args.pi,),
+            )
+        elif name == "confirm-grant":
+            result = db.execute(
+                "UPDATE wsprry_history.pico_grant SET suspended=false WHERE assignment=%s AND closed IS NULL RETURNING pi",
+                (args.assignment,),
+            )
+        else:
+            result = db.execute(
+                "UPDATE wsprry_history.station_key SET suspect_from=%s,suspect_until=%s WHERE key_id=%s AND %s::timestamptz<%s::timestamptz RETURNING pi",
+                (args.first, args.until, args.key, args.first, args.until),
+            )
+        row = result.fetchone()
+        wire.check(row is not None)
+        db.execute(
+            "INSERT INTO wsprry_history.recovery_review(pi,decision,evidence) VALUES(%s,%s,%s)",
+            (row[0], name, args.evidence),
+        )
+    elif name == "reconcile":
+        with Path(args.file).open("rb") as f:
+            data = f.read(65537)
+        wire.check(len(data) <= 65536)
+        receipt = json.loads(data)
+        wire.fields(receipt, "pi batch accepted")
+        pi = wire.identifier(receipt["pi"])
+        wire.check(
+            wire.HASH.fullmatch(receipt["batch"])
+            and 0 < len(receipt["accepted"]) <= 256
+        )
+        missing = 0
+        for entry in receipt["accepted"]:
+            wire.fields(entry, "id digest status")
+            wire.check(
+                entry["status"] == "accepted" and wire.HASH.fullmatch(entry["digest"])
+            )
+            if not db.execute(
+                "SELECT 1 FROM wsprry_history.delivery WHERE (pi,id,digest)=(%s,%s,%s)",
+                (pi, wire.identifier(entry["id"]), entry["digest"]),
+            ).fetchone():
+                missing += 1
+        decision = (
+            "acknowledged data missing; extent unknown"
+            if missing
+            else "last receipt reconciled"
+        )
+        db.execute(
+            "INSERT INTO wsprry_history.recovery_review(pi,decision,evidence) VALUES(%s,%s,%s)",
+            (pi, decision, receipt["batch"]),
+        )
+        print(decision, missing)
     elif name == "activate":
         value = secrets.token_hex(32)
         fd = os.open(
@@ -93,6 +160,11 @@ def main():
         "revoke": "key",
         "key-status": "pi",
         "activate": "file",
+        "restore-hold": "evidence",
+        "resume": "pi evidence",
+        "confirm-grant": "assignment evidence",
+        "suspect": "key first until evidence",
+        "reconcile": "file",
         "close": "",
         "retire": "assignment position evidence",
         "commission": "pi pico assignment epoch evidence",

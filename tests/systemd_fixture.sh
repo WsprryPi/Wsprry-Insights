@@ -78,3 +78,52 @@ systemctl start wsprry-history-ingest
 wait_for "select count(*)>0 from wsprry_history.collection_health where reachability='unavailable'" t
 kill -0 "$producer"
 echo 'Pinned producer, packaged identities, systemd restrictions, TLS, spool restart, and PostgreSQL recovery passed.'
+# A loopback-only SSH listener, fresh host key and restricted transfer key exercise the operator commands.
+ssh-keygen -q -t ed25519 -N '' -f "$work/ssh-host"
+ssh-keygen -q -t ed25519 -N '' -f "$work/ssh-client"
+printf 'restrict,command="%s/python -m wsprry_history.provision receive" %s\n' "$opt" "$(cat "$work/ssh-client.pub")" > /root/history-fixture-authorized-keys
+printf '[127.0.0.1]:22553 %s\n' "$(cat "$work/ssh-host.pub")" > "$work/known_hosts"
+mkdir -p /run/sshd
+cat > "$work/sshd_config" <<EOF
+Port 22553
+ListenAddress 127.0.0.1
+PidFile $work/sshd.pid
+HostKey $work/ssh-host
+AuthorizedKeysFile /root/history-fixture-authorized-keys
+AllowUsers root
+PermitRootLogin forced-commands-only
+UsePAM yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowTcpForwarding no
+EOF
+/usr/sbin/sshd -f "$work/sshd_config"
+prior=$(sql "select key_id from wsprry_history.station_key")
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin rotate "$station" "$prior" "$transfer/next"
+install -m 0600 "$transfer/next" "$work/next"
+provision(){ "$opt/python" -m wsprry_history.provision send root@127.0.0.1 "$work/next" --known-hosts "$work/known_hosts" --port 22553 --identity "$work/ssh-client"; }
+# Closed fence allows TLS verification but prevents first delivery while qualifying rollback.
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin close
+reader_pid=$(systemctl show -p MainPID --value wsprry-history-reader)
+provision
+cmp -s "$base/credentials/token.previous" "$transfer/token"
+"$opt/python" -m wsprry_history.provision rollback
+cmp -s "$base/credentials/token" "$transfer/token"
+provision
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin activate "$transfer/new-fence"
+install -m 0600 "$transfer/new-fence" "$base/credentials/fence"
+systemctl restart wsprry-history-ingest
+[[ "$(systemctl show -p MainPID --value wsprry-history-reader)" == "$reader_pid" ]]
+systemctl stop wsprry-history-reader
+sleep 3
+systemctl start wsprry-history-reader
+wait_for "select first_delivery is not null from wsprry_history.station_key where replaces is not null" t
+[[ "$(sql "select retired is not null from wsprry_history.station_key where key_id='$prior'")" == t ]]
+"$opt/python" -m wsprry_history.provision confirm
+[[ ! -e "$base/credentials/token.previous" ]]
+kill "$(cat "$work/sshd.pid")"
+unlink "$work/next"
+unlink "$transfer/next"
+unlink "$transfer/token"
+kill -0 "$producer"
+echo 'Verified SSH transfer, TLS preflight, rollback before first receipt, and forwarder-only rotation passed.'

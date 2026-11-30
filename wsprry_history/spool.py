@@ -44,7 +44,7 @@ class Spool:
               CREATE TABLE IF NOT EXISTS checkpoint(lane TEXT PRIMARY KEY,pos TEXT,policy TEXT,health TEXT,reported INTEGER,unknown_loss INTEGER NOT NULL DEFAULT 0);
               CREATE TABLE IF NOT EXISTS queue(seq INTEGER PRIMARY KEY,id TEXT UNIQUE NOT NULL,origin TEXT NOT NULL,
                 created INTEGER NOT NULL,payload BLOB NOT NULL, retry INTEGER NOT NULL DEFAULT 0);
-              CREATE TABLE IF NOT EXISTS delivery_status(singleton INTEGER PRIMARY KEY, last_success INTEGER);
+              CREATE TABLE IF NOT EXISTS delivery_status(singleton INTEGER PRIMARY KEY, last_success INTEGER,receipt BLOB);
               CREATE INDEX IF NOT EXISTS queue_origin ON queue(origin,seq);""")
             self.db.execute(
                 "INSERT INTO identity SELECT ? WHERE NOT EXISTS(SELECT 1 FROM identity)",
@@ -112,6 +112,21 @@ class Spool:
                     {"previous": after, "reason": reply["reason"]},
                     now,
                 )
+            scope, start = wire.position(lane, reply["start"])
+            if reply["reason"] in ("initial", "expired"):
+                previous = wire.position(lane, after)[1] if after else 0
+                if previous < start:
+                    self.put(
+                        lane,
+                        "loss",
+                        reply["start"],
+                        policy,
+                        {
+                            "first": wire.token(lane, scope, previous + 1),
+                            "reason": "source_window",
+                        },
+                        now,
+                    )
             if reply["items"] and not ordinary:
                 self.put(
                     lane,
@@ -224,7 +239,7 @@ class Spool:
         # the same transaction. Keep loss/boundary witnesses until delivery.
         with self.db:
             rows = self.db.execute(
-                "SELECT seq,payload FROM queue WHERE created<=? AND json_extract(CAST(payload AS TEXT),'$.kind') IN ('event','excluded','health') ORDER BY seq LIMIT 64",
+                "SELECT seq,payload FROM queue WHERE created<=? AND json_extract(CAST(payload AS TEXT),'$.position') IS NOT NULL AND json_extract(CAST(payload AS TEXT),'$.kind') IN ('event','excluded','health') ORDER BY seq LIMIT 64",
                 (now - MAX_AGE,),
             ).fetchall()
             for seq, data in rows:
@@ -247,29 +262,35 @@ class Spool:
     def batch(self, now):
         # Select origin heads using the small covering index. Sorting whole
         # observation bodies would spill an outage-sized queue to temporary disk.
-        heads = self.db.execute("""SELECT q.origin FROM queue q JOIN (
+        heads = self.db.execute(
+            """SELECT q.origin FROM queue q JOIN (
             SELECT origin,min(seq) AS seq FROM queue GROUP BY origin) h USING(origin,seq)
-            WHERE q.retry<=? ORDER BY seq LIMIT 256""",(now,)).fetchall()
+            WHERE q.retry<=? ORDER BY seq LIMIT 256""",
+            (now,),
+        ).fetchall()
         records = []
-        size = len(wire.encode({"v":1,"pi":self.pi,"records":[]}))
+        size = len(wire.encode({"v": 1, "pi": self.pi, "records": []}))
         with ExitStack() as opened:
-            pending=deque()
+            pending = deque()
             for (origin,) in heads:
-                cursor=self.db.execute("SELECT retry,payload FROM queue WHERE origin=? ORDER BY seq LIMIT 256",(origin,))
+                cursor = self.db.execute(
+                    "SELECT retry,payload FROM queue WHERE origin=? ORDER BY seq LIMIT 256",
+                    (origin,),
+                )
                 opened.callback(cursor.close)
                 pending.append(cursor)
-            while pending and len(records)<wire.MAX_ITEMS:
-                cursor=pending.popleft()
-                row=cursor.fetchone()
-                if row is None or row[0]>now:
+            while pending and len(records) < wire.MAX_ITEMS:
+                cursor = pending.popleft()
+                row = cursor.fetchone()
+                if row is None or row[0] > now:
                     continue
-                payload=row[1]
-                size+=len(payload)+bool(records)
-                if size>wire.BATCH_BYTES:
+                payload = row[1]
+                size += len(payload) + bool(records)
+                if size > wire.BATCH_BYTES:
                     break
                 records.append(json.loads(payload))
                 pending.append(cursor)
-        return {"v":1,"pi":self.pi,"records":records}
+        return {"v": 1, "pi": self.pi, "records": records}
 
     def acknowledge(self, batch, response, now):
         wire.fields(response, "v batch results")
@@ -290,9 +311,6 @@ class Spool:
                 )
                 if result["status"] == "accepted":
                     self.db.execute(
-                        "INSERT OR REPLACE INTO delivery_status VALUES(1,?)", (now,)
-                    )
-                    self.db.execute(
                         "DELETE FROM queue WHERE id=? AND payload=?",
                         (rec["id"], wire.encode(rec)),
                     )
@@ -300,6 +318,24 @@ class Spool:
                     self.db.execute(
                         "UPDATE queue SET retry=? WHERE id=?", (now + 300, rec["id"])
                     )
+
+            accepted = [r for r in rows if r["status"] == "accepted"]
+            if accepted:
+                receipt = {
+                    "pi": self.pi,
+                    "batch": response["batch"],
+                    "accepted": accepted,
+                }
+                self.db.execute(
+                    "INSERT OR REPLACE INTO delivery_status VALUES(1,?,?)",
+                    (now, wire.encode(receipt)),
+                )
+
+    def receipt(self):
+        row = self.db.execute(
+            "SELECT receipt FROM delivery_status WHERE singleton=1"
+        ).fetchone()
+        return json.loads(row[0]) if row else None
 
     def status(self):
         used, physical = self.usage()

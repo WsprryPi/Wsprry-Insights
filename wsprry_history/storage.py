@@ -68,6 +68,15 @@ def evidence(db, pi, position, key, body, completed, frames, planned, frequency,
         projection["calls"] = sorted(f.calls)
     slot = int(planned) // (120 * NS) * 120 if planned else None
     frame_key, body_digest = canonical(key), digest(body)
+    if db.execute(
+        "SELECT 1 FROM wsprry_history.frame_witness WHERE frame_key=%s AND expired LIMIT 1",
+        (frame_key,),
+    ).fetchone():
+        db.execute(
+            "INSERT INTO wsprry_history.frame_witness(frame_key,digest,expired) VALUES(%s,%s,true) ON CONFLICT DO NOTHING",
+            (frame_key, body_digest),
+        )
+        return
     db.execute(
         """INSERT INTO wsprry_history.frame_evidence VALUES (%s,%s,%s,%s,%s,%s,%s)
                   ON CONFLICT DO NOTHING""",

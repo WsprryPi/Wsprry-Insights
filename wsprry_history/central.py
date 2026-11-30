@@ -92,7 +92,7 @@ def authorize_origin(db, pi, row):
     # assignment ID can never reopen its original grant.
     grant = db.execute(
         """SELECT closed IS NULL,incarnation,last_position,drain_until>clock_timestamp()
-        FROM wsprry_history.pico_grant WHERE pi=%s AND pico=%s AND assignment=%s AND epoch=%s FOR SHARE""",
+        FROM wsprry_history.pico_grant WHERE pi=%s AND pico=%s AND assignment=%s AND epoch=%s AND NOT suspended FOR SHARE""",
         (pi, row["pico"], row["assignment"], row["epoch"]),
     ).fetchone()
     if not grant:
@@ -169,7 +169,7 @@ def validate_record(pi, r):
         wire.check(kind in ("excluded", "loss"))
         wire.fields(body, "first reason" if kind == "loss" else "first")
         if kind == "loss":
-            wire.check(body["reason"] in ("capacity", "expired"))
+            wire.check(body["reason"] in ("capacity", "expired", "source_window"))
         scope, first = wire.position(lane, body["first"])
         s, last = wire.position(lane, pos)
         wire.check(s == scope and first <= last)
@@ -191,6 +191,7 @@ def accept(db, batch, bearer, fence):
     seen = set()
     with db.transaction():
         key, replaces = authenticate(db, pi, bearer, fence)
+        assignments = set()
         for rec in records:
             stream = validate_record(pi, rec)
             ident = rec["id"]
@@ -204,6 +205,8 @@ def accept(db, batch, bearer, fence):
             )
             status = "withheld"
             if allowed:
+                if rec["kind"] == "event" and rec["lane"] == "pico":
+                    assignments.add(rec["body"]["assignment"])
                 inserted = db.execute(
                     """INSERT INTO wsprry_history.delivery(pi,id,digest,key_id,kind,lane,position,policy,sample)
                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id""",
@@ -240,6 +243,20 @@ def accept(db, batch, bearer, fence):
                         (pi, ident, digest, key),
                     )
             results.append({"id": ident, "digest": digest, "status": status})
+        if not db.execute(
+            "SELECT expires>clock_timestamp() FROM wsprry_history.station_key WHERE key_id=%s",
+            (key,),
+        ).fetchone()[0]:
+            raise Unauthorized("expired")
+        if (
+            assignments
+            and db.execute(
+                """SELECT EXISTS(SELECT FROM wsprry_history.pico_grant WHERE assignment=ANY(%s)
+                 AND drain_until<=clock_timestamp())""",
+                (list(assignments),),
+            ).fetchone()[0]
+        ):
+            raise Unauthorized("drain expired")
         if any(r["status"] == "accepted" for r in results):
             db.execute(
                 "UPDATE wsprry_history.station_key SET first_delivery=coalesce(first_delivery,now()) WHERE key_id=%s",

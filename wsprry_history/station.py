@@ -284,15 +284,14 @@ def forward():
 
 def main():
     cli = argparse.ArgumentParser()
-    cli.add_argument("role", choices=["reader", "forwarder", "upload", "status"])
+    cli.add_argument("role", choices=["reader", "forwarder", "upload", "status", "receipt"])
     role = cli.parse_args().role
     if role == "reader":
         serve()
-    elif role == "status":
+    elif role in ("status","receipt"):
         accounts(FORWARDER)
-        print(
-            json.dumps(Spool(STATE / "queue.sqlite", forward_config()["pi"]).status())
-        )
+        spool=Spool(STATE/"queue.sqlite",forward_config()["pi"])
+        print(json.dumps(spool.status() if role=="status" else spool.receipt()))
     elif role == "forwarder":
         forward()
     else:

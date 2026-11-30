@@ -261,7 +261,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=${frame:sqlstring}"
+          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
         }
       ],
       "fieldConfig": {
@@ -363,7 +363,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT pi AS \"Collecting Pi\",pico AS \"Pico\",position AS \"Publication\",kind AS \"Disposition\",remaining AS \"Remaining\" FROM wsprry_history.pico_gap_coverage WHERE pico=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY pi,split_part(position,'.',2),split_part(position,'.',3)::bigint DESC LIMIT 500"
+          "rawSql": "SELECT pi AS \"Collecting Pi\",pico AS \"Pico\",position AS \"Publication\",kind AS \"Disposition\",disputed AS \"Disputed\",CASE WHEN NOT disputed THEN remaining END AS \"Remaining\" FROM wsprry_history.pico_gap_coverage WHERE pico=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY pi,split_part(position,'.',2),split_part(position,'.',3)::bigint DESC LIMIT 500"
         }
       ],
       "fieldConfig": {

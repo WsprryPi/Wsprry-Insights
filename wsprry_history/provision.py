@@ -63,8 +63,11 @@ def install(action):
             protected(backup, 0o600)
             data = backup.read_bytes()
         else:
-            data = sys.stdin.buffer.read(100)
-        wire.check(central.BEARER.fullmatch(data.decode("ascii").strip()))
+            data = sys.stdin.buffer.read(99)
+        wire.check(
+            len(data) in (97, 98)
+            and central.BEARER.fullmatch(data.decode("ascii").removesuffix("\n"))
+        )
         if token.exists():
             protected(token, 0o600)
             if action == "receive" and token.read_bytes() != data:
@@ -87,6 +90,8 @@ def main():
     send.add_argument("host")
     send.add_argument("file", type=Path)
     send.add_argument("--known-hosts", type=Path, required=True)
+    send.add_argument("--port", type=int, default=22)
+    send.add_argument("--identity", type=Path)
     args = parser.parse_args()
     if args.op != "send":
         install(args.op)
@@ -98,11 +103,21 @@ def main():
         and stat.S_IMODE(st.st_mode) == 0o600
         and st.st_uid == os.geteuid()
     )
+    wire.check(0 < args.port <= 65535)
     with args.file.open("rb") as secret:
         subprocess.run(
             [
                 "ssh",
                 "-T",
+                "-p",
+                str(args.port),
+                *(
+                    ["-i", str(args.identity), "-o", "IdentitiesOnly=yes"]
+                    if args.identity
+                    else []
+                ),
+                "-o",
+                "GlobalKnownHostsFile=/dev/null",
                 "-o",
                 "BatchMode=yes",
                 "-o",

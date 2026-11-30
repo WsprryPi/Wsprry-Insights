@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import psycopg
+
 import test_collector as fixtures
 
 from wsprry_history import central, spool
@@ -290,3 +292,254 @@ class Transmission(unittest.TestCase):
         bad = copy.deepcopy(self.batch)
         bad["records"][0]["sample"] += 1
         self.assertEqual(self.send(bad)["results"][0]["status"], "withheld")
+
+    def test_conflict_then_replay_after_expiry(self):
+        event = next(
+            r
+            for r in self.batch["records"]
+            if r["lane"] == "native" and r["kind"] == "event"
+        )
+
+        def single(r):
+            return self.send(dict(self.batch, records=[r]))
+
+        single(event)
+        key, digest = self.db.execute(
+            "SELECT frame_key,digest FROM wsprry_history.completed"
+        ).fetchone()
+        self.db.execute(
+            "DELETE FROM wsprry_history.evidence_origin WHERE frame_key=%s", (key,)
+        )
+        self.db.execute(
+            "DELETE FROM wsprry_history.frame_evidence WHERE frame_key=%s", (key,)
+        )
+        # A freshly authorized traversal can observe the same old row at a new delivery ID.
+        replay = dict(event, id="c" * 32)
+        single(replay)
+        self.assertEqual(
+            self.db.execute(
+                "SELECT count(*) FROM wsprry_history.frame_evidence WHERE frame_key=%s",
+                (key,),
+            ).fetchone(),
+            (0,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT count(*) FROM wsprry_history.completed").fetchone(),
+            (0,),
+        )
+        self.assertTrue(
+            self.db.execute(
+                "SELECT expired FROM wsprry_history.frame_witness WHERE digest=%s",
+                (digest,),
+            ).fetchone()[0]
+        )
+        c = next(
+            r
+            for r in self.batch["records"]
+            if r["lane"] == "pico"
+            and r["kind"] == "event"
+            and r["body"]["kind"] == "completion"
+        )
+        bad = copy.deepcopy(c)
+        r = bad["body"]
+        r.pop("completion")
+        r.pop("boot_generation")
+        r.update(
+            kind="completion_conflict",
+            coverage="unknown",
+            position=r["position"].rsplit(".", 1)[0] + ".98",
+        )
+        bad.update(position=r["position"], id="d" * 32)
+        single(bad)
+        single(c)
+        self.assertEqual(
+            self.db.execute("SELECT count(*) FROM wsprry_history.completed").fetchone(),
+            (0,),
+        )
+
+    def test_gap_namespace_and_return_move(self):
+        self.send()
+        c = next(
+            r
+            for r in self.batch["records"]
+            if r["kind"] == "event"
+            and r["lane"] == "pico"
+            and r["body"]["kind"] == "completion"
+        )
+        g = copy.deepcopy(c)
+        r = g["body"]
+        r.pop("completion")
+        r.update(
+            kind="gap", gap={"reason": "overflow", "missing_at_receipt": [["1", "2"]]}
+        )
+        r["position"] = r["position"].rsplit(".", 1)[0] + ".91"
+        g.update(position=r["position"], id="c" * 32)
+        self.send(dict(self.batch, records=[g]))
+        self.assertEqual(
+            self.db.execute(
+                "SELECT remaining,disputed FROM wsprry_history.pico_gap_coverage WHERE kind='gap'"
+            ).fetchone(),
+            (0, False),
+        )
+        r.pop("boot_generation")
+        r.pop("gap")
+        r.update(
+            kind="gap_conflict",
+            coverage="unknown",
+            position=r["position"].rsplit(".", 1)[0] + ".92",
+        )
+        g.update(position=r["position"], id="d" * 32)
+        self.send(dict(self.batch, records=[g]))
+        self.assertTrue(
+            self.db.execute(
+                "SELECT disputed FROM wsprry_history.pico_gap_coverage WHERE kind='gap'"
+            ).fetchone()[0]
+        )
+        from wsprry_history import admin
+        from types import SimpleNamespace as Args
+
+        new_pi = "9" * 32
+        admin.manage(
+            self.db,
+            Args(
+                action="enroll", pi=new_pi, label="other", evidence="fixture enrollment"
+            ),
+        )
+        moving = Args(
+            action="commission",
+            pi=new_pi,
+            pico=self.grant["pico"],
+            assignment="5" * 32,
+            epoch="2",
+            evidence="verified fixture",
+        )
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            admin.manage(self.db, moving)
+        admin.manage(
+            self.db,
+            Args(
+                action="retire",
+                assignment=self.grant["assignment"],
+                position=r["position"],
+                evidence="fixture retirement",
+            ),
+        )
+        admin.manage(self.db, moving)
+        admin.manage(
+            self.db,
+            Args(
+                action="retire",
+                assignment=moving.assignment,
+                position=r["position"],
+                evidence="second retirement",
+            ),
+        )
+        moving.pi = PI
+        moving.assignment = "6" * 32
+        moving.epoch = "3"
+        admin.manage(self.db, moving)
+        self.assertEqual(
+            self.db.execute(
+                "SELECT count(*) FROM wsprry_history.pico_grant WHERE closed IS NULL"
+            ).fetchone(),
+            (1,),
+        )
+
+    def test_restore_fence_and_ack_reconciliation(self):
+        from types import SimpleNamespace as Args
+        from wsprry_history import admin
+
+        result = self.send()
+        self.q.acknowledge(self.batch, result, 1237)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "receipt"
+            path.write_text(json.dumps(self.q.receipt()))
+            admin.manage(self.db, Args(action="reconcile", file=path))
+            admin.manage(
+                self.db, Args(action="restore-hold", evidence="fixture restore")
+            )
+            self.assertFalse(
+                self.db.execute(
+                    "SELECT enabled FROM wsprry_history.station"
+                ).fetchone()[0]
+            )
+            self.assertTrue(
+                self.db.execute(
+                    "SELECT suspended FROM wsprry_history.pico_grant"
+                ).fetchone()[0]
+            )
+            with self.assertRaises(central.Unauthorized):
+                self.send()
+            self.db.execute("DELETE FROM wsprry_history.delivery WHERE kind='event'")
+            admin.manage(self.db, Args(action="reconcile", file=path))
+            self.assertTrue(
+                self.db.execute(
+                    "SELECT EXISTS(SELECT FROM wsprry_history.recovery_review WHERE decision LIKE 'acknowledged data missing%')"
+                ).fetchone()[0]
+            )
+
+    def test_concurrent_revocation_orders_admission(self):
+        from threading import Thread, Event
+        from unittest.mock import patch
+
+        with psycopg.connect(
+            os.environ["HISTORY_TEST_ADMIN_DSN"],
+            dbname=self.db.info.dbname,
+            autocommit=True,
+        ) as writer:
+            began = Event()
+            done = Event()
+            out = []
+
+            def revoke():
+                began.set()
+                writer.execute(
+                    "UPDATE wsprry_history.station_key SET retired=now() WHERE key_id=%s",
+                    (KEY,),
+                )
+                done.set()
+
+            original = central.validate_record
+
+            def hold(pi, rec):
+                if not began.is_set():
+                    worker.start()
+                    self.assertTrue(began.wait(2))
+                    self.assertFalse(done.wait(0.05))
+                return original(pi, rec)
+
+            worker = Thread(target=revoke)
+            with patch.object(central, "validate_record", hold):
+                out.extend(self.send()["results"])
+            worker.join(3)
+            self.assertTrue(out and done.is_set())
+            with self.assertRaises(central.Unauthorized):
+                self.send()
+
+    def test_qualified_and_undated_placement(self):
+        event = next(
+            r
+            for r in self.batch["records"]
+            if r["lane"] == "native" and r["kind"] == "event"
+        )
+        ev = copy.deepcopy(event)
+        t = ev["body"]["terminal"]
+        t["start_observed"]["realtime"] = {
+            "state": "known",
+            "value": {"ns": "1735689600000000000", "resolution_ns": "1000"},
+        }
+        t["context"]["planned_start_utc_ns"] = {
+            "state": "unavailable",
+            "reason": "not_captured",
+        }
+        self.send(dict(self.batch, records=[ev]))
+        placement = lambda: self.db.execute(
+            "SELECT placement FROM wsprry_history.transmission_timeline"
+        ).fetchone()[0]
+        self.assertEqual(placement(), "undated")
+        boot = ev["position"].split(".")[2]
+        self.db.execute(
+            "INSERT INTO wsprry_history.clock_qualification VALUES(%s,%s,1735689600000000000,1735689600000001000,'fixture')",
+            (PI, boot),
+        )
+        self.assertEqual(placement(), "observed start")

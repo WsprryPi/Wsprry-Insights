@@ -1,3 +1,38 @@
+-- Compact identity and invalidation witnesses outlive analytical raw retention.
+CREATE TABLE wsprry_history.frame_witness (
+ frame_key text NOT NULL,digest text NOT NULL,expired boolean NOT NULL DEFAULT false,
+ PRIMARY KEY(frame_key,digest)
+);
+INSERT INTO wsprry_history.frame_witness(frame_key,digest) SELECT frame_key,digest FROM wsprry_history.frame_evidence;
+CREATE FUNCTION wsprry_history.remember_frame() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF TG_OP='DELETE' THEN
+   UPDATE wsprry_history.frame_witness SET expired=true WHERE frame_key=OLD.frame_key AND digest=OLD.digest;
+ ELSE
+   INSERT INTO wsprry_history.frame_witness(frame_key,digest) VALUES(NEW.frame_key,NEW.digest) ON CONFLICT DO NOTHING;
+ END IF;
+ RETURN NULL;
+END $$;
+CREATE TRIGGER retain_frame_identity AFTER INSERT OR DELETE ON wsprry_history.frame_evidence
+ FOR EACH ROW EXECUTE FUNCTION wsprry_history.remember_frame();
+CREATE OR REPLACE VIEW wsprry_history.completed AS
+SELECT e.* FROM wsprry_history.frame_evidence e
+WHERE completed AND NOT EXISTS (
+    SELECT FROM wsprry_history.frame_witness f WHERE f.frame_key=e.frame_key AND (f.digest<>e.digest OR f.expired)
+) AND NOT EXISTS (
+    SELECT FROM wsprry_history.receipt r WHERE r.frame_key=e.frame_key AND (
+        EXISTS (SELECT FROM wsprry_history.receipt_conflict c WHERE c.receipt_key=r.receipt_key)
+        OR EXISTS (SELECT FROM wsprry_history.receipt s WHERE s.receipt_key=r.receipt_key AND (s.frame_key,s.boot_generation)<>(r.frame_key,r.boot_generation))
+    )
+) AND NOT EXISTS (
+    SELECT FROM wsprry_history.publication_binding p WHERE p.frame_key=e.frame_key AND EXISTS (
+        SELECT FROM wsprry_history.publication_binding q WHERE (q.pi,q.position)=(p.pi,p.position)
+        AND (q.frame_key,q.receipt_key)<>(p.frame_key,p.receipt_key)
+    )
+) AND NOT EXISTS (
+    SELECT FROM wsprry_history.receipt r WHERE r.frame_key=e.frame_key
+    GROUP BY r.frame_key HAVING min(r.boot_generation) <> max(r.boot_generation)
+);
 -- The ingestion process requires a separate, unbacked-up activation secret.
 -- Restore into a closed service, reconcile station grants, then issue a new fence.
 CREATE TABLE wsprry_history.ingestion_fence (singleton boolean PRIMARY KEY CHECK(singleton), digest bytea NOT NULL);
@@ -69,7 +104,10 @@ SELECT d.pi,d.lane,d.received,d.id,d.position,d.policy,d.kind,to_timestamp(d.sam
 FROM wsprry_history.delivery d JOIN wsprry_history.station_health h USING(pi,id);
 -- Subtract distinct matching sequence numbers, without expanding UInt64 ranges.
 CREATE VIEW wsprry_history.pico_gap_coverage AS
-SELECT n.pi,n.evidence->>'pico' AS pico,n.evidence->>'position' AS position,n.evidence->>'kind' AS kind,
+WITH gaps AS (SELECT n.pi,n.evidence->>'pico' AS pico,n.evidence->>'position' AS position,n.evidence->>'kind' AS kind,
+ EXISTS(SELECT FROM wsprry_history.observation_notice c WHERE c.pi=n.pi AND c.evidence->>'kind'='gap_conflict'
+ AND (c.evidence->>'pico',c.evidence->>'assignment',c.evidence->>'epoch',c.evidence->>'boot',c.evidence->>'sequence')=
+ (n.evidence->>'pico',n.evidence->>'assignment',n.evidence->>'epoch',n.evidence->>'boot',n.evidence->>'sequence')) AS disputed,
  CASE WHEN n.evidence->>'kind'='gap' AND jsonb_typeof(n.evidence#>'{gap,missing_at_receipt}')='array'
  THEN coalesce((SELECT sum((pair->>1)::numeric-(pair->>0)::numeric+1-
   (SELECT count(DISTINCT r.receipt_key::jsonb->>5) FROM wsprry_history.receipt r
@@ -78,7 +116,8 @@ SELECT n.pi,n.evidence->>'pico' AS pico,n.evidence->>'position' AS position,n.ev
    (n.pi,n.evidence->>'pico',n.evidence->>'assignment',n.evidence->>'epoch',n.evidence->>'boot')
    AND (r.receipt_key::jsonb->>5)::numeric BETWEEN (pair->>0)::numeric AND (pair->>1)::numeric))
  FROM jsonb_array_elements(n.evidence#>'{gap,missing_at_receipt}') pair),0) END AS remaining
-FROM wsprry_history.observation_notice n WHERE n.evidence ? 'pico';
+FROM wsprry_history.observation_notice n WHERE n.evidence ? 'pico')
+SELECT pi,pico,position,kind,disputed,CASE WHEN NOT disputed THEN remaining END AS remaining FROM gaps;
 CREATE VIEW wsprry_history.transmission_executor AS
 SELECT DISTINCT executor FROM wsprry_history.transmission_timeline
 UNION SELECT pi FROM wsprry_history.station
@@ -97,3 +136,13 @@ SELECT s.pi,s.label,s.enabled,max(d.received) AS last_delivery,
  CASE WHEN NOT s.enabled THEN 'disabled' WHEN max(d.received) IS NULL THEN 'never received'
  WHEN max(d.received)<now()-interval '10 minutes' THEN 'overdue' ELSE 'recent' END AS delivery_state
 FROM wsprry_history.station s LEFT JOIN wsprry_history.delivery d USING(pi) GROUP BY s.pi;
+
+CREATE VIEW wsprry_history.delivery_provenance AS
+ SELECT d.pi,d.id,d.digest,d.key_id,d.position,d.policy,d.received,
+ k.suspect_from IS NOT NULL AND d.received>=k.suspect_from AND (k.suspect_until IS NULL OR d.received<k.suspect_until) AS suspect
+ FROM wsprry_history.delivery d JOIN wsprry_history.station_key k USING(key_id);
+
+ALTER TABLE wsprry_history.pico_grant ADD COLUMN suspended boolean NOT NULL DEFAULT false;
+CREATE TABLE wsprry_history.recovery_review (
+ reviewed timestamptz DEFAULT now(), administrator name DEFAULT session_user,pi text, decision text NOT NULL,evidence text NOT NULL
+);

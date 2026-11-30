@@ -148,6 +148,8 @@ def read_page(config, request, exchange=obs.request):
         snap = obs.validate(exchange("snapshot"), "snapshot")
         obs.check_native_window(snap)
         check(snap["stream"] == desc["stream"])
+        check(position(lane, snap["window"]["head"])[1] >= position(lane, head)[1])
+        head = snap["window"]["head"]
         for active in snap.get("active", []):
             obs.check_context(active["context"], pi)
         baseline = snap.get("reason", snap["state"])
