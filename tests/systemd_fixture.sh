@@ -64,6 +64,7 @@ sql(){ runuser -u postgres -- psql -qAt -v ON_ERROR_STOP=1 -c "$1"; }
 wait_for(){ for i in {1..60}; do [[ "$(sql "$1")" == "$2" ]] && return 0; sleep 1; done; systemctl status wsprry-history-{ingest,forwarder,reader} --no-pager || true; return 1; }
 wait_for 'select count(*)>0 from wsprry_history.delivery' t
 wait_for "select count(*) from wsprry_history.transmission_timeline where family='pico'" 7
+wait_for "select count(*) from wsprry_history.delivery where lane='native' and kind='event'" 1
 [[ "$(sql "select count(*) from wsprry_history.transmission_timeline where family='pi'")" == 0 ]]
 [[ "$(sql "select count(*) from wsprry_history.transmission_timeline where mode='dfcw' and payload50 is null")" == 1 ]]
 [[ "$(sql "select count(distinct wspr_frame->>'type') from wsprry_history.transmission_timeline")" == 3 ]]
