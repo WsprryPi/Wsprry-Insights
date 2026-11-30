@@ -95,7 +95,7 @@ SELECT frame_key, digest, family, executor,boot,coalesce(body#>>'{context,mode}'
  body#>>'{context,backend}' AS backend,body->>'cleanup' AS cleanup,band,
  coalesce(body#>>'{start_observed,monotonic,value,ns}',body->>'start_monotonic_ns') AS start_monotonic_ns,
  coalesce(body#>>'{terminal_observed,monotonic,value,ns}',body->>'end_monotonic_ns') AS end_monotonic_ns,
- coalesce(body#>'{context,wspr,value}',body->'frame') AS wspr_frame
+ coalesce(body#>'{context,wspr,value}',body->'frame') AS wspr_frame, family||'.'||executor AS executor_key
 FROM qualified;
 CREATE VIEW wsprry_history.collection_health AS
 SELECT d.pi,d.lane,d.received,d.id,d.position,d.policy,d.kind,to_timestamp(d.sample) AS station_sample,
@@ -120,14 +120,14 @@ WITH gaps AS (SELECT n.pi,n.evidence->>'pico' AS pico,n.evidence->>'position' AS
 FROM wsprry_history.observation_notice n WHERE n.evidence ? 'pico')
 SELECT pi,pico,position,kind,disputed,CASE WHEN NOT disputed THEN remaining END AS remaining FROM gaps;
 CREATE VIEW wsprry_history.transmission_executor AS
-SELECT DISTINCT executor FROM wsprry_history.transmission_timeline
-UNION SELECT pi FROM wsprry_history.station
-UNION SELECT pico FROM wsprry_history.pico_grant;
+SELECT DISTINCT executor,executor_key FROM wsprry_history.transmission_timeline
+UNION SELECT pi,'pi.'||pi FROM wsprry_history.station
+UNION SELECT pico,'pico.'||pico FROM wsprry_history.pico_grant;
 CREATE VIEW wsprry_history.transmission_origin AS
 SELECT DISTINCT frame_key,pi,position FROM wsprry_history.evidence_origin;
 CREATE VIEW wsprry_history.health_executor AS
-SELECT pi,pi AS executor FROM wsprry_history.station
-UNION SELECT pi,pico FROM wsprry_history.pico_grant;
+SELECT pi,pi AS executor,'pi.'||pi AS executor_key FROM wsprry_history.station
+UNION SELECT pi,pico,'pico.'||pico FROM wsprry_history.pico_grant;
 
 ALTER TABLE wsprry_history.station ADD COLUMN lock_only boolean NOT NULL DEFAULT true CHECK(lock_only);
 ALTER TABLE wsprry_history.ingestion_fence ADD COLUMN lock_only boolean NOT NULL DEFAULT true CHECK(lock_only);

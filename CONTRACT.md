@@ -1,6 +1,6 @@
 # Wsprry History contract
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) governs consumer behavior. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, and reception dashboard. The plan records acceptance criteria for later services and views.
+The [implementation plan](engineering/development/transmission-history-grafana-plan.md) governs consumer behavior. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, reception dashboard, station forwarding, and completed-transmission timeline. The plan records acceptance criteria for later services and views.
 
 | Boundary | Owner and evidence |
 | --- | --- |
@@ -8,5 +8,7 @@ The [implementation plan](engineering/development/transmission-history-grafana-p
 | Consumer storage | History owns its database and the relationship between a physical frame, its source observations, and its reception reports. Replayed evidence preserves physical identity. |
 | Reception | A public spot records a reported decode. Only supported transmitter evidence establishes a completion. An ambiguous match retains its candidates. |
 | Station authority | The collector reads approved observations. Transmission, scheduling, hardware control, and Pico enrollment stay with their existing owners. |
+
+Station forwarding binds one credential to one enrolled Pi and explicitly granted Pico assignments. Central delivery IDs, source positions, receipt identities, and physical executions serve different purposes. Late contradictions withdraw the affected projection. The [transmission manual](docs/transmission.md) documents retention and authorization across replay, reassignment, and restore.
 
 The bundled [schema](wsprry_history/contract-1.schema.json) follows the pinned producer. When changing the pin, review the producer’s semantic rules and fixtures, update attribution, and run both verification suites.

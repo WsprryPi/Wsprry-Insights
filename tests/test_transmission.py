@@ -341,6 +341,52 @@ class Transmission(unittest.TestCase):
         with self.assertRaises(central.Unauthorized):
             central.accept(self.db, self.batch, self.bearer, "x" * 64)
 
+    def test_rotation_boundaries_and_suspect_interval(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace as Args
+
+        from wsprry_history import admin
+
+        self.send()
+
+        def check_status(days, remaining, expected):
+            self.db.execute(
+                "UPDATE wsprry_history.station_key SET issued=now()-%s*interval '1 day',expires=now()+%s*interval '1 day'",
+                (days, remaining),
+            )
+            output = StringIO()
+            with redirect_stdout(output):
+                admin.manage(self.db, Args(action="key-status", pi=PI))
+            self.assertIn(expected, output.getvalue())
+            self.assertNotIn(SECRET, output.getvalue())
+
+        check_status(60, 30, "rotation due")
+        check_status(77, 13, "expiry warning")
+        admin.manage(
+            self.db,
+            Args(
+                action="suspect",
+                key=KEY,
+                first="2000-01-01Z",
+                until="2099-01-01Z",
+                evidence="synthetic incident",
+            ),
+        )
+        self.assertTrue(
+            self.db.execute(
+                "SELECT bool_and(suspect) FROM wsprry_history.delivery_provenance"
+            ).fetchone()[0]
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            central.issue(self.db, PI, Path(folder) / "replacement", KEY)
+            self.assertTrue(
+                self.db.execute(
+                    "SELECT expires BETWEEN now()+interval '6 days 23 hours' AND now()+interval '7 days' FROM wsprry_history.station_key WHERE key_id=%s",
+                    (KEY,),
+                ).fetchone()[0]
+            )
+
     def test_assignment_move_drain_and_duplicate_probe(self):
         self.send()
         self.db.execute(
@@ -532,6 +578,26 @@ class Transmission(unittest.TestCase):
                 "SELECT count(*) FROM wsprry_history.pico_grant WHERE closed IS NULL"
             ).fetchone(),
             (1,),
+        )
+
+    def test_same_device_id_in_two_families_has_two_lanes(self):
+        self.send()
+        duplicate = self.grant["pico"]
+        self.db.execute(
+            "INSERT INTO wsprry_history.station(pi,label,evidence) VALUES(%s,'other Pi','fixture')",
+            (duplicate,),
+        )
+        keys = self.db.execute(
+            "SELECT executor_key FROM wsprry_history.transmission_executor WHERE executor=%s ORDER BY 1",
+            (duplicate,),
+        ).fetchall()
+        self.assertEqual(keys, [("pi." + duplicate,), ("pico." + duplicate,)])
+        self.assertEqual(
+            self.db.execute(
+                "SELECT count(*) FROM wsprry_history.transmission_timeline WHERE executor_key=%s",
+                ("pi." + duplicate,),
+            ).fetchone(),
+            (0,),
         )
 
     def test_restore_fence_and_ack_reconciliation(self):

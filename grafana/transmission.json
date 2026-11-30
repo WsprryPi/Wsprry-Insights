@@ -32,7 +32,7 @@
           "type": "grafana-postgresql-datasource",
           "uid": "${DS_HISTORY}"
         },
-        "query": "SELECT left(executor,6)||'…'||right(executor,8) AS __text,executor AS __value FROM wsprry_history.transmission_executor ORDER BY executor",
+        "query": "SELECT CASE WHEN count(*) OVER (PARTITION BY label)=1 THEN label ELSE executor_key END AS __text,executor_key AS __value FROM (SELECT executor_key,split_part(executor_key,'.',1)||' '||left(executor,6)||'…'||right(executor,8) AS label FROM wsprry_history.transmission_executor) e ORDER BY executor_key",
         "multi": true,
         "includeAll": true,
         "refresh": 1,
@@ -78,7 +78,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT * FROM (SELECT event_time AS time,placement AS metric,1::float8 AS value FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY 1 DESC LIMIT 2000) points ORDER BY time"
+          "rawSql": "SELECT * FROM (SELECT event_time AS time,placement AS metric,1::float8 AS value FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY 1 DESC LIMIT 2000) points ORDER BY time"
         }
       ],
       "fieldConfig": {
@@ -133,7 +133,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) OVER() AS \"Selected count\",event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",callsign AS \"Callsign\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key LIMIT 500"
+          "rawSql": "SELECT count(*) OVER() AS \"Selected count\",event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",callsign AS \"Callsign\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -197,7 +197,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",count(*) OVER() AS \"Undated count\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND event_time IS NULL ORDER BY executor,frame_key LIMIT 500"
+          "rawSql": "SELECT family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",count(*) OVER() AS \"Undated count\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND event_time IS NULL ORDER BY executor,frame_key LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -261,7 +261,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\",wspr_frame::text AS \"Accepted WSPR fields\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
+          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\",wspr_frame::text AS \"Accepted WSPR fields\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
         }
       ],
       "fieldConfig": {
@@ -295,7 +295,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT s.label AS \"Station\",s.delivery_state AS \"Delivery\",s.last_delivery AS \"Last durable UTC\" FROM wsprry_history.station_delivery_health s WHERE EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=s.pi AND x.executor=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY s.label"
+          "rawSql": "SELECT s.label AS \"Station\",s.delivery_state AS \"Delivery\",s.last_delivery AS \"Last durable UTC\" FROM wsprry_history.station_delivery_health s WHERE EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=s.pi AND x.executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY s.label"
         }
       ],
       "fieldConfig": {
@@ -329,7 +329,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT h.received AS \"Received UTC\",h.pi AS \"Collecting Pi\",h.lane AS \"Stream\",h.kind AS \"Evidence\",h.reachability AS \"Source state\",h.unknown_loss AS \"Unknown loss\",h.backlog AS \"Queued\",h.baseline AS \"Baseline\",h.reason AS \"Reason\",h.coverage::text AS \"Coverage\",h.station_sample AS \"Station sample UTC\" FROM wsprry_history.collection_health h WHERE $__timeFilter(h.station_sample) AND EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=h.pi AND x.executor=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY h.station_sample DESC,h.received DESC LIMIT 500"
+          "rawSql": "SELECT h.received AS \"Received UTC\",h.pi AS \"Collecting Pi\",h.lane AS \"Stream\",h.kind AS \"Evidence\",h.reachability AS \"Source state\",h.unknown_loss AS \"Unknown loss\",h.backlog AS \"Queued\",h.baseline AS \"Baseline\",h.reason AS \"Reason\",h.coverage::text AS \"Coverage\",h.station_sample AS \"Station sample UTC\" FROM wsprry_history.collection_health h WHERE $__timeFilter(h.station_sample) AND EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=h.pi AND x.executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY h.station_sample DESC,h.received DESC LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -363,7 +363,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT pi AS \"Collecting Pi\",pico AS \"Pico\",position AS \"Publication\",kind AS \"Disposition\",disputed AS \"Disputed\",CASE WHEN NOT disputed THEN remaining END AS \"Remaining\" FROM wsprry_history.pico_gap_coverage WHERE pico=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY pi,split_part(position,'.',2),split_part(position,'.',3)::bigint DESC LIMIT 500"
+          "rawSql": "SELECT pi AS \"Collecting Pi\",pico AS \"Pico\",position AS \"Publication\",kind AS \"Disposition\",disputed AS \"Disputed\",CASE WHEN NOT disputed THEN remaining END AS \"Remaining\" FROM wsprry_history.pico_gap_coverage WHERE ('pico.'||pico)=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY pi,split_part(position,'.',2),split_part(position,'.',3)::bigint DESC LIMIT 500"
         }
       ],
       "fieldConfig": {

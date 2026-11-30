@@ -6,7 +6,7 @@ WsprryPi completed its producer handoff, including Pico delivery, and transferre
 
 This file on `WsprryPi/Wsprry-History` `main` is the authoritative implementation plan for the consumer. The pinned producer contracts govern the evidence each transmitter supplies. The [implementation slices and acceptance criteria](#implementation-slices-and-acceptance-criteria) govern History implementation and review. Each slice and any deployment require separate authorization.
 
-The repository includes an on-demand collector for the two major-1 Pi observation streams, PostgreSQL evidence retention, bounded wspr.live slot/band queries, and matched, ambiguous, and unmatched associations with optional station metadata off. Schema version 2 adds scheduled ordinary and enrolled SigMonD reception, bounded backfill, and a Grafana reception dashboard. The [repository README](../../README.md) describes both entry points. The [Slice B acceptance record](slice-b-reception.md) identifies the provider and deployment gates.
+The repository includes an on-demand collector for the two major-1 Pi observation streams, PostgreSQL evidence retention, bounded wspr.live slot/band queries, and matched, ambiguous, and unmatched associations with optional station metadata off. Schema version 2 adds scheduled ordinary and enrolled SigMonD reception, bounded backfill, and a Grafana reception dashboard. Schema version 3 adds durable station forwarding, authenticated central ingestion, and a completed-transmission timeline. The [Slice C acceptance record](slice-c-transmission.md) covers the measured limits. The [repository README](../../README.md) links the operator entry points. The [Slice B acceptance record](slice-b-reception.md) identifies the provider and deployment gates.
 
 The reviewed producer revisions are WsprryPi `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. Use the pinned [consumer handoff](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/consumer-handoff.md), [major-1 schema](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/contract-1.schema.json), [fixtures](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/fixtures.json), and [validation manifest](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/validation.md) as the source-contract baseline. Inspection refs do not establish deployment or physical qualification of this collector. Historical source citations below explain earlier limitations only and must not override the delivered contract.
 
@@ -20,7 +20,7 @@ History reads the Pi's supported local API; it neither listens for Pico UDP nor 
 
 Keep three acknowledgments distinct: Pico-to-Pi durable receipt, History-side durable retention with its source checkpoint, and central ingestion acknowledgment. Reading a page does not cause producer deletion or acknowledge central delivery. The trial has no consume-ACK or read-triggered deletion. Before production rollout, agree retained evidence and any later authorized compaction/loss policy with the producer; History must not read private SQLite or invent an ACK/deletion API.
 
-Pin the producer revisions and validate the exact schema, advertised limits, source bindings, and fixtures before consumer changes. The existing on-demand collector work is not evidence that the planned daemon, HTTPS delivery, dashboards, optional enrichment, or deployment gates are complete. Each remaining implementation slice requires its own authorization.
+Pin the producer revisions and validate the exact schema, advertised limits, source bindings, and fixtures before consumer changes. The [Slice C acceptance report](slice-c-transmission.md) records the service and dashboard evidence. Optional enrichment and station deployment have separate gates. Each remaining implementation slice requires its own authorization.
 
 ## Intended outcome
 
@@ -782,13 +782,13 @@ The PNG previews correspond to the editable SVGs at 1,440-pixel desktop and 390-
 
 The slices are sequential review boundaries. Plan publication alone authorizes no implementation, deployment, or hardware work. Core slice acceptance uses published inputs or fixtures delivered with that slice. Optional metadata, journals, and noise have separate acceptance cases when enabled. Evaluate downstream matcher or advice effects in D or E once available. Each slice requires its own implementation authorization.
 
-The published CLI implements parts of slices A–D. Slices A and B have met their hardware-free acceptance criteria. Slices C–E remain open. The [operator manual](../../docs/index.md) gives the commands and describes their output.
+The published CLI implements parts of slices A–D. Slices A–C have hardware-free acceptance reports. Slices D and E remain open. The [operator manual](../../docs/index.md) gives the commands and describes their output.
 
 | Slice | Available in the CLI | Remaining work includes |
 | --- | --- | --- |
 | A · Data foundation | Version 1 PostgreSQL foundation, source/field mappings, dated revisions, access inventory, and hardware-free qualification | [Acceptance and deployment proposal](slice-a-data-foundation.md); host selection and station qualification remain open |
 | B · Spot collection | Scheduled ordinary and enrolled SigMonD collection, bounded backfill, coverage, and a reception dashboard | [Acceptance, measured capacity, and provider/deployment gates](slice-b-reception.md) |
-| C · Transmission collection | Capture native `read` and Pico `read_pico` pages, import a trusted export transactionally, and deduplicate physical completions on replay | Automatic forwarding and recovery, the completed-transmission timeline, and the collection-health view |
+| C · Transmission collection | Station reader, durable forwarder, HTTPS ingestion, completed-only timeline, health, and recovery | [Measured limits, acceptance, and deployment gates](slice-c-transmission.md) |
 | D · Reception matching | Report matched, ambiguous, and unmatched spots from stored evidence. Rerunning the report incorporates late frames and refreshed spots | Linked Grafana drill-downs, versioned decisions, and qualification of frequency tolerances |
 | E · Frequency advice | Planned | Qualify reference evidence, uncertainty, and correction advice |
 

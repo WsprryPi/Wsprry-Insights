@@ -47,3 +47,17 @@ wc -c /tmp/history-capacity.dump
 ```
 
 Open the dashboard against this database with the viewer grants in the [reception manual](docs/reception.md). Select January 1, 2025 UTC. The [acceptance report](engineering/development/slice-b-reception.md) gives the expected per-source counts, measurements, and dashboard states.
+
+## Verify transmission collection
+
+The standard suite covers the station wire format, durable queue, TLS, admission, recovery, and timeline queries. OpenSSL and a loopback socket are required for the TLS cases. CI also runs the packaged reader, forwarder, and central service under systemd on a disposable Ubuntu 24.04 VM. That job builds the pinned producer and exercises signed fixture packets, the receipt cap, the observation socket, loopback HTTPS, and verified SSH provisioning. The service fixture creates machine accounts and root-owned paths and is restricted to a fresh hosted runner.
+
+To repeat the capacity sample, create an empty database on a dedicated disposable PostgreSQL cluster and use the documented fixture connections. The test builds three station queues in a temporary directory and drains the multi-executor case through central admission.
+
+```sh
+createdb transmission_capacity
+HISTORY_SAMPLE_DSN='dbname=transmission_capacity' PYTHONPATH=. python -B tests/transmission_capacity.py
+pg_dump -Fc --exclude-table-data=wsprry_history.ingestion_fence transmission_capacity -f /tmp/transmission-capacity.dump
+```
+
+The [Slice C acceptance report](engineering/development/slice-c-transmission.md) records the measured limits, recovery checks, and deployment gates.

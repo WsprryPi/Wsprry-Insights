@@ -82,6 +82,14 @@ def accounts(role):
     ):
         local = [r for r in groups if r[0] == name or r[2] == str(gid)]
         wire.check(len(local) == 1 and local[0][0] == name and local[0][2] == str(gid))
+    for group, gid, member in (
+        (OBSERVER, observe, READER),
+        (CLIENTS, clients, FORWARDER),
+    ):
+        members = grp.getgrnam(group).gr_mem
+        wire.check(
+            members == [member] and not any(row[3] == str(gid) for row in passwd)
+        )
     for u, extra in zip(users, (observe, clients)):
         local = [r for r in passwd if r[0] == u.pw_name or r[2] == str(u.pw_uid)]
         wire.check(

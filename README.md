@@ -8,6 +8,8 @@ Start with the [operator manual](docs/index.md). Follow [Run one slot](docs/run-
 
 For spot collection without station frames, follow [Reception history](docs/reception.md) to enroll reporting identities, backfill a bounded period, and import the dashboard.
 
+For automatic native Pi and Pico collection, see [Transmission collection and timeline](docs/transmission.md) for station enrollment, queue recovery, credential rotation, and the completed-only Grafana dashboard.
+
 ## Development
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines the remaining work, including remote station forwarding, the transmission timeline, and combined analysis. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
+The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines the remaining work, including combined transmission/reception analysis and frequency advice. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.

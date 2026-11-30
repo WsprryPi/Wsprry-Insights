@@ -63,11 +63,11 @@ class Spool:
         size = self.db.execute("PRAGMA page_size").fetchone()[0]
         pages = self.db.execute("PRAGMA page_count").fetchone()[0]
         free = self.db.execute("PRAGMA freelist_count").fetchone()[0]
-        physical = sum(
-            p.stat().st_size
-            for p in (self.path, Path(str(self.path) + "-journal"))
-            if p.exists()
-        )
+        physical = self.path.stat().st_size
+        try:
+            physical += Path(str(self.path) + "-journal").stat().st_size
+        except FileNotFoundError:
+            pass  # A concurrent writer removes the rollback journal at commit.
         return (pages - free) * size, physical
 
     def put(self, lane, kind, pos, policy, body, now, origin=None):
