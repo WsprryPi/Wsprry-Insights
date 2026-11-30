@@ -7,13 +7,15 @@ repo=$PWD
 pi_src=$1
 py=$2
 export PGDATABASE=wsprry_history
-station=123456789012345678901234567890ab
+station=22222222222222222222222222222222
+pico=11111111111111111111111111111111
+assignment=33333333333333333333333333333333
 service=wsprry-history
 base=/etc/$service
 opt=/opt/$service/bin
 work=$(mktemp -d)
 cd "$pi_src/src"
-c++ -O1 -std=c++20 -UNDEBUG -pthread -I. -IWSPR-Transmitter/src -IChipset-Offsets/src tests/history_observation_wire_test.cpp history_observation.cpp history_observation_protocol.cpp history_observation_transport.cpp -o "$work/producer"
+c++ -O1 -std=c++20 -UNDEBUG -pthread -I. -IWSPR-Transmitter/src -IChipset-Offsets/src "$repo/tests/producer_capacity.cpp" WSPR-Reference/src/wspr/wspr_ref_encoder.cpp history_udp/{wire,receipts}.cpp history_observation.cpp history_observation_protocol.cpp history_observation_transport.cpp -lcrypto -lsqlite3 -o "$work/producer"
 cd "$repo"
 "$py" -m venv /opt/$service
 "$opt/pip" install '.[server]'
@@ -30,6 +32,7 @@ runuser -u postgres -- createdb wsprry_history
 runuser -u postgres -- "$opt/python" -m wsprry_history init
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 < "$repo/packaging/systemd/ingest-grants.sql"
 runuser -u postgres -- "$opt/python" -m wsprry_history.admin enroll "$station" "Synthetic producer" "Pinned isolated fixture"
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin commission "$station" "$pico" "$assignment" 1 "Pinned signed fixtures"
 transfer=$(runuser -u postgres -- mktemp -d)
 runuser -u postgres -- "$opt/python" -m wsprry_history.admin activate "$transfer/fence"
 runuser -u postgres -- "$opt/python" -m wsprry_history.admin issue "$station" "$transfer/token"
@@ -42,12 +45,15 @@ echo 'subjectAltName=DNS:localhost' > "$work/extensions"
 openssl x509 -req -in "$work/server.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" -CAcreateserial -days 2 -extfile "$work/extensions" -out "$base/server-chain.pem"
 install -m 0644 "$work/ca.crt" "$base/collector-ca.pem"
 chmod 0644 "$base/server-chain.pem"
-echo "{\"pi\":\"$station\",\"assignments\":[]}" > "$base/reader.json"
+echo "{\"pi\":\"$station\",\"assignments\":[{\"pico\":\"$pico\",\"assignment\":\"$assignment\",\"epoch\":\"1\"}]}" > "$base/reader.json"
 echo "{\"pi\":\"$station\",\"endpoint\":\"https://localhost:8443\",\"ca\":\"$base/collector-ca.pem\"}" > "$base/forwarder.json"
 chmod 0644 "$base/reader.json" "$base/forwarder.json"
 mkfifo "$work/lifetime"
 exec 9<>"$work/lifetime"
-"$work/producer" --serve /run /etc <&9 > "$work/producer.log" &
+install -d -m 0700 "$work/receipts" "$work/capacity"
+vectors="$pi_src/docs/development/history-observation/pico-udp/fixtures.json"
+"$work/producer" "$vectors" "$work/capacity"
+"$work/producer" "$vectors" "$work/receipts" --serve <&9 > "$work/producer.log" &
 producer=$!
 trap 'systemctl stop wsprry-history-forwarder wsprry-history-reader wsprry-history-ingest || true; kill "$producer" 2>/dev/null || true' EXIT
 for i in {1..50}; do [[ -S /run/wsprrypi-observation/producer.sock ]] && break; sleep .1; done
@@ -56,7 +62,10 @@ systemctl start wsprry-history-ingest wsprry-history-forwarder
 sql(){ runuser -u postgres -- psql -qAt -v ON_ERROR_STOP=1 -c "$1"; }
 wait_for(){ for i in {1..60}; do [[ "$(sql "$1")" == "$2" ]] && return 0; sleep 1; done; systemctl status wsprry-history-{ingest,forwarder,reader} --no-pager || true; return 1; }
 wait_for 'select count(*)>0 from wsprry_history.delivery' t
-[[ "$(sql 'select count(*) from wsprry_history.completed')" == 0 ]] # Producer deliberately uses software-fixture trust.
+wait_for "select count(*) from wsprry_history.transmission_timeline where family='pico'" 7
+[[ "$(sql "select count(*) from wsprry_history.transmission_timeline where family='pi'")" == 0 ]]
+[[ "$(sql "select count(*) from wsprry_history.transmission_timeline where mode='dfcw' and payload50 is null")" == 1 ]]
+[[ "$(sql "select count(distinct wspr_frame->>'type') from wsprry_history.transmission_timeline")" == 3 ]]
 for unit in reader forwarder; do
   pid=$(systemctl show -p MainPID --value "wsprry-history-$unit")
   [[ "$pid" -gt 1 ]]

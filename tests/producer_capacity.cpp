@@ -1,11 +1,15 @@
 // Hardware-free qualification against the pinned producer's own signing helper
 // and receipt store. Link the same sources as its history_udp_test target.
+#include "history_observation_transport.hpp"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wreturn-type"
 #define main upstream_receipt_regressions
 #include "tests/history_udp_test.cpp"
 #undef main
+#pragma GCC diagnostic pop
 
 int main(int argc, char** argv) {
-    assert(argc == 3);
+    assert(argc == 3 || (argc == 4 && std::string_view(argv[3]) == "--serve"));
     std::ifstream file(argv[1]);
     const auto fixture = Json::parse(file);
     auto packet = Json::parse(fixture.at("cases")[0].at("datagram").get<std::string>());
@@ -23,6 +27,31 @@ int main(int argc, char** argv) {
     const Candidate grant{decoded->pico,decoded->pi,decoded->assignment,std::string(32,'e'),decoded->epoch,key,route,"fixture","Fixture"};
     Receipts store(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize);
     assert(store.prepare(grant) && store.activate(grant,decoded->boot,decoded->generation));
+    if (argc == 4) {
+        // Retain original WSPR frame fields while giving each standalone vector a unique occurrence.
+        for (int index : {0, 1, 2, 27})
+            assert(store.receive(fixture.at("cases")[index].at("datagram").get<std::string>(),route));
+        for (int index : {35, 43, 51, 55}) {
+            auto sample = Json::parse(fixture.at("cases")[index].at("datagram").get<std::string>());
+            sample[6] = packet[6];
+            sample[7] = packet[7];
+            sample[8] = std::to_string(index);
+            char occurrence[17];
+            std::snprintf(occurrence,sizeof(occurrence),"%016x",index);
+            sample[9][1] = occurrence;
+            assert(store.receive(signed_data(sample,key),route));
+        }
+        wsprrypi::history::Store native(grant.pi);
+        wsprrypi::history::Context simulated;
+        const auto generation = native.admit(simulated);
+        assert(generation);
+        native.started(generation);
+        native.terminal(generation,{wsprrypi::history::SourceOutcome::Complete,wsprrypi::history::Cleanup::Confirmed},true);
+        wsprrypi::history::ObservationServer server(native,{},[&](auto cursor){return store.observation(cursor);});
+        std::cout << "ready" << std::endl;
+        std::cin.get();
+        return 0;
+    }
     auto checkpoint = Json::parse(store.observation(std::nullopt)).at("origin").get<std::string>();
     unsigned published = 0;
     for (unsigned i = 1; i <= 2049; ++i) {

@@ -50,14 +50,20 @@ def config(name):
 
 
 def local_accounts(name, columns):
-    path=Path("/etc")/name
-    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),"rb") as f:
-        st=os.fstat(f.fileno())
-        wire.check(st.st_uid==0 and stat.S_ISREG(st.st_mode) and not st.st_mode&0o022)
-        data=f.read(1024*1024+1)
-    wire.check(len(data)<=1024*1024 and data.endswith(b"\n"))
-    rows=[line.split(":") for line in data.decode().splitlines() if line and not line.startswith("#")]
-    wire.check(len(rows)<=4096 and all(len(line)==columns for line in rows))
+    path = Path("/etc") / name
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+        st = os.fstat(f.fileno())
+        wire.check(
+            st.st_uid == 0 and stat.S_ISREG(st.st_mode) and not st.st_mode & 0o022
+        )
+        data = f.read(1024 * 1024 + 1)
+    wire.check(len(data) <= 1024 * 1024 and data.endswith(b"\n"))
+    rows = [
+        line.split(":")
+        for line in data.decode().splitlines()
+        if line and not line.startswith("#")
+    ]
+    wire.check(len(rows) <= 4096 and all(len(line) == columns for line in rows))
     return rows
 
 
@@ -69,14 +75,21 @@ def accounts(role):
     wire.check(len({private, forward, observe, clients, 0}) == 5)
     wire.check(users[0].pw_gid == private and users[1].pw_gid == forward)
     wire.check(len({users[0].pw_uid, users[1].pw_uid, 0}) == 3)
-    passwd=local_accounts("passwd",7)
-    groups=local_accounts("group",4)
-    for name,gid in zip((READER,FORWARDER,OBSERVER,CLIENTS),(private,forward,observe,clients)):
-        local=[r for r in groups if r[0]==name or r[2]==str(gid)]
-        wire.check(len(local)==1 and local[0][0]==name and local[0][2]==str(gid))
+    passwd = local_accounts("passwd", 7)
+    groups = local_accounts("group", 4)
+    for name, gid in zip(
+        (READER, FORWARDER, OBSERVER, CLIENTS), (private, forward, observe, clients)
+    ):
+        local = [r for r in groups if r[0] == name or r[2] == str(gid)]
+        wire.check(len(local) == 1 and local[0][0] == name and local[0][2] == str(gid))
     for u, extra in zip(users, (observe, clients)):
-        local=[r for r in passwd if r[0]==u.pw_name or r[2]==str(u.pw_uid)]
-        wire.check(len(local)==1 and local[0][0]==u.pw_name and local[0][2:4]==[str(u.pw_uid),str(u.pw_gid)] and local[0][6]==u.pw_shell)
+        local = [r for r in passwd if r[0] == u.pw_name or r[2] == str(u.pw_uid)]
+        wire.check(
+            len(local) == 1
+            and local[0][0] == u.pw_name
+            and local[0][2:4] == [str(u.pw_uid), str(u.pw_gid)]
+            and local[0][6] == u.pw_shell
+        )
 
         wire.check(
             u.pw_shell in ("/usr/sbin/nologin", "/sbin/nologin")
@@ -212,9 +225,14 @@ def delivery_loop(pi, path):
         try:
             now = int(time.time())
             spool.expire(now)
+            backoff = spool.remote_backoff()
+            if backoff and backoff[0] > now:
+                time.sleep(min(1, backoff[0] - now))
+                continue
             batch = spool.batch(now)
             if batch["records"] and (
-                len(batch["records"]) == wire.MAX_ITEMS
+                spool.batch_limited
+                or len(batch["records"]) == wire.MAX_ITEMS
                 or min(r["sample"] for r in batch["records"]) <= now - 2
             ):
                 data = wire.encode(batch)
@@ -234,6 +252,10 @@ def delivery_loop(pi, path):
                     delay = max(
                         reply["delay"], 60 if reply["status"] in (401, 403) else 1
                     )
+                    if reply["delay"]:
+                        spool.defer(
+                            int(time.time()) + int(reply["delay"]), reply["status"]
+                        )
                     raise ValueError("delivery refused")
         except (
             OSError,
@@ -246,7 +268,8 @@ def delivery_loop(pi, path):
             failures += 1
             delay = max(delay, random.uniform(1, min(60, 2 ** min(failures, 6))))
             print("History delivery pending", file=sys.stderr, flush=True)
-        time.sleep(delay)
+        # Recheck persistent admission and age independently of long server delays.
+        time.sleep(min(delay, 60))
 
 
 def forward():
@@ -284,14 +307,16 @@ def forward():
 
 def main():
     cli = argparse.ArgumentParser()
-    cli.add_argument("role", choices=["reader", "forwarder", "upload", "status", "receipt"])
+    cli.add_argument(
+        "role", choices=["reader", "forwarder", "upload", "status", "receipt"]
+    )
     role = cli.parse_args().role
     if role == "reader":
         serve()
-    elif role in ("status","receipt"):
+    elif role in ("status", "receipt"):
         accounts(FORWARDER)
-        spool=Spool(STATE/"queue.sqlite",forward_config()["pi"])
-        print(json.dumps(spool.status() if role=="status" else spool.receipt()))
+        spool = Spool(STATE / "queue.sqlite", forward_config()["pi"])
+        print(json.dumps(spool.status() if role == "status" else spool.receipt()))
     elif role == "forwarder":
         forward()
     else:

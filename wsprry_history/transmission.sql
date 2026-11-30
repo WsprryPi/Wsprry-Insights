@@ -91,10 +91,11 @@ SELECT frame_key, digest, family, executor,boot,coalesce(body#>>'{context,mode}'
  to_timestamp((CASE WHEN clock_ok THEN observed_ns ELSE planned_ns END / 1000000000)::double precision) AS event_time,
  observed_ns,planned_ns, coalesce(body#>'{terminal,selector}',body->'selector',body#>'{frame,selector}') AS selector,
  coalesce(body#>>'{context,wspr,value,payload50,value}',body#>>'{frame,payload50}') AS payload50,
- coalesce(body#>>'{context,wspr,value,frame_callsign,value}',body#>>'{frame,station_call}') AS callsign,
+ coalesce(body#>>'{context,wspr,value,frame_callsign,value}',body#>>'{frame,encoded_call}') AS callsign,
  body#>>'{context,backend}' AS backend,body->>'cleanup' AS cleanup,band,
  coalesce(body#>>'{start_observed,monotonic,value,ns}',body->>'start_monotonic_ns') AS start_monotonic_ns,
- coalesce(body#>>'{terminal_observed,monotonic,value,ns}',body->>'end_monotonic_ns') AS end_monotonic_ns
+ coalesce(body#>>'{terminal_observed,monotonic,value,ns}',body->>'end_monotonic_ns') AS end_monotonic_ns,
+ coalesce(body#>'{context,wspr,value}',body->'frame') AS wspr_frame
 FROM qualified;
 CREATE VIEW wsprry_history.collection_health AS
 SELECT d.pi,d.lane,d.received,d.id,d.position,d.policy,d.kind,to_timestamp(d.sample) AS station_sample,

@@ -9,7 +9,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import psycopg
-
 import test_collector as fixtures
 
 from wsprry_history import central, spool
@@ -153,6 +152,95 @@ class Queue(unittest.TestCase):
         ans["results"][0]["status"] = "withheld"
         self.q.acknowledge(batch, ans, 104)
         self.assertEqual(len(self.q.batch(405)["records"]), 1)
+
+    def test_batch_bounds_and_fair_origin_order(self):
+        for size in (2, 2048):
+            with self.q.db:
+                self.q.db.execute("DELETE FROM queue")
+                for i in range(310):
+                    self.q.put(
+                        "native",
+                        "health",
+                        None,
+                        None,
+                        {"n": i, "payload": "x" * size},
+                        10,
+                        origin=str(i % 2),
+                    )
+            b = self.q.batch(15)
+            self.assertLessEqual(len(wire.encode(b)), wire.BATCH_BYTES)
+            self.assertEqual(self.q.batch_limited, size > 2)
+            self.assertEqual(
+                [r["body"]["n"] for r in b["records"]], list(range(len(b["records"])))
+            )
+            if size == 2:
+                self.assertEqual(len(b["records"]), 256)
+            else:
+                self.assertLess(len(b["records"]), 256)
+                next_row = self.q.db.execute(
+                    "SELECT payload FROM queue ORDER BY seq LIMIT 1 OFFSET ?",
+                    (len(b["records"]),),
+                ).fetchone()[0]
+                self.assertGreater(
+                    len(wire.encode(b)) + 1 + len(next_row), wire.BATCH_BYTES
+                )
+
+    def test_remote_backoff_survives_restart(self):
+        self.q.defer(1000, 429)
+        reopened = spool.Spool(self.path, PI, floor=0)
+        self.addCleanup(reopened.db.close)
+        self.assertEqual(reopened.status()["remote_backoff"], (1000, 429))
+
+    def test_ipc_original_bytes_and_trailing_data(self):
+        import socket
+        import struct
+        import time
+
+        limit = 8192
+        for delta in (0, 1):
+            doc = {
+                "field": "é"
+                + "x" * (limit - 4 - len(wire.encode({"field": "é"})) + delta)
+            }
+            a, b = socket.socketpair()
+            with a, b:
+                deadline = time.monotonic() + 2
+                if delta:
+                    with self.assertRaises(ValueError):
+                        wire.send(a, doc, limit, deadline)
+                else:
+                    wire.send(a, doc, limit, deadline)
+                    self.assertEqual(wire.framed(b, limit, deadline), doc)
+        for payload, declared, extra in (
+            (b"{}", 2, b"x"),
+            (b"{}", 3, b""),
+            (b"{}", limit, b""),
+            (b'{"v":1,"v":2}', 13, b""),
+        ):
+            a, b = socket.socketpair()
+            with a, b, self.assertRaises(ValueError):
+                a.sendall(struct.pack("!I", declared) + payload + extra)
+                a.shutdown(socket.SHUT_WR)
+                wire.framed(b, limit, time.monotonic() + 1)
+
+    def test_floor_reserve_and_warning_indicators(self):
+        from types import SimpleNamespace
+
+        native = read(self.config, self.docs, "native")
+        with patch(
+            "wsprry_history.spool.shutil.disk_usage",
+            return_value=SimpleNamespace(free=spool.FREE_FLOOR),
+        ):
+            self.q.floor = spool.FREE_FLOOR
+            self.q.save(native, 100)
+        kinds = {r["kind"] for r in self.q.batch(100)["records"]}
+        self.assertIn("loss", kinds)
+        self.assertNotIn("event", kinds)
+        for pct, state in ((74, "normal"), (75, "warning"), (90, "critical")):
+            with patch.object(
+                self.q, "usage", return_value=(100, self.q.total * pct / 100)
+            ):
+                self.assertEqual(self.q.status()["capacity"], state)
 
 
 @unittest.skipUnless(
@@ -395,8 +483,9 @@ class Transmission(unittest.TestCase):
                 "SELECT disputed FROM wsprry_history.pico_gap_coverage WHERE kind='gap'"
             ).fetchone()[0]
         )
-        from wsprry_history import admin
         from types import SimpleNamespace as Args
+
+        from wsprry_history import admin
 
         new_pi = "9" * 32
         admin.manage(
@@ -447,6 +536,7 @@ class Transmission(unittest.TestCase):
 
     def test_restore_fence_and_ack_reconciliation(self):
         from types import SimpleNamespace as Args
+
         from wsprry_history import admin
 
         result = self.send()
@@ -479,7 +569,7 @@ class Transmission(unittest.TestCase):
             )
 
     def test_concurrent_revocation_orders_admission(self):
-        from threading import Thread, Event
+        from threading import Event, Thread
         from unittest.mock import patch
 
         with psycopg.connect(

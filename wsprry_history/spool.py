@@ -1,12 +1,12 @@
 """Crash-consistent station checkpoints and bounded SQLite outbound queue."""
 
-from collections import deque
-from contextlib import ExitStack
 import json
 import secrets
 import shutil
 import sqlite3
 import time
+from collections import deque
+from contextlib import ExitStack
 from pathlib import Path
 
 from . import handoff as wire
@@ -45,6 +45,7 @@ class Spool:
               CREATE TABLE IF NOT EXISTS queue(seq INTEGER PRIMARY KEY,id TEXT UNIQUE NOT NULL,origin TEXT NOT NULL,
                 created INTEGER NOT NULL,payload BLOB NOT NULL, retry INTEGER NOT NULL DEFAULT 0);
               CREATE TABLE IF NOT EXISTS delivery_status(singleton INTEGER PRIMARY KEY, last_success INTEGER,receipt BLOB);
+              CREATE TABLE IF NOT EXISTS remote_backoff(singleton INTEGER PRIMARY KEY, retry_at INTEGER NOT NULL,status INTEGER NOT NULL);
               CREATE INDEX IF NOT EXISTS queue_origin ON queue(origin,seq);""")
             self.db.execute(
                 "INSERT INTO identity SELECT ? WHERE NOT EXISTS(SELECT 1 FROM identity)",
@@ -269,6 +270,7 @@ class Spool:
             (now,),
         ).fetchall()
         records = []
+        self.batch_limited = False
         size = len(wire.encode({"v": 1, "pi": self.pi, "records": []}))
         with ExitStack() as opened:
             pending = deque()
@@ -287,6 +289,7 @@ class Spool:
                 payload = row[1]
                 size += len(payload) + bool(records)
                 if size > wire.BATCH_BYTES:
+                    self.batch_limited = True
                     break
                 records.append(json.loads(payload))
                 pending.append(cursor)
@@ -321,6 +324,7 @@ class Spool:
 
             accepted = [r for r in rows if r["status"] == "accepted"]
             if accepted:
+                self.db.execute("DELETE FROM remote_backoff")
                 receipt = {
                     "pi": self.pi,
                     "batch": response["batch"],
@@ -337,10 +341,22 @@ class Spool:
         ).fetchone()
         return json.loads(row[0]) if row else None
 
+    def defer(self, until, status):
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO remote_backoff VALUES(1,?,?)", (until, status)
+            )
+
+    def remote_backoff(self):
+        return self.db.execute(
+            "SELECT retry_at,status FROM remote_backoff WHERE singleton=1"
+        ).fetchone()
+
     def status(self):
         used, physical = self.usage()
         percent = 100 * physical / self.total
         return {
+            "remote_backoff": self.remote_backoff(),
             "queued": self.db.execute("SELECT count(*) FROM queue").fetchone()[0],
             "used_bytes": used,
             "physical_bytes": physical,

@@ -148,13 +148,32 @@ def ingest_row(db, pi, stream, row):
             return
         key = ("pi", pi, stream["producer_boot"], c["key"]["run"], c["key"]["frame"])
         bind_publication(db, pi, position, key)
-        ok = c["lifecycle"] == "finite_frame" and (t["outcome"], t["source_outcome"], t["reason"], t["cleanup"]) == (
+        ok = c["lifecycle"] == "finite_frame" and (
+            t["outcome"],
+            t["source_outcome"],
+            t["reason"],
+            t["cleanup"],
+        ) == (
             "complete",
             "complete",
             "confirmed",
             "confirmed",
         )
-        projected = pi_frames([{"contract":"wsprrypi.history-observation","major":1,"kind":"page","stream":stream,"records":[row]}]) if ok else []
+        projected = (
+            pi_frames(
+                [
+                    {
+                        "contract": "wsprrypi.history-observation",
+                        "major": 1,
+                        "kind": "page",
+                        "stream": stream,
+                        "records": [row],
+                    }
+                ]
+            )
+            if ok
+            else []
+        )
         freq = known(c, "frequency")
         # A contradictory terminal must withdraw earlier success even when it arrives first.
         retained = (
@@ -189,18 +208,29 @@ def ingest_row(db, pi, stream, row):
         c = row["completion"]
         key = ("pico", row["pico"], row["boot"], c["occurrence"])
         bind_publication(db, pi, row["position"], key, receipt)
-        projected = pico_frames([{"state":"ready","records":[row]}]) if c["mode"] == "wspr" else []
+        projected = (
+            pico_frames([{"state": "ready", "records": [row]}])
+            if c["mode"] == "wspr"
+            else []
+        )
         if c["mode"] == "wspr" and not projected:
             raise ValueError("invalid WSPR completion evidence")
         evidence(
-            db, pi, row["position"], key, c, True, projected, c["planned_start_utc_ns"],
-            projected[0].center if projected else None, receipt,
+            db,
+            pi,
+            row["position"],
+            key,
+            c,
+            True,
+            projected,
+            c["planned_start_utc_ns"],
+            projected[0].center if projected else None,
+            receipt,
         )
         db.execute(
             "INSERT INTO wsprry_history.receipt VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING",
             (receipt, canonical(key), row["boot_generation"], row["position"]),
         )
-
 
 
 def refresh(db, slot, channel, retrieve=feed.fetch):

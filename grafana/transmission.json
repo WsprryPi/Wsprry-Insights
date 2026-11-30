@@ -32,7 +32,7 @@
           "type": "grafana-postgresql-datasource",
           "uid": "${DS_HISTORY}"
         },
-        "query": "SELECT executor FROM wsprry_history.transmission_executor ORDER BY 1",
+        "query": "SELECT left(executor,6)||'…'||right(executor,8) AS __text,executor AS __value FROM wsprry_history.transmission_executor ORDER BY executor",
         "multi": true,
         "includeAll": true,
         "refresh": 1,
@@ -150,7 +150,7 @@
                 "value": [
                   {
                     "title": "Inspect completion",
-                    "url": "/d/wsprry-transmission/transmission-timeline?${__url_time_range}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                    "url": "/d/wsprry-transmission/transmission-timeline?from=${__from}&to=${__to}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}&viewPanel=4"
                   }
                 ]
               }
@@ -214,7 +214,7 @@
                 "value": [
                   {
                     "title": "Inspect completion",
-                    "url": "/d/wsprry-transmission/transmission-timeline?${__url_time_range}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                    "url": "/d/wsprry-transmission/transmission-timeline?from=${__from}&to=${__to}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}&viewPanel=4"
                   }
                 ]
               }
@@ -261,7 +261,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
+          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\",wspr_frame::text AS \"Accepted WSPR fields\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
         }
       ],
       "fieldConfig": {
@@ -307,7 +307,7 @@
     {
       "id": 5,
       "title": "Collection health",
-      "description": "Independent of transmission counts. Received UTC is the central delivery time. Station backlog and reachability were sampled on the station and can arrive late.",
+      "description": "Station sample UTC aligns source health with the selected interval. Received UTC shows when central ingestion committed the sample. An unqualified station clock can misplace a sample.",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -329,7 +329,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT h.received AS \"Received UTC\",h.pi AS \"Collecting Pi\",h.lane AS \"Stream\",h.kind AS \"Evidence\",h.reachability AS \"Source state\",h.unknown_loss AS \"Unknown loss\",h.backlog AS \"Queued\",h.baseline AS \"Baseline\",h.reason AS \"Reason\",h.coverage::text AS \"Coverage\",h.station_sample AS \"Station sample UTC\" FROM wsprry_history.collection_health h WHERE $__timeFilter(h.received) AND EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=h.pi AND x.executor=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY h.received DESC LIMIT 500"
+          "rawSql": "SELECT h.received AS \"Received UTC\",h.pi AS \"Collecting Pi\",h.lane AS \"Stream\",h.kind AS \"Evidence\",h.reachability AS \"Source state\",h.unknown_loss AS \"Unknown loss\",h.backlog AS \"Queued\",h.baseline AS \"Baseline\",h.reason AS \"Reason\",h.coverage::text AS \"Coverage\",h.station_sample AS \"Station sample UTC\" FROM wsprry_history.collection_health h WHERE $__timeFilter(h.station_sample) AND EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=h.pi AND x.executor=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY h.station_sample DESC,h.received DESC LIMIT 500"
         }
       ],
       "fieldConfig": {

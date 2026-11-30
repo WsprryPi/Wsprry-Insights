@@ -274,7 +274,8 @@ def validate_page(reply, pi, lane, after, policy):
         fragment("coverage", reply["coverage"])
         check(reply["baseline"] in BASELINES[:3])
         if reply["baseline"] == "ready":
-            check(position(lane, reply["watermark"])[0] == scope)
+            water_scope, watermark = position(lane, reply["watermark"])
+            check(water_scope == scope and watermark <= head)
         else:
             check(reply["watermark"] is None)
     else:
