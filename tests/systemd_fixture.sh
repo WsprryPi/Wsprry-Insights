@@ -58,6 +58,7 @@ producer=$!
 trap 'systemctl stop wsprry-history-forwarder wsprry-history-reader wsprry-history-ingest || true; kill "$producer" 2>/dev/null || true' EXIT
 for i in {1..50}; do [[ -S /run/wsprrypi-observation/producer.sock ]] && break; sleep .1; done
 grep -q ready "$work/producer.log"
+touch "$base/forwarding.enabled"
 systemctl start wsprry-history-ingest wsprry-history-forwarder
 sql(){ runuser -u postgres -- psql -qAt -v ON_ERROR_STOP=1 -c "$1"; }
 wait_for(){ for i in {1..60}; do [[ "$(sql "$1")" == "$2" ]] && return 0; sleep 1; done; systemctl status wsprry-history-{ingest,forwarder,reader} --no-pager || true; return 1; }

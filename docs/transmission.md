@@ -4,29 +4,27 @@ The station reader follows native Pi publications and the enrolled Pi’s Pico r
 
 ## Enroll a station
 
-Use the verified producer identities, assignment, and epoch from the station owner. The packaged service profile was tested on Ubuntu 24.04 with systemd. Installation on a station requires the owner’s approval and qualification of that OS, storage, identity configuration, and certificate trust. The pinned observation service must already be available. Insights has no transmitter, USB, pairing, or journal duties.
+Start with [Install the collector](install-collector.md) and enable **Forward station history** in the WsprryPi installer. The station can report *installed, awaiting enrollment* before identity, trust, or credentials have been provisioned. Obtain the Pi identity and any Pico assignment and epoch from the station owner.
 
-1. On the central host install the checkout with `python -m venv /opt/wsprry-history` and `/opt/wsprry-history/bin/pip install '.[server]'`. Set libpq to the intended database and run `python -m wsprry_history init` as its owner. The packaged ingestion unit selects the database `wsprry_history` and uses local PostgreSQL peer authentication.
-2. Create the central non-login OS account and matching PostgreSQL login role `wsprry-history-ingest`. Grant its service privileges with `psql -v ON_ERROR_STOP=1 -f packaging/systemd/ingest-grants.sql`. Install the ingestion unit from the checkout. Use a root-owned `/etc/wsprry-history` directory and a root-only `credentials/` subdirectory (0700). Install the collector certificate chain at `server-chain.pem` and the server key at `credentials/server-key` (0600). Use a DNS name covered by the certificate. The unit serves HTTPS on port 8443.
-3. Run the following commands using the installed Python, the database owner, and a private transfer directory. Substitute evidence references for the administrator’s verified records. Install the new fence at `/etc/wsprry-history/credentials/fence` with root ownership and mode 0600. Load the systemd units and start ingestion. The fence file and transfer tokens belong outside routine backups.
+1. On the collector, run the following commands as the selected database owner. Use the installed interpreter, set `PGDATABASE` to the installed database, and use a private transfer directory. Commission each explicitly authorized Pico assignment. A native-only station needs just enrollment and credential issuance.
 
 ```sh
-python -m wsprry_history.admin enroll "$pi" "$station_label" "$enrollment_evidence"
-python -m wsprry_history.admin commission "$pi" "$pico" "$assignment" "$epoch" "$commission_evidence"
-python -m wsprry_history.admin activate "$private_dir/fence"
-python -m wsprry_history.admin issue "$pi" "$private_dir/token"
+export PGDATABASE=station_history
+python=/opt/wsprry-history/bin/python
+"$python" -m wsprry_history.admin enroll "$pi" "$station_label" "$enrollment_evidence"
+"$python" -m wsprry_history.admin commission "$pi" "$pico" "$assignment" "$epoch" "$commission_evidence"
+"$python" -m wsprry_history.admin issue "$pi" "$private_dir/token"
 ```
 
-4. On the station, install Insights in the same virtualenv path. Apply `systemd-sysusers` to the absolute path of `packaging/systemd/wsprry-history.sysusers` and install the reader and forwarder service files. Verify exact local system accounts and group memberships against the producer contract. The producer admits the reader over its root-owned observation endpoint. The reader accepts only the forwarder’s kernel UID at its own socket. Only the forwarder sees its systemd token and persistent queue. Keep journal groups, sudo, GPIO, serial, and backend service groups off both accounts.
-5. Create the same protected configuration directories on the station. Install `reader.json` and `forwarder.json` as root, writable only by root. Reader configuration has the shape `{"pi":"<32 lowercase hex>","assignments":[{"pico":"<32 lowercase hex>","assignment":"<32 lowercase hex>","epoch":"1"}]}`. An empty assignments array enables native collection with Pico payloads excluded. Forwarder configuration has the shape `{"pi":"<same Pi ID>","endpoint":"https://collector.example.org:8443","ca":null}`. A null CA selects system trust. For a private CA, provision the verified trust bundle out of band as `/etc/wsprry-history/collector-ca.pem` and put that exact path in the `ca` field.
-6. Verify the station SSH host key independently and record it in a dedicated known-hosts file. The authorized transfer administrator needs permission to run the fixed root receiver. Run `systemctl daemon-reload` on the station. Transfer the token on standard input using the command below. The receiver verifies collector TLS before replacing the token (0600), syncs the file and directory, and restarts the forwarder. Its unit starts the reader as a dependency.
+2. On the station, use the installed, root-owned configuration directories. Install `reader.json` and `forwarder.json` as root, writable only by root. Reader configuration has the shape `{"pi":"<32 lowercase hex>","assignments":[{"pico":"<32 lowercase hex>","assignment":"<32 lowercase hex>","epoch":"1"}]}`. An empty assignments array enables native collection with Pico payloads excluded. Forwarder configuration has the shape `{"pi":"<same Pi ID>","endpoint":"https://collector.example.org:8443","ca":null}`. A null CA selects system trust. For a private CA, provision the verified trust bundle out of band as `/etc/wsprry-history/collector-ca.pem` and put that exact path in the `ca` field.
+3. Verify the station SSH host key independently and record it in a dedicated known-hosts file. The authorized transfer administrator needs permission to run the fixed root receiver. Run `systemctl daemon-reload` on the station. Transfer the token on standard input using the command below. The receiver verifies collector TLS before replacing the token (0600), syncs the file and directory, and restarts the forwarder. Its unit starts the reader as a dependency.
 
 ```sh
 python -m wsprry_history.provision send "$ssh_destination" "$private_dir/token" --known-hosts "$verified_hosts"
 python -m wsprry_history.admin key-status "$pi"
 ```
 
-Confirm a durable first delivery centrally and remove the temporary transfer files from both hosts. Preserve the installed root credential sources. Enable the installed services at boot when the deployment owner is ready. The disposable [systemd fixture](https://github.com/WsprryPi/Wsprry-Insights/blob/main/tests/systemd_fixture.sh) demonstrates the host-specific steps on a synthetic station.
+Confirm a durable first delivery centrally and remove the temporary transfer files from both hosts. Preserve the installed root credential sources. The opted-in forwarder checks provisioning at every boot. The disposable [systemd fixture](https://github.com/WsprryPi/Wsprry-Insights/blob/main/tests/systemd_fixture.sh) demonstrates the host-specific steps on a synthetic station.
 
 ## Rotation, trust, and Pico moves
 

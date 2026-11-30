@@ -2,6 +2,8 @@
 
 Wsprry Insights answers two questions about a WSPR slot. Which frames did your transmitters complete, and which receiving stations reported a decode that can be attributed to one of those frames? The command-line collector combines observations from your Pi and its enrolled Picos with public reception reports from wspr.live. It stores the results in PostgreSQL so you can review a slot later.
 
+Start with [Install the collector](install-collector.md) for the supervised services.
+
 1. [Run one slot](run-one-slot.md) walks through installation, station capture, and collection.
 2. [Read the report](read-the-report.md) explains match decisions and frame counts.
 3. [Collection coverage](collection-coverage.md) explains how to resume a capture, recognize gaps, and refresh corrected spots.
@@ -15,6 +17,7 @@ Wsprry Insights answers two questions about a WSPR slot. Which frames did your t
 :caption: Operator guide
 :hidden:
 
+install-collector
 run-one-slot
 read-the-report
 collection-coverage

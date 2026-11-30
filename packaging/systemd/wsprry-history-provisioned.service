@@ -1,0 +1,13 @@
+[Unit]
+Description=Validate Wsprry Insights station enrollment before loading credentials
+
+[Service]
+Type=oneshot
+RuntimeDirectory=wsprry-history-provisioned
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecStart=/opt/wsprry-history/bin/python -m wsprry_history.install_status --gate
+NoNewPrivileges=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict

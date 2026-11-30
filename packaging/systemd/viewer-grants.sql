@@ -1,0 +1,8 @@
+GRANT USAGE ON SCHEMA wsprry_history TO history_viewer;
+GRANT SELECT ON wsprry_history.reception_filters, wsprry_history.reception_detail,
+ wsprry_history.reception_coverage, wsprry_history.reception_overlap,
+ wsprry_history.transmission_timeline, wsprry_history.transmission_executor,
+ wsprry_history.transmission_origin, wsprry_history.health_executor,
+ wsprry_history.collection_health, wsprry_history.station_delivery_health,
+ wsprry_history.pico_gap_coverage, wsprry_history.linked_frame, wsprry_history.linked_report,
+ wsprry_history.linked_candidate, wsprry_history.match_current, wsprry_history.frequency_advisory TO history_viewer;

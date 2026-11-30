@@ -1,0 +1,21 @@
+[Unit]
+Description=Wsprry Insights reception poller
+After=network-online.target postgresql.service
+
+[Service]
+User=wsprry-history-poll
+Group=wsprry-history-poll
+ExecStart=/opt/wsprry-history/bin/python -m wsprry_history poll
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
