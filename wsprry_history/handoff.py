@@ -138,7 +138,7 @@ def read_page(config, request, exchange=obs.request):
     pi = config["pi"]
     desc = obs.validate(exchange("describe"), "descriptor")
     check(
-        desc["executor_id"] == pi
+        desc["executor_id"] == pi == desc["stream"]["executor_id"]
         and desc["pico"]["state"] == desc["sources"][-1]["state"]
     )
     obs.check_native_window(desc)
@@ -146,10 +146,11 @@ def read_page(config, request, exchange=obs.request):
     if lane == "native":
         start, head = desc["window"]["oldest_start"], desc["window"]["head"]
         snap = obs.validate(exchange("snapshot"), "snapshot")
-        obs.check_native_window(snap)
+        sample = obs.window_sample(snap,pi,True)
+        obs.check_progress(obs.window_sample(desc,pi,True),sample)
         check(snap["stream"] == desc["stream"])
         check(position(lane, snap["window"]["head"])[1] >= position(lane, head)[1])
-        head = snap["window"]["head"]
+        start, head = snap["window"]["oldest_start"], snap["window"]["head"]
         for active in snap.get("active", []):
             obs.check_context(active["context"], pi)
         baseline = snap.get("reason", snap["state"])
@@ -160,7 +161,8 @@ def read_page(config, request, exchange=obs.request):
         if pico["state"] != "available":
             raise ValueError("receipt store unavailable")
         start, head = pico["origin"], pico["head"]
-        check(start == "01." + pico["incarnation"] + ".0")
+        check(obs.pico_coordinates(pico, pi)[0] == "01." + pico["incarnation"])
+        sample = obs.window_sample(pico,pi,False)
         baseline = "receipt_store"
 
     scope, oldest = position(lane, start)
@@ -179,10 +181,32 @@ def read_page(config, request, exchange=obs.request):
             check(n <= high)
             reason, cursor = "retained", after
     native = lane == "native"
+    if reason in ("initial", "expired", "retained"):
+        cursor = after or token(lane, scope, 0)
     doc = obs.validate(
         exchange("read" if native else "read_pico", cursor),
-        "page" if native else "pico_page",
+        *(("page", "resync") if native else ("pico_page",)),
     )
+    obs.check_progress(sample,obs.window_sample(doc if native else doc["pico"],pi,native))
+    if doc["kind"] == "resync" or (not native and doc["pico"]["state"] == "expired"):
+        if native:
+            actual_scope, previous, floor = obs.native_expiry(doc, pi, cursor)
+            start, actual_head = doc["window"]["oldest_start"], doc["window"]["head"]
+            high_ordinal = position(lane,actual_head)[1]
+        else:
+            part = doc["pico"]
+            actual_scope, previous, floor = obs.pico_expiry(doc, pi, cursor)
+            start, actual_head = part["origin"], part["head"]
+            high_ordinal = int(part["head_ordinal"])
+        check(actual_scope == scope and position(lane,actual_head)[1] >= high)
+        check(reason in ("retained", "expired", "initial"))
+        return {
+            "v": 1, "pi": pi, "lane": lane, "after": after, "policy": policy,
+            "reason": "expired" if after else "initial", "start": start,
+            "next": start, "head": actual_head, "baseline": baseline,
+            "watermark": watermark, "coverage": doc["coverage"] if native else None, "items": [],
+            "ordinals": [previous, floor, floor, high_ordinal],
+        }
     end = obs.check_page(doc, pi, cursor)
     part = doc if native else doc["pico"]
     actual_head = doc["window"]["head"] if native else part["head"]
@@ -196,7 +220,7 @@ def read_page(config, request, exchange=obs.request):
             pos = r["position"]
             payload = r if (r["pico"], r["assignment"], r["epoch"]) in roster else None
         rows.append({"position": pos, "row": payload})
-    return {
+    reply = {
         "v": 1,
         "pi": pi,
         "lane": lane,
@@ -212,6 +236,14 @@ def read_page(config, request, exchange=obs.request):
         "items": rows,
     }
 
+    if native:
+        first = position(lane,cursor)[1]
+        reply["ordinals"] = [first, first, position(lane,end)[1], position(lane,actual_head)[1]]
+    else:
+        reply["ordinals"] = [int(part["after_ordinal"]), int(part["after_ordinal"]),
+                             int(part["next_ordinal"]), int(part["head_ordinal"])]
+    return reply
+
 
 def check_row(pi, lane, pos, row):
     scope, n = position(lane, pos)
@@ -226,7 +258,8 @@ def check_row(pi, lane, pos, row):
         _, policy, boot, epoch = scope.split(".")
         stream = {
             "policy": int(policy, 16),
-            "producer_boot": boot,
+            "incarnation": boot,
+            "executor_id": pi,
             "stream_epoch": epoch,
         }
         fragment("stream", stream)
@@ -245,7 +278,7 @@ def check_row(pi, lane, pos, row):
 def validate_page(reply, pi, lane, after, policy):
     fields(
         reply,
-        "v pi lane after policy start next head reason baseline watermark coverage items",
+        "v pi lane after policy start next head reason baseline watermark coverage items ordinals",
     )
     check(
         type(reply["v"]) is int
@@ -256,7 +289,7 @@ def validate_page(reply, pi, lane, after, policy):
     scope, start = position(lane, reply["start"])
     s, end = position(lane, reply["next"])
     h, head = position(lane, reply["head"])
-    check(scope == s == h and start <= end <= head and end - start <= 32)
+    check(scope == s == h and start <= end <= head)
     reason = reply["reason"]
     if after is None:
         check(reason == "initial")
@@ -285,11 +318,32 @@ def validate_page(reply, pi, lane, after, policy):
             and reply["baseline"] == "receipt_store"
         )
     items = reply["items"]
-    check(
-        isinstance(items, list) and len(items) == end - start and (items or end == head)
-    )
+    check(isinstance(items, list) and len(items) <= 32)
+    ordinals = reply["ordinals"]
+    check(isinstance(ordinals, list) and len(ordinals) == 4
+          and all(type(n) is int and 0 <= n <= 2**63-1 for n in ordinals))
+    previous, first, following, high = ordinals
+    check(previous <= first <= following <= high <= head and following-first == len(items))
+    base = 0 if after is None else position(lane, after)[1]
+    boundary = first > previous
+    if boundary:
+        check(reason in ("initial", "expired") and not items and end == start
+              and first-previous <= start-base and previous <= base)
+    else:
+        check(reason != "expired" and (reason != "initial" or start == first == 0))
+    check(first <= start and following-first <= end-start and high-following <= head-end
+          and (end == head) == (following == high) and (items or end == head or boundary))
+    if lane == "native":
+        check((first, following, high) == (start, end, head))
+        if boundary:
+            check(previous == base)
+    previous_position = start
     for n, item in enumerate(items, start + 1):
         fields(item, "position row")
-        check(item["position"] == token(lane, scope, n))
+        binding, point = position(lane, item["position"])
+        check(binding == scope and previous_position < point <= end)
+        check(lane != "native" or point == n)
+        previous_position = point
         if item["row"] is not None:
             check_row(pi, lane, item["position"], item["row"])
+    check(previous_position == end)

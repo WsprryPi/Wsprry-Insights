@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def one_page(source, row):
     doc = copy.deepcopy(source)
     doc["pico"].update(records=[row], next=row["position"], head=row["position"])
+    fixtures.receipt_page(doc["pico"])
     return doc
 
 

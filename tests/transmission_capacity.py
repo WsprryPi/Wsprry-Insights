@@ -23,7 +23,7 @@ def profile(folder, db, picos, active):
     queue = spool.Spool(folder / (label + ".sqlite"), PI, floor=0)
     policy = wire.digest(config)
     scope = {
-        "native": "01.00000001." + "a" * 32 + "." + "b" * 16,
+        "native": "01.00000002." + "a" * 32 + "." + "b" * 16,
         "pico": "01." + "e" * 32,
     }
     count = {lane: 0 for lane in wire.LANES}
@@ -67,6 +67,7 @@ def profile(folder, db, picos, active):
                     "next": end,
                     "head": end,
                     "policy": policy,
+                    "ordinals": [count[lane]-len(rows),count[lane]-len(rows),count[lane],count[lane]],
                     "reason": "initial" if previous is None else "retained",
                     "baseline": "ready" if lane == "native" else "receipt_store",
                     "watermark": end if lane == "native" else None,

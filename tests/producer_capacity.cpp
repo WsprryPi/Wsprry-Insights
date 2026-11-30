@@ -1,6 +1,7 @@
 // Hardware-free qualification against the pinned producer's own signing helper
 // and receipt store. Link the same sources as its history_udp_test target.
 #include "history_observation_transport.hpp"
+#include <atomic>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wreturn-type"
 #define main upstream_receipt_regressions
@@ -25,7 +26,11 @@ int main(int argc, char** argv) {
     assert(decoded);
     const Route route{1,{192,0,2,1},{192,0,2,2},514};
     const Candidate grant{decoded->pico,decoded->pi,decoded->assignment,std::string(32,'e'),decoded->epoch,key,route,"fixture","Fixture"};
-    Receipts store(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize);
+    std::atomic<std::int64_t> elapsed{0};
+    const auto clock = [&] { const auto n=elapsed.load(); return Receipts::ClockSample{"service-fixture",1700000000+n,n,true}; };
+    auto journal = std::make_shared<Receipts>(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize,
+                                              Receipts::Retention{clock,30720});
+    auto& store = *journal;
     assert(store.prepare(grant) && store.activate(grant,decoded->boot,decoded->generation));
     if (argc == 4) {
         // Retain original WSPR frame fields while giving each standalone vector a unique occurrence.
@@ -44,7 +49,7 @@ int main(int argc, char** argv) {
             sample[9][1] = occurrence;
             assert(store.receive(signed_data(sample,key),route));
         }
-        wsprrypi::history::Store native(grant.pi);
+        wsprrypi::history::Store native(grant.pi,journal);
         wsprrypi::history::Context simulated;
         const auto generation = native.admit(simulated);
         assert(generation);
@@ -52,7 +57,29 @@ int main(int argc, char** argv) {
         native.terminal(generation,{wsprrypi::history::SourceOutcome::Complete,wsprrypi::history::Cleanup::Confirmed},true);
         wsprrypi::history::ObservationServer server(native,{},[&](auto cursor){return store.observation(cursor);});
         std::cout << "ready" << std::endl;
-        std::cin.get();
+        for (std::string command; std::cin >> command;) {
+            if (command == "age") {
+                elapsed.fetch_add(8*86400);
+                for (unsigned turn=0; turn<16; ++turn)
+                    assert(store.maintain());
+            } else if (command == "publish") {
+                unsigned target;
+                assert(std::cin >> target && target <= 151);
+                auto descriptor = Json::parse(store.observation(std::nullopt));
+                auto high = std::stoul(descriptor["head_ordinal"].get<std::string>());
+                while (high < target) {
+                    ++high;
+                    packet[8] = std::to_string(1000+high);
+                    char value[17];
+                    std::snprintf(value,sizeof(value),"%016lx",10000+high);
+                    packet[9][1] = value;
+                    assert(store.receive(signed_data(packet,key),route));
+                }
+            } else {
+                return 2;
+            }
+            std::cout << command << " " << store.observation(std::nullopt) << std::endl;
+        }
         return 0;
     }
     auto checkpoint = Json::parse(store.observation(std::nullopt)).at("origin").get<std::string>();
@@ -62,12 +89,12 @@ int main(int argc, char** argv) {
         std::snprintf(occurrence,sizeof(occurrence),"%016x",i);
         packet[8] = std::to_string(i);
         packet[9][1] = occurrence;
-        assert(bool(store.receive(signed_data(packet,key),route)) == (i <= 2048));
+        assert(store.receive(signed_data(packet,key),route));
         auto page = Json::parse(store.observation(checkpoint));
         assert(page.at("state") == "ready");
         published += page.at("records").size();
         checkpoint = page.at("next");
     }
-    assert(published == 2049); // one boot and 2,048 accepted completions
-    std::cout << "2,048 receipts retained from empty; receipt 2,049 refused despite continuous reads\n";
+    assert(published == 2050); // one boot and 2,049 accepted completions
+    std::cout << "2,049 signed receipts accepted with an independently advancing reader\n";
 }

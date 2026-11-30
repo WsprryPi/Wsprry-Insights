@@ -65,7 +65,7 @@ def pi_completions(pages, *, software_fixture=False):
             if c["source"] != "native_pi" or not (owner or simulated) or c["mode"] != "wspr":
                 continue
             index = c["key"]["frame"]
-            key = ("pi", c["executor_id"], page["stream"]["producer_boot"], c["key"]["run"], index)
+            key = ("pi", c["executor_id"], record["process_boot"], c["key"]["run"], index)
             if (t["outcome"], t["source_outcome"], t["reason"], t["cleanup"]) != (
                 "complete",
                 "complete",

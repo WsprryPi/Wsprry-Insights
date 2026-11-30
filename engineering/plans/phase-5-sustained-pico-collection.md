@@ -4,6 +4,8 @@ Qualify one physical Pico through its enrolled Pi, the Insights station queue, P
 
 [Phase 5 implementation prompt](../prompts/phase-5-sustained-pico-collection.md)
 
+The [item 2 software qualification record](https://github.com/WsprryPi/WsprryPi/blob/4f88caa8c97b33c9f28ddd70dda6255ac09dbc4a/docs/development/history-observation/validation.md#item-2-candidate-qualification) covers the disposable producer and reader fixtures. The physical reassignment and target-media trials remain open.
+
 ## 1. Establish which versions can be qualified
 
 Read the [current WsprryPi rolling SQLite History plan](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/rolling-sqlite-retention-plan.md) again before execution and identify the producer-owner-approved contract, implementation revisions, and paired test results. The [revision reviewed for this plan](https://github.com/WsprryPi/WsprryPi/blob/e2b6959b12c8c34d667d6a9c55fc1fda5719f548/docs/development/history-observation/rolling-sqlite-retention-plan.md) proposes seven days and 256 MiB shared per Pi, with earlier expiry under disk pressure. The measured trial admitted 2,048 receipts per Pico and refused receipt 2,049 even while a reader drained the store. An Insights queue measurement cannot establish producer capacity. [Slice C measurements](../development/slice-c-transmission.md#measured-storage-and-loss-boundaries)
