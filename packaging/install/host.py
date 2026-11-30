@@ -243,13 +243,55 @@ def overrides(unit, guard, database=None):
     return selected
 
 
+FORWARDER = "wsprry-history-forwarder.service"
+READER = "wsprry-history-reader.service"
+
+
+def station_plan(choice, saved, journal):
+    """Capture both operator intent and live state before stopping workers."""
+    previous = journal.get("station_plan")
+    if previous is not None:
+        if choice and previous["enabled"] != (choice == "on"):
+            raise ValueError("retry the interrupted upgrade with its original forwarding choice")
+        return previous
+    if choice:
+        enabled = choice == "on"
+        return dict(enabled=enabled, boot=enabled, start=[READER, FORWARDER] if enabled else [])
+    if journal:
+        raise ValueError("retry the older interrupted installer with an explicit --forwarding on or off")
+    marker = ETC / "forwarding.enabled"
+    enabled = os.path.lexists(marker)
+    if enabled:
+        verify(marker)
+    boot_state = prop(FORWARDER, "UnitFileState")
+    active = [unit for unit in (READER, FORWARDER)
+              if prop(unit, "ActiveState") in ("active", "activating", "reloading")]
+    if saved:
+        if boot_state not in ("enabled", "disabled"):
+            raise ValueError("review the station forwarder boot state before upgrading")
+    elif os.path.lexists(LIVE) or any(os.path.lexists(UNITS / unit) for unit in (READER, FORWARDER)) or enabled or (
+            ETC.exists() and any(ETC.iterdir())):
+        # A complete manual installation carries its persistent choice in systemd.
+        # A disabled but running service has no single saved forwarding choice.
+        if (not all((UNITS / unit).is_file() for unit in (READER, FORWARDER))
+                or boot_state not in ("enabled", "disabled") or (boot_state == "disabled" and (active or enabled))):
+            raise ValueError("manual forwarding choice is ambiguous; specify --forwarding on or off")
+        enabled = enabled or boot_state == "enabled"
+    elif boot_state or active:
+        raise ValueError("review the unmanaged station units and specify --forwarding on or off")
+    return dict(enabled=enabled, boot=boot_state == "enabled", start=active if enabled else [])
+
+
 def install(args):
-    mkdir(ETC)
-    mkdir(CREDS, 0o700)
+    if os.path.lexists(ETC):
+        verify(ETC, directory=True)
     if (ETC / ("collector-install.json" if ROLE == "station" else "station-install.json")).exists():
         raise ValueError("use separate collector and station hosts for packaged roles")
     saved = metadata(RECORD)
     journal = metadata(PENDING)
+    plan = station_plan(args.forwarding, saved, journal) if ROLE == "station" else None
+    mkdir(ETC)
+    mkdir(CREDS, 0o700)
     if LIVE.is_symlink():
         if LIVE.resolve().parent != RELEASES:
             raise ValueError(f"unexpected runtime target {LIVE}")
@@ -316,6 +358,8 @@ def install(args):
                    "new_ingest": not (UNITS/"wsprry-history-ingest.service").exists()}
     if ROLE == "collector":
         journal["fresh_setup"] = bool(journal.get("fresh_setup") or (fresh and args.activate_fresh))
+    if plan is not None:
+        journal["station_plan"] = plan
     journal["units"].update({n: hashlib.sha256(data).hexdigest() for n, data in services.items()})
     atomic(PENDING, json.dumps(journal).encode(), 0o600)
     for unit in services:
@@ -363,13 +407,6 @@ def install(args):
         if admission != "open":
             starts.discard(ingest)
             print(f"Admission {admission}; review the fence and the documented recovery procedure.")
-    else:
-        if args.forwarding == "on":
-            atomic(ETC/"forwarding.enabled", b"")
-            starts.add("wsprry-history-forwarder.service")
-        else:
-            (ETC/"forwarding.enabled").unlink(missing_ok=True)
-            starts.clear()
     switch(runtime)
     for name, data in services.items():
         atomic(UNITS/name, data)
@@ -379,14 +416,17 @@ def install(args):
         if prop(name, "FragmentPath") != str(dest):
             raise ValueError(f"unexpected loaded service path for {name}")
         overrides(name, UNITS / (name + ".d") / "00-insights-upgrade.conf", getattr(args, "database", None))
-    if ROLE == "station":
-        ctl("enable" if args.forwarding == "on" else "disable", "wsprry-history-forwarder.service")
-    elif journal["new_ingest"] and admission == "open":
+    if ROLE == "collector" and journal["new_ingest"] and admission == "open":
         ctl("enable", ingest)
     hold.unlink()
     try:
-        for name in sorted(starts):
-            ctl("start", name)
+        if ROLE == "station":
+            run(runtime / "bin/python", "-I", "-c",
+                "import json, sys; from wsprry_history.station_control import apply; apply(**json.loads(sys.argv[1]))",
+                json.dumps(plan))
+        else:
+            for name in sorted(starts):
+                ctl("start", name)
         if ROLE == "station":
             run(runtime/"bin/python", "-I", "-m", "wsprry_history.install_status")
         atomic(RECORD, json.dumps(dict(META, units=journal["units"], database=journal["database"])).encode())
@@ -408,7 +448,7 @@ if ROLE == "collector":
         cli.add_argument("--"+name, type=Path, required=True)
     cli.add_argument("--activate-fresh", action="store_true")
 else:
-    cli.add_argument("--forwarding", choices=("on", "off"), required=True)
+    cli.add_argument("--forwarding", choices=("on", "off"))
 args = cli.parse_args()
 os.umask(0o022)
 with open("/run/wsprry-history-install.lock", "a") as lock:

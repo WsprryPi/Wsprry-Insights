@@ -51,7 +51,8 @@ assert s.status()["queued"] > 0
 before=$(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite")
 systemctl daemon-reload
 install_role(){ "$py" -I "$work"/wsprry-history-station-*.pyz --forwarding "$1"; }
-install_role off
+# The recognized manual units are disabled and inactive. Omission adopts that choice.
+"$py" -I "$work"/wsprry-history-station-*.pyz
 install_role off
 [[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]
 # Parent conditions must precede credential loading; the reader is also scheduled by Wants.
@@ -69,3 +70,27 @@ systemctl start wsprry-history-forwarder
 [[ $(systemctl show -P ActiveState wsprry-history-reader) == inactive ]]
 [[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]
 echo 'Manual installation, queue IDs and both checkpoints, current and pending rotation tokens, opt-out, and pending boot gates passed.'
+
+# Day-to-day control runs from the installed environment with no archive available.
+mv "$work"/wsprry-history-station-*.pyz "$work/offline-archive"
+control(){ /opt/wsprry-history/bin/python -I -m wsprry_history.station_control "$@"; }
+control disable | jq -e '.ok and (.forwarding == false) and .forwarder_boot == "disabled"'
+mv "$base/credentials/token" "$work/token"
+for unused in 1 2; do
+    control enable | jq -e '.ok and .forwarding and .enrollment == "pending" and .reader == "inactive" and .forwarder == "inactive"'
+done
+printf '{' > "$base/forwarder.json.invalid"
+mv "$base/forwarder.json" "$work/forwarder.json"
+mv "$base/forwarder.json.invalid" "$base/forwarder.json"
+if control enable > "$work/error"; then exit 1; fi
+jq -e '.error == "invalid_configuration"' "$work/error"
+control disable | jq -e '.ok and .enrollment == "invalid" and .invalid_input == "forwarder.json" and (.forwarding == false)'
+mv "$work/forwarder.json" "$base/forwarder.json"
+mv "$work/token" "$base/credentials/token"
+touch "$base/station-pending.hold"
+if control enable > "$work/error"; then exit 1; fi
+jq -e '.error == "installation_incomplete"' "$work/error"
+unlink "$base/station-pending.hold"
+if runuser -u nobody -- /opt/wsprry-history/bin/python -I -m wsprry_history.station_control enable > "$work/error"; then exit 1; fi
+jq -e '.error == "permission_denied"' "$work/error"
+control status | jq -e '.ok and (.forwarding == false) and .enrollment == "ready"'

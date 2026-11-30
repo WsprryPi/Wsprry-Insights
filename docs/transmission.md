@@ -2,9 +2,31 @@
 
 The station reader follows native Pi publications and the enrolled Pi’s Pico receipt store. Its forwarder saves eligible evidence locally and sends it to Insights over HTTPS. A station can continue collecting while central ingestion is offline. The [one-slot commands](run-one-slot.md) remain available for bounded, trusted-file backfill.
 
+## Install and control the station forwarder
+
+On 64-bit Raspberry Pi OS Bookworm, verify the station archive’s SHA-256 against its build record. Run the following as the local administrator from the directory containing that archive. A fresh install creates the dedicated accounts, runtime, and services with forwarding off. Use the same command for an unattended upgrade. It retains the saved preference, queue, credentials, and checkpoints. If adopting a manual installation with ambiguous intent, review its services and specify an explicit `--forwarding on` or `--forwarding off`. These flags also work for existing unattended callers.
+
+```sh
+sudo python3 -I wsprry-history-station-0.1.0.pyz
+sudo /opt/wsprry-history/bin/python -I -m wsprry_history.station_control status
+sudo /opt/wsprry-history/bin/python -I -m wsprry_history.station_control enable
+```
+
+The installed control works without the archive or a checkout. Use `disable` to stop the reader and forwarder and retain station data. Use `enable` to resume. Both commands accept repeats. Before enrollment, enabling saves the choice for boot and both workers wait for the remaining inputs. The WsprryPi transmitter owns its observation startup option and any restart. Its existing installer can configure that option; changing the local forwarding preference leaves the transmitter running.
+
+All three operations require local root authority. Read stdout as one JSON document. Successful operations exit 0. For example, a freshly installed, unenrolled station reports:
+
+```json
+{"version":1,"ok":true,"forwarding":false,"enrollment":"pending","missing":["reader.json","forwarder.json","credentials/token"],"invalid_input":null,"reader":"inactive","forwarder":"inactive","forwarder_boot":"disabled","producer":"unknown","last_acceptance_unix":null}
+```
+
+`forwarding` is the saved choice; `reader` and `forwarder` are observed systemd active states and `forwarder_boot` is the forwarder’s systemd unit-file state. `enrollment` is `pending`, `ready`, or `invalid`. Inspect `missing` or `invalid_input` for a fixed input name when available. `producer` is `unknown` because this control does not query the transmitter. `last_acceptance_unix` is the last locally recorded durable collector acknowledgment in UTC epoch seconds, or `null` when unavailable. This reports historical delivery independently of local readiness.
+
+An unsuccessful operation exits 1 and returns a code, for example `{"version":1,"ok":false,"error":"installation_incomplete"}`. Finish an interrupted installer with its compatible archive before changing the preference. For `invalid_configuration`, correct the input identified by status. For a service failure or an interrupted control request, read status and repeat the same desired operation after correcting the cause. Invalid command-line usage exits 2. A missing installed interpreter, a missing module, or a response without the expected version and shape indicates the interface is unavailable. Keep the saved choice unknown until the station returns valid readback. The human-readable command remains `sudo /opt/wsprry-history/bin/python -I -m wsprry_history.install_status`.
+
 ## Enroll a station
 
-Start with [Install the collector](install-collector.md) and enable **Forward station history** in the WsprryPi installer. The station can report *installed, awaiting enrollment* before identity, trust, or credentials have been provisioned. Obtain the Pi identity and any Pico assignment and epoch from the station owner.
+Start with [Install the collector](install-collector.md) and install the station package. Enable forwarding with the installed station control and configure observation on the transmitting Pi. The station can report *installed, awaiting enrollment* before identity, trust, or credentials have been provisioned. Obtain the Pi identity and any Pico assignment and epoch from the station owner.
 
 1. On the collector, run the following commands as the selected database owner. Use the installed interpreter, set `PGDATABASE` to the installed database, and use a private transfer directory. Commission each explicitly authorized Pico assignment. A native-only station needs just enrollment and credential issuance.
 
