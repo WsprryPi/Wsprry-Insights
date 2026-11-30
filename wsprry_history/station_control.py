@@ -5,12 +5,13 @@ import fcntl
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import install_status, station
+from . import destination, install_status, station
 from .unit_policy import review_dropin
 
 READER = station.READER + ".service"
@@ -71,6 +72,9 @@ def save_choice(enabled):
 def enrollment():
     try:
         _, missing = install_status.inspect()
+        managed = destination.current()
+        if managed and managed["pending"]:
+            return "pending", ["destination_credential"], None
     except (OSError, ValueError, TypeError, KeyError) as exc:
         # inspect() only emits these fixed file labels. Never echo nested errors or contents.
         labels = ("reader.json", "forwarder.json", "credentials/token")
@@ -111,7 +115,8 @@ def apply(enabled, boot, start, *, release_install_hold=False):
     for unit in UNITS:
         properties(unit)
     save_choice(enabled)
-    if not enabled or state == "pending":
+    capture = state == "ready" or (state == "pending" and bool(destination.current()))
+    if not enabled or not capture:
         systemctl("stop", FORWARDER, READER)
     action = "enable" if boot else "disable"
     if properties(FORWARDER)["UnitFileState"] != ("enabled" if boot else "disabled"):
@@ -119,14 +124,14 @@ def apply(enabled, boot, start, *, release_install_hold=False):
     if release_install_hold:
         # A reboot before this point must leave all candidate units held.
         (station.CONFIG / "station-pending.hold").unlink()
-    if enabled and state == "ready" and start:
+    if enabled and capture and start:
         systemctl("start", *start)
         if FORWARDER in start and READER not in start:
             systemctl("stop", READER)
     result = snapshot()
     if result["forwarding"] != enabled or result["forwarder_boot"] != ("enabled" if boot else "disabled"):
         raise ControlError("incomplete_transition")
-    expected = set(start) if enabled and state == "ready" else set()
+    expected = set(start) if enabled and capture else set()
     for unit, field in ((READER, "reader"), (FORWARDER, "forwarder")):
         if result[field] != ("active" if unit in expected else "inactive"):
             raise ControlError("incomplete_transition")
@@ -173,34 +178,81 @@ def verify_activation_units(metadata):
                     raise ControlError("unit_conflict") from exc
 
 
-def execute(operation):
+def installed():
+    base = station.CONFIG
+    if not base.exists():
+        raise ControlError("not_installed")
+    install_status.safe(base, directory=True)
+    if any(os.path.lexists(base / name) for name in ("station-pending.json", "station-pending.hold")):
+        raise ControlError("installation_incomplete")
+    record = base / "station-install.json"
+    if not os.path.lexists(record):
+        raise ControlError("not_installed")
+    install_status.safe(record)
+    metadata = json.loads(record.read_bytes())
+    if (not isinstance(metadata, dict) or metadata.get("role") != "station"
+            or not isinstance(metadata.get("units"), dict)):
+        raise ControlError("invalid_installation")
+    if Path("/opt/wsprry-history").resolve() != RELEASE:
+        raise ControlError("runtime_changed")
+    return metadata
+
+
+def destination_status():
+    with destination.connection() as db:
+        state, revision = destination.preview(db)
+    local = snapshot()
+    details = {}
+    if station.STATE.exists():
+        cmd = ["/usr/sbin/runuser", "-u", station.FORWARDER, "--", sys.executable, "-I",
+               "-m", "wsprry_history.install_status", "--delivery-details"]
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            if result.returncode == 0:
+                details = json.loads(result.stdout) or {}
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+    permitted = bool(local["forwarding"] and state["active"] and not state["pending"] and local["enrollment"] == "ready")
+    expected = None if state["revision"] == "legacy" else state["revision"]
+    remote = details.get("remote") if details.get("remote_revision") == expected else None
+    return dict(pi=state["pi"], active=state["active"], pending=state["pending"], revision=revision,
+                enrollment=local["enrollment"], missing=local["missing"], forwarding=local["forwarding"],
+                forwarder=local["forwarder"], upload_permitted=permitted, remote=remote,
+                last_acceptance_unix=details.get("time"), last_acceptance_origin=details.get("origin"))
+
+
+def reconcile_destination():
+    if marker():
+        systemctl("restart", FORWARDER)
+
+
+def execute(operation, *args):
     if os.geteuid():
         raise ControlError("permission_denied")
-    if operation not in ("status", "enable", "disable"):
-        raise ControlError("invalid_operation")
-    mutate = operation != "status"
-    with lease(mutate) as locked:
-        base = station.CONFIG
-        if not base.exists():
-            raise ControlError("not_installed")
-        install_status.safe(base, directory=True)
-        if any(os.path.lexists(base / name) for name in ("station-pending.json", "station-pending.hold")):
-            raise ControlError("installation_incomplete")
-        record = base / "station-install.json"
-        if not os.path.lexists(record):
-            raise ControlError("not_installed")
-        install_status.safe(record)
-        metadata = json.loads(record.read_bytes())
-        if (not isinstance(metadata, dict) or metadata.get("role") != "station"
-                or not isinstance(metadata.get("units"), dict)):
-            raise ControlError("invalid_installation")
-        if Path("/opt/wsprry-history").resolve() != RELEASE:
-            raise ControlError("runtime_changed")
-        if not mutate:
-            result = snapshot()
+    read = operation in ("status", "destination")
+    with lease(not read) as locked:
+        metadata = installed()
+        if read:
+            result = destination_status() if operation == "destination" else snapshot()
             if not locked and LOCK.exists():
-                return execute("status")
+                return execute(operation)
             return result
+        if operation in ("request-destination", "enable-destination"):
+            verify_activation_units(metadata)
+            if operation == "request-destination":
+                destination.request(*args)
+                reconcile_destination()
+            else:
+                pi, revision, target = args
+                with destination.connection() as db:
+                    state, observed = destination.preview(db)
+                destination.check_preview(state, observed, pi, revision)
+                if destination.origin(target) != (state["pending"] or state["active"]):
+                    raise ControlError("destination_mismatch")
+                apply(True, True, UNITS)
+            return destination_status()
+        if operation not in ("enable", "disable"):
+            raise ControlError("invalid_operation")
         enabled = operation == "enable"
         if enabled:
             verify_activation_units(metadata)
@@ -209,13 +261,20 @@ def execute(operation):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("status", "enable", "disable"))
+    subs = parser.add_subparsers(dest="operation", required=True)
+    for name in ("status", "enable", "disable", "destination", "request-destination", "enable-destination"):
+        sub = subs.add_parser(name)
+        if name in ("request-destination", "enable-destination"):
+            for arg in ("pi", "revision", "origin"):
+                sub.add_argument(arg)
+        if name == "request-destination":
+            sub.add_argument("request_id")
     args = parser.parse_args()
     try:
-        result = execute(args.operation)
-    except ControlError as exc:
+        result = execute(args.operation, *(v for k, v in vars(args).items() if k != "operation"))
+    except (ControlError, destination.DestinationError) as exc:
         error = str(exc)
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, subprocess.SubprocessError):
         error = "unavailable"
     else:
         print(json.dumps(dict(version=1, ok=True, **result)))

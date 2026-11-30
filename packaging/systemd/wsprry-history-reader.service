@@ -3,8 +3,6 @@ Description=Wsprry Insights local observation reader
 
 ConditionPathExists=/etc/wsprry-history/forwarding.enabled
 ConditionPathExists=/etc/wsprry-history/reader.json
-ConditionPathExists=/etc/wsprry-history/forwarder.json
-ConditionPathExists=/etc/wsprry-history/credentials/token
 ConditionPathExists=/run/wsprry-history-provisioned/ready
 Requires=wsprry-history-provisioned.service
 After=wsprry-history-provisioned.service

@@ -2,6 +2,7 @@
 
 import argparse
 import grp
+import json
 import os
 import pwd
 import sqlite3
@@ -44,6 +45,13 @@ def inspect():
     enabled = os.path.lexists(choice)
     if enabled:
         safe(choice)
+    from . import destination
+    managed = destination.current()
+    if managed:
+        # Capture has its own trusted local identity and remains available while delivery waits.
+        destination.bundle(managed)
+        accessible("reader.json", base, [base / "reader.json"])
+        return enabled, []
     backup = base / "credentials/token.previous"
     if os.path.lexists(backup):
         safe(backup, mode=0o600)
@@ -87,16 +95,29 @@ def inspect():
     return enabled, missing
 
 
-def last_acceptance():
+def last_acceptance(details=False):
     station.accounts(station.FORWARDER)
     path = station.STATE / "queue.sqlite"
     if not path.exists():
-        print("last durable central acceptance: none recorded")
+        print("null" if details else "last durable central acceptance: none recorded")
         return
     # Do not create a spool, migrate it, or write pragmas from a status query.
     with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2) as db:
-        handoff.check(db.execute("SELECT pi FROM identity").fetchall() == [(station.forward_config()["pi"],)])
+        from . import destination
+        managed = destination.current()
+        pi = managed["pi"] if managed else station.forward_config()["pi"]
+        handoff.check(db.execute("SELECT pi FROM identity").fetchall() == [(pi,)])
         last = db.execute("SELECT max(last_success) FROM delivery_status").fetchone()[0]
+        if details:
+            result = {"time": last, "origin": None, "remote": None, "remote_revision": None}
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='delivery_origin'").fetchone():
+                row = db.execute("SELECT origin FROM delivery_origin WHERE singleton=1").fetchone()
+                result["origin"] = row[0] if row else None
+                row = db.execute("SELECT revision,status FROM delivery_attempt WHERE singleton=1").fetchone()
+                if row:
+                    result["remote_revision"], result["remote"] = row
+            print(json.dumps(result))
+            return
     print("last durable central acceptance (Unix UTC):", last if last is not None else "none recorded")
 
 
@@ -104,10 +125,11 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--gate", action="store_true", help=argparse.SUPPRESS)
     cli.add_argument("--last-acceptance", action="store_true", help=argparse.SUPPRESS)
+    cli.add_argument("--delivery-details", action="store_true", help=argparse.SUPPRESS)
     args = cli.parse_args()
-    if args.last_acceptance:
+    if args.last_acceptance or args.delivery_details:
         try:
-            last_acceptance()
+            last_acceptance(args.delivery_details)
         except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
             sys.exit(f"unable to read retained queue status: {exc}")
         return
@@ -123,8 +145,13 @@ def main():
         print("installed, awaiting enrollment (missing " + ", ".join(missing) + ")")
     else:
         if args.gate:
+            from . import destination, provision
+            value = destination.bundle(destination.current())
+            provision.replace(READY.parent, "delivery", handoff.encode(value))
             READY.touch(mode=0o600)
-        print("locally provisioned", flush=True)
+        from . import destination
+        managed = destination.current()
+        print("installed, awaiting destination enrollment" if managed and managed["pending"] else "locally provisioned", flush=True)
         if not args.gate:
             if not station.STATE.exists():
                 print("last durable central acceptance: none recorded")

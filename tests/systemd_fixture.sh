@@ -74,7 +74,7 @@ for unit in reader forwarder; do
   grep -Eq '^CapEff:[[:space:]]+0+$' "/proc/$pid/status"
   if [[ $unit == reader ]]; then
     [[ "$(readlink /proc/$pid/ns/net)" != "$(readlink /proc/1/ns/net)" ]]
-    [[ ! -r "/proc/$pid/root/run/credentials/wsprry-history-forwarder.service/token" ]]
+    [[ ! -r "/proc/$pid/root/run/credentials/wsprry-history-forwarder.service/delivery" ]]
   fi
 done
 if runuser -u wsprry-history-forwarder -- test -r "$base/credentials/token"; then exit 1; fi

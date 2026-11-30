@@ -5,8 +5,6 @@ After=wsprry-history-reader.service network.target
 
 ConditionPathExists=/etc/wsprry-history/forwarding.enabled
 ConditionPathExists=/etc/wsprry-history/reader.json
-ConditionPathExists=/etc/wsprry-history/forwarder.json
-ConditionPathExists=/etc/wsprry-history/credentials/token
 ConditionPathExists=/run/wsprry-history-provisioned/ready
 Requires=wsprry-history-provisioned.service
 After=wsprry-history-provisioned.service
@@ -18,7 +16,7 @@ Group=wsprry-history-forwarder
 SupplementaryGroups=wsprry-history-handoff
 StateDirectory=wsprry-history-forwarder
 StateDirectoryMode=0700
-LoadCredential=token:/etc/wsprry-history/credentials/token
+LoadCredential=delivery:/run/wsprry-history-provisioned/delivery
 UMask=0077
 Restart=on-failure
 RestartSec=2s

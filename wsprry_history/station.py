@@ -217,77 +217,74 @@ def forward_config():
     return c
 
 
+def loaded_delivery():
+    return json.loads((Path(os.environ["CREDENTIALS_DIRECTORY"]) / "delivery").read_bytes())
+
+
 def upload_once():
-    c = forward_config()
-    bearer = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "token").read_text().strip()
+    c = loaded_delivery()
     data = sys.stdin.buffer.read(wire.BATCH_BYTES + 1)
-    sys.stdout.buffer.write(
-        wire.encode(delivery.upload(c["endpoint"], c["ca"], bearer, data))
-    )
+    reply = delivery.upload(c["origin"], None, c["token"], data, cadata=c["ca"])
+    sys.stdout.buffer.write(wire.encode(reply))
+
+
+def send_batch(spool, cfg, now):
+    batch = spool.batch(now)
+    if not batch["records"] or (not spool.batch_limited and len(batch["records"]) < wire.MAX_ITEMS
+            and min(r["sample"] for r in batch["records"]) > now - 2):
+        return 0.2
+    data = wire.encode(batch)
+    result = subprocess.run([sys.executable, "-m", "wsprry_history.station", "upload"],
+                            input=data, capture_output=True, check=True, timeout=16)
+    reply = obs.load(result.stdout)
+    if "ack" in reply:
+        spool.acknowledge(batch, reply["ack"], now, cfg["origin"], cfg["revision"])
+        return max(0.2, len(data) / 2**20)
+    with spool.db:
+        spool.db.execute("INSERT OR REPLACE INTO delivery_attempt VALUES(1,?,?)", (cfg["revision"], str(reply["status"])))
+    delay = max(reply["delay"], 60 if reply["status"] in (401, 403) else 1)
+    spool.defer(now + int(delay), reply["status"])
+    return delay
 
 
 def delivery_loop(pi, path):
     import sqlite3
+    from . import destination
 
     spool = Spool(path, pi)
+    cfg = loaded_delivery()
     failures = 0
     while True:
         delay = 0.2
         try:
             now = int(time.time())
             spool.expire(now)
-            backoff = spool.remote_backoff()
-            if backoff and backoff[0] > now:
-                time.sleep(min(1, backoff[0] - now))
-                continue
-            batch = spool.batch(now)
-            if batch["records"] and (
-                spool.batch_limited
-                or len(batch["records"]) == wire.MAX_ITEMS
-                or min(r["sample"] for r in batch["records"]) <= now - 2
-            ):
-                data = wire.encode(batch)
-                result = subprocess.run(
-                    [sys.executable, "-m", "wsprry_history.station", "upload"],
-                    input=data,
-                    capture_output=True,
-                    check=True,
-                    timeout=16,
-                )
-                reply = obs.load(result.stdout)
-                if "ack" in reply:
-                    spool.acknowledge(batch, reply["ack"], now)
-                    failures = 0
-                    delay = max(delay, len(data) / 2**20)
-                else:
-                    delay = max(
-                        reply["delay"], 60 if reply["status"] in (401, 403) else 1
-                    )
-                    if reply["delay"]:
-                        spool.defer(
-                            int(time.time()) + int(reply["delay"]), reply["status"]
-                        )
-                    raise ValueError("delivery refused")
-        except (
-            OSError,
-            sqlite3.Error,
-            ValueError,
-            KeyError,
-            TypeError,
-            subprocess.SubprocessError,
-        ):
+            # Hold the shared lease through dispatch AND the SQLite acknowledgment transaction.
+            with destination.barrier():
+                state = destination.current()
+                revision = state["revision"] if state else None
+                if cfg["revision"] != revision:
+                    return  # systemd reloads the protected credential on worker restart.
+                if cfg["origin"]:
+                    spool.select_destination(revision)
+                    backoff = spool.remote_backoff()
+                    if not backoff or backoff[0] <= now:
+                        delay = send_batch(spool, cfg, now)
+                    else:
+                        delay = backoff[0] - now
+                failures = 0
+        except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, subprocess.SubprocessError):
             failures += 1
-            delay = max(delay, random.uniform(1, min(60, 2 ** min(failures, 6))))
+            delay = random.uniform(1, min(60, 2 ** min(failures, 6)))
             print("Insights delivery pending", file=sys.stderr, flush=True)
-        # Recheck persistent admission and age independently of long server delays.
-        time.sleep(min(delay, 60))
+        time.sleep(min(delay, 2))
 
 
 def forward():
     import sqlite3
 
     ids = accounts(FORWARDER)
-    c = forward_config()
+    c = loaded_delivery()
     path = STATE / "queue.sqlite"
     with (STATE / "forwarder.lock").open("a") as lease:
         fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -326,7 +323,9 @@ def main():
         serve()
     elif role in ("status", "receipt"):
         accounts(FORWARDER)
-        spool = Spool(STATE / "queue.sqlite", forward_config()["pi"])
+        from . import destination
+        state = destination.current()
+        spool = Spool(STATE / "queue.sqlite", (state or forward_config())["pi"])
         print(json.dumps(spool.status() if role == "status" else spool.receipt()))
     elif role == "forwarder":
         forward()

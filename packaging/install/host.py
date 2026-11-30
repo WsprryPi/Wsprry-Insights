@@ -325,6 +325,9 @@ def install(args):
         services[src.name] = data
     identities(runtime)
     if ROLE == "station":
+        lock = ETC / "station-delivery.lock"
+        atomic(lock, b"", 0o640)
+        os.chown(lock, 0, grp.getgrnam("wsprry-history-forwarder").gr_gid)
         run(runtime / "bin/python", "-I", "-m", "wsprry_history.install_status")
         spool = Path("/var/lib/wsprry-history-forwarder")
         if os.path.lexists(spool):

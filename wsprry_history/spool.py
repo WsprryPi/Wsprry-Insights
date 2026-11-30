@@ -46,6 +46,9 @@ class Spool:
                 created INTEGER NOT NULL,payload BLOB NOT NULL, retry INTEGER NOT NULL DEFAULT 0);
               CREATE TABLE IF NOT EXISTS delivery_status(singleton INTEGER PRIMARY KEY, last_success INTEGER,receipt BLOB);
               CREATE TABLE IF NOT EXISTS remote_backoff(singleton INTEGER PRIMARY KEY, retry_at INTEGER NOT NULL,status INTEGER NOT NULL);
+              CREATE TABLE IF NOT EXISTS delivery_origin(singleton INTEGER PRIMARY KEY, origin TEXT);
+              CREATE TABLE IF NOT EXISTS delivery_attempt(singleton INTEGER PRIMARY KEY, revision TEXT, status TEXT);
+              CREATE TABLE IF NOT EXISTS delivery_selection(singleton INTEGER PRIMARY KEY, revision TEXT);
               CREATE INDEX IF NOT EXISTS queue_origin ON queue(origin,seq);""")
             self.db.execute(
                 "INSERT INTO identity SELECT ? WHERE NOT EXISTS(SELECT 1 FROM identity)",
@@ -295,7 +298,16 @@ class Spool:
                 pending.append(cursor)
         return {"v": 1, "pi": self.pi, "records": records}
 
-    def acknowledge(self, batch, response, now):
+    def select_destination(self, revision):
+        row = self.db.execute("SELECT revision FROM delivery_selection WHERE singleton=1").fetchone()
+        if row == (revision,) or (row is None and revision is None):
+            return
+        with self.db:
+            self.db.execute("DELETE FROM remote_backoff")
+            self.db.execute("UPDATE queue SET retry=0 WHERE retry!=0")
+            self.db.execute("INSERT OR REPLACE INTO delivery_selection VALUES(1,?)", (revision,))
+
+    def acknowledge(self, batch, response, now, origin=None, revision=None):
         wire.fields(response, "v batch results")
         wire.check(
             type(response["v"]) is int
@@ -323,7 +335,10 @@ class Spool:
                     )
 
             accepted = [r for r in rows if r["status"] == "accepted"]
+            self.db.execute("INSERT OR REPLACE INTO delivery_attempt VALUES(1,?,?)",
+                            (revision, "accepted" if len(accepted) == len(rows) else "withheld"))
             if accepted:
+                self.db.execute("INSERT OR REPLACE INTO delivery_origin VALUES(1,?)", (origin,))
                 self.db.execute("DELETE FROM remote_backoff")
                 receipt = {
                     "pi": self.pi,

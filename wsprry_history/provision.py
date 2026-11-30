@@ -4,6 +4,8 @@ import argparse
 import fcntl
 import os
 import re
+import shlex
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -83,24 +85,49 @@ def install(action):
             backup.unlink()
 
 
+def destination_options(parser, receive):
+    parser.add_argument("--destination", nargs=3, metavar=("PI", "REVISION", "ORIGIN"))
+    if receive:
+        parser.add_argument("--private-ca", action="store_true")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="op", required=True)
     for op in ("receive", "rollback", "confirm"):
-        subs.add_parser(op)
+        sub = subs.add_parser(op)
+        destination_options(sub, op == "receive")
     send = subs.add_parser("send")
+    destination_options(send, True)
     send.add_argument("host")
     send.add_argument("file", type=Path)
     send.add_argument("--known-hosts", type=Path, required=True)
     send.add_argument("--port", type=int, default=22)
     send.add_argument("--identity", type=Path)
     args = parser.parse_args()
+    from . import destination, station_control as control
+    if getattr(args, "private_ca", False) and not args.destination:
+        parser.error("--private-ca requires --destination")
     if args.op != "send":
-        with open("/run/wsprry-history-install.lock", "a") as lease:
-            fcntl.flock(lease, fcntl.LOCK_SH)
+        if os.geteuid() != 0:
+            sys.exit("permission_denied")
+        with control.lease(True):
             if any(os.path.lexists(CONFIG / name) for name in ("station-pending.json", "station-pending.hold")):
                 sys.exit("station installation incomplete; finish the compatible installer before provisioning")
-            install(args.op)
+            if args.destination:
+                try:
+                    control.verify_activation_units(control.installed())
+                    token = sys.stdin.buffer.read(99).decode("ascii").removesuffix("\n") if args.op == "receive" else None
+                    destination.provision(args.op, *args.destination, token=token, private_ca=getattr(args, "private_ca", False))
+                    control.reconcile_destination()
+                except (destination.DestinationError, control.ControlError) as exc:
+                    sys.exit(str(exc))
+                except (ValueError, OSError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+                    sys.exit("destination_provision_failed")
+            elif destination.current():
+                sys.exit("destination_revision_required")
+            else:
+                install(args.op)
         return
     wire.check(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.@-]*", args.host))
     st = args.file.lstat()
@@ -110,6 +137,11 @@ def main():
         and st.st_uid == os.geteuid()
     )
     wire.check(0 < args.port <= 65535)
+    remote = ["sudo", "-n", "/opt/wsprry-history/bin/python", "-m", "wsprry_history.provision", "receive"]
+    if args.destination:
+        remote.extend(["--destination", *args.destination])
+        if args.private_ca:
+            remote.append("--private-ca")
     with args.file.open("rb") as secret:
         subprocess.run(
             [
@@ -132,7 +164,7 @@ def main():
                 "UserKnownHostsFile=" + str(args.known_hosts.resolve()),
                 "--",
                 args.host,
-                "sudo -n /opt/wsprry-history/bin/python -m wsprry_history.provision receive",
+                shlex.join(remote),
             ],
             stdin=secret,
             check=True,

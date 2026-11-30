@@ -69,7 +69,7 @@ def application(env, respond):
         return result("503 Service Unavailable")
 
 
-def endpoint(url, ca=None):
+def endpoint(url, ca=None, *, cadata=None):
     parts = urlsplit(url)
     wire.check(
         parts.scheme == "https"
@@ -80,17 +80,17 @@ def endpoint(url, ca=None):
         and not parts.fragment
         and parts.path in ("", "/", "/v1/batches")
     )
-    context = ssl.create_default_context(cafile=ca)
+    context = ssl.create_default_context(cafile=ca, cadata=cadata)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     return http.client.HTTPSConnection(
         parts.hostname, parts.port or 443, context=context, timeout=5
     )
 
 
-def upload(url, ca, bearer, data):
+def upload(url, ca, bearer, data, *, cadata=None):
     """Run in the dedicated delivery process. Timers also bound DNS and slow trickles."""
     wire.check(central.BEARER.fullmatch(bearer) and 0 < len(data) <= wire.BATCH_BYTES)
-    conn = endpoint(url, ca)
+    conn = endpoint(url, ca, cadata=cadata)
 
     def expired(*_):
         raise TimeoutError("delivery deadline")
