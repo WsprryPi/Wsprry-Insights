@@ -23,6 +23,7 @@ The [project contract](CONTRACT.md) defines the collector’s scope. The enginee
 - [Data foundation and access verification](engineering/development/slice-a-data-foundation.md)
 - [Reception collection and dashboard](engineering/development/slice-b-reception.md)
 - [Station forwarding and transmission timeline](engineering/development/slice-c-transmission.md)
+- [Station installer, forwarding control, and upgrade verification](engineering/development/station-forwarding-control.md)
 - [Frame-to-report associations](engineering/development/slice-d-combined-view.md)
 - [Frequency analysis and qualification limits](engineering/development/slice-e-frequency.md)
 
