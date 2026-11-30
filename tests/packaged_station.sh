@@ -10,8 +10,12 @@ work=$(mktemp -d)
 base=/etc/wsprry-history
 state=/var/lib/wsprry-history-forwarder
 service=wsprry-history-forwarder
+install -d -o root -g root -m 0755 /opt/wsprry-history
 "$py" -m venv /opt/wsprry-history
 /opt/wsprry-history/bin/pip install "$baseline"
+chown root:root /opt/wsprry-history
+chmod 0755 /opt/wsprry-history
+stat -c "%U %G %a %n" /opt/wsprry-history
 systemd-sysusers "$baseline/packaging/systemd/wsprry-history.sysusers"
 install -m 0644 "$baseline"/packaging/systemd/wsprry-history-{reader,forwarder}.service /etc/systemd/system/
 install -d -m 0755 "$base"
