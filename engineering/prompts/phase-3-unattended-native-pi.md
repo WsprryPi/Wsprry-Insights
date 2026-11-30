@@ -2,6 +2,10 @@
 
 Use the [Phase 3 plan](../plans/phase-3-unattended-native-pi.md) to qualify the Phase 2 pilot Pi and collector on their installed versions. Deliver tested operator procedures and one dated engineering record. Follow the [project contract](../../CONTRACT.md). Keep RF operation and scheduling with the station owner.
 
+## Field trial parts
+
+Part A uses the closed RF pilot for unattended collection, the Grafana walkthrough, outage and reboot, credential rotation, and off-host recovery. Use a separate fixture database for dashboard outcomes absent from the pilot. Part B uses the operator’s subsequent on-air transmissions and independently attributed receiver reports for the scoped tolerance and its held-out validation. Start Part B from the operator’s run interval, enumerate the stored Pi completions, and perform the report alignment before selecting and validating a width. Record each part separately. The full milestone closes after both parts pass.
+
 ## Establish the trial boundary
 
 Use the Phase 2 results for the forwarded frame, the single closed-slot fetch, and replay of identical capture bytes. Record the actual producer revision and station archive digest and compare them with the manifest from the installed Pi revision. Record the actual hosts, artifact and dashboard versions, executor, physical frame key, receiver, band, database, and UTC interval. Confirm the operator’s scope for access, service changes, interruption, reboots, rotation, permitted backup contents, off-host destination, and isolated restore target. Agree on the latest restart time, minimum free space, allowed queue growth, recovery point and time objectives, stop authority, and final service state. If a prerequisite is unavailable, continue independent fixture and documentation work and identify the open field check. [Phase 2 pilot results](../development/phase-2-first-station.md#acceptance-results) · [Qualified station manifest](https://github.com/WsprryPi/WsprryPi/blob/e140418ff392ed071c2f5ce89add5fa515086b15/config/history-station.json)

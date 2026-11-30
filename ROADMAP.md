@@ -42,6 +42,8 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 3. Run native Pi history unattended
 
+**Status** ⏳ In progress. Part A covers unattended polling, the dashboards, outage replay, reboot, rotation, and an off-host restore on the closed pilot. Part B uses later on-air Pi frames and independently identified receiver reports to qualify the matching tolerance. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
+
 [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
 
 - Confirm provider permission, intended dashboard audience, shared request quota, and live field conventions. Enroll dated callsigns and bands, enable polling and reconciliation, and connect the reception, transmission, and combined dashboards. Add direct SigMonD collection when access and its dated receiver roster are confirmed.
