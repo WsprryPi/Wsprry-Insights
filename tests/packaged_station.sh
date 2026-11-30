@@ -51,6 +51,13 @@ assert s.status()["queued"] > 0
 before=$(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite")
 systemctl daemon-reload
 install_role(){ "$py" -I "$work"/wsprry-history-station-*.pyz --forwarding "$1"; }
+# An incomplete manual installation cannot establish an implicit preference.
+mv /etc/systemd/system/wsprry-history-reader.service "$work/manual-reader"
+if "$py" -I "$work"/wsprry-history-station-*.pyz > "$work/ambiguous" 2>&1; then exit 1; fi
+grep -F 'manual forwarding choice is ambiguous' "$work/ambiguous"
+test ! -L /opt/wsprry-history
+[[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]
+mv "$work/manual-reader" /etc/systemd/system/wsprry-history-reader.service
 # The recognized manual units are disabled and inactive. Omission adopts that choice.
 "$py" -I "$work"/wsprry-history-station-*.pyz
 install_role off
@@ -90,7 +97,62 @@ mv "$work/token" "$base/credentials/token"
 touch "$base/station-pending.hold"
 if control enable > "$work/error"; then exit 1; fi
 jq -e '.error == "installation_incomplete"' "$work/error"
+if /opt/wsprry-history/bin/python -I -m wsprry_history.provision confirm > "$work/confirm" 2>&1; then exit 1; fi
+test -f "$base/credentials/token.previous"
 unlink "$base/station-pending.hold"
 if runuser -u nobody -- /opt/wsprry-history/bin/python -I -m wsprry_history.station_control enable > "$work/error"; then exit 1; fi
 jq -e '.error == "permission_denied"' "$work/error"
 control status | jq -e '.ok and (.forwarding == false) and .enrollment == "ready"'
+
+
+# Terminate a real, locked control immediately after its marker is durable.
+mv "$base/credentials/token" "$work/token"
+if /opt/wsprry-history/bin/python -I - <<'PYTHON'
+import os
+from wsprry_history import station_control as control
+save = control.save_choice
+def interrupted(enabled):
+    save(enabled)
+    os._exit(77)
+control.save_choice = interrupted
+control.execute("enable")
+PYTHON
+then exit 1; else [[ $? == 77 ]]; fi
+control status | jq -e '.forwarding and .forwarder_boot == "disabled"'
+control enable | jq -e '.forwarding and .forwarder_boot == "enabled" and .enrollment == "pending"'
+
+# Interrupt a no-choice upgrade after quiescence. Queue another mutation behind
+# the actual installer lock and require it to see the persisted hold on release.
+mkdir "$work/shim"
+cat > "$work/shim/systemctl" <<'SH'
+#!/bin/bash
+set -eu
+if [[ "$1" == stop && -f /etc/wsprry-history/station-pending.hold ]]; then
+    /usr/bin/systemctl "$@"
+    touch "$SYNC/stopped"
+    read -r _ < "$SYNC/release"
+    kill -TERM "$PPID"
+    exit 77
+fi
+exec /usr/bin/systemctl "$@"
+SH
+chmod 0755 "$work/shim/systemctl"
+mkfifo "$work/release"
+PATH="$work/shim:$PATH" SYNC="$work" "$py" -I "$work/offline-archive" >"$work/interruption" 2>&1 &
+installer=$!
+for _ in {1..200}; do [[ -f "$work/stopped" ]] && break; sleep .1; done
+test -f "$work/stopped"
+control disable > "$work/concurrent" &
+caller=$!
+sleep .3
+kill -0 "$caller"
+echo continue > "$work/release"
+if wait "$installer"; then exit 1; fi
+if wait "$caller"; then exit 1; fi
+jq -e '.error == "installation_incomplete"' "$work/concurrent"
+test -f "$base/forwarding.enabled"
+"$py" -I "$work/offline-archive"
+control status | jq -e '.forwarding and .forwarder_boot == "enabled" and .enrollment == "pending"'
+control disable
+mv "$work/token" "$base/credentials/token"
+[[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]

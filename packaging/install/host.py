@@ -19,6 +19,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
+from wsprry_history.unit_policy import review_dropin
+
 ASSETS = ROOT / "assets"
 META = json.loads((ROOT / "manifest.json").read_text())
 ROLE = META["role"]
@@ -222,24 +225,7 @@ def overrides(unit, guard, database=None):
         if path == guard:
             continue
         verify(path)
-        section = ""
-        for raw in path.read_text().splitlines():
-            line = raw.strip()
-            if not line or line.startswith(("#", ";")):
-                continue
-            if line.startswith("[") and line.endswith("]"):
-                section = line
-                continue
-            key, sep, value = line.partition("=")
-            if sep and not line.endswith(chr(92)):
-                if section == "[Unit]" and key in ("Description", "Documentation"):
-                    continue
-                if section == "[Service]" and key in ("CPUWeight", "IOWeight", "MemoryHigh", "MemoryMax"):
-                    continue
-                if section == "[Service]" and database and key == "Environment" and value == "PGDATABASE=" + database:
-                    selected = True
-                    continue
-            raise ValueError(f"review conflicting drop-in {path} on {unit}")
+        selected = review_dropin(path, database) or selected
     return selected
 
 
@@ -418,13 +404,13 @@ def install(args):
         overrides(name, UNITS / (name + ".d") / "00-insights-upgrade.conf", getattr(args, "database", None))
     if ROLE == "collector" and journal["new_ingest"] and admission == "open":
         ctl("enable", ingest)
-    hold.unlink()
     try:
         if ROLE == "station":
             run(runtime / "bin/python", "-I", "-c",
-                "import json, sys; from wsprry_history.station_control import apply; apply(**json.loads(sys.argv[1]))",
+                "import json, sys; from wsprry_history.station_control import apply; apply(**json.loads(sys.argv[1]), release_install_hold=True)",
                 json.dumps(plan))
         else:
+            hold.unlink()
             for name in sorted(starts):
                 ctl("start", name)
         if ROLE == "station":

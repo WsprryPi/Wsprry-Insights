@@ -2,6 +2,7 @@
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import subprocess
@@ -10,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from . import install_status, station
+from .unit_policy import review_dropin
 
 READER = station.READER + ".service"
 FORWARDER = station.FORWARDER + ".service"
@@ -76,10 +78,13 @@ def last_acceptance():
     # Keep the SQLite read in the existing restricted forwarder context.
     if not station.STATE.exists():
         return None
-    result = subprocess.run(
-        ["/usr/sbin/runuser", "-u", station.FORWARDER, "--", sys.executable, "-I", "-m",
-         "wsprry_history.install_status", "--last-acceptance"],
-        capture_output=True, text=True, timeout=5)
+    try:
+        result = subprocess.run(
+            ["/usr/sbin/runuser", "-u", station.FORWARDER, "--", sys.executable, "-I", "-m",
+             "wsprry_history.install_status", "--last-acceptance"],
+            capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
     stamp = result.stdout.strip().removeprefix("last durable central acceptance (Unix UTC): ")
     return int(stamp) if not result.returncode and stamp.isascii() and stamp.isdecimal() else None
 
@@ -93,7 +98,7 @@ def snapshot():
                 last_acceptance_unix=last_acceptance() if state == "ready" else None)
 
 
-def apply(enabled, boot, start):
+def apply(enabled, boot, start, *, release_install_hold=False):
     """Run with the shared installation lock held. start is the set of workers to restore."""
     state, _, _ = enrollment()
     if enabled and state == "invalid":
@@ -106,6 +111,9 @@ def apply(enabled, boot, start):
     action = "enable" if boot else "disable"
     if properties(FORWARDER)["UnitFileState"] != ("enabled" if boot else "disabled"):
         systemctl(action, FORWARDER)
+    if release_install_hold:
+        # A reboot before this point must leave all candidate units held.
+        (station.CONFIG / "station-pending.hold").unlink()
     if enabled and state == "ready" and start:
         systemctl("start", *start)
         if FORWARDER in start and READER not in start:
@@ -131,6 +139,34 @@ def lease(mutate):
         yield
 
 
+def verify_activation_units(metadata):
+    """Only start the installed service definitions and their accepted overrides."""
+    directory = Path("/etc/systemd/system")
+    for name in (*UNITS, "wsprry-history-provisioned.service"):
+        path = directory / name
+        install_status.safe(path)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != metadata["units"].get(name):
+            raise ControlError("unit_conflict")
+        values = systemctl("show", "-p", "FragmentPath", "-p", "NeedDaemonReload", "-p", "DropInPaths", name)
+        fields = dict(line.split("=", 1) for line in values.splitlines())
+        if fields.get("FragmentPath") != str(path) or fields.get("NeedDaemonReload") != "no":
+            raise ControlError("unit_conflict")
+        guard = directory / (name + ".d") / "00-insights-upgrade.conf"
+        paths = [Path(value) for value in fields.get("DropInPaths", "").split()]
+        if guard not in paths:
+            raise ControlError("unit_conflict")
+        for drop in paths:
+            install_status.safe(drop)
+            if drop == guard:
+                if drop.read_text() != "[Unit]\nConditionPathExists=!/etc/wsprry-history/station-pending.hold\n":
+                    raise ControlError("unit_conflict")
+            else:
+                try:
+                    review_dropin(drop)
+                except ValueError as exc:
+                    raise ControlError("unit_conflict") from exc
+
+
 def execute(operation):
     if os.geteuid():
         raise ControlError("permission_denied")
@@ -146,11 +182,14 @@ def execute(operation):
         if not os.path.lexists(record):
             raise ControlError("not_installed")
         install_status.safe(record)
-        if json.loads(record.read_bytes()).get("role") != "station":
+        metadata = json.loads(record.read_bytes())
+        if not isinstance(metadata, dict) or metadata.get("role") != "station":
             raise ControlError("invalid_installation")
         if not mutate:
             return snapshot()
         enabled = operation == "enable"
+        if enabled:
+            verify_activation_units(metadata)
         return apply(enabled, enabled, UNITS if enabled else ())
 
 

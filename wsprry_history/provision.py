@@ -98,6 +98,8 @@ def main():
     if args.op != "send":
         with open("/run/wsprry-history-install.lock", "a") as lease:
             fcntl.flock(lease, fcntl.LOCK_SH)
+            if any(os.path.lexists(CONFIG / name) for name in ("station-pending.json", "station-pending.hold")):
+                sys.exit("station installation incomplete; finish the compatible installer before provisioning")
             install(args.op)
         return
     wire.check(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.@-]*", args.host))
