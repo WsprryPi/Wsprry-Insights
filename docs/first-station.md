@@ -24,6 +24,8 @@ SQL
 
 Have the independent reader ready before enrollment finishes. After the first normal native WSPR frame completes, follow [Capture frames on the station Pi](run-one-slot.md#capture-frames-on-the-station-pi) as the provisioned reader. The capture includes all retained observation pages and may include other slots or Pico pages. Keep the completed export private, transfer it to the collector, and verify that its SHA-256 matches the station copy. A producer restart can discard retained native pages.
 
+If a separately authorized one-shot run needs the managed transmitter to stop, export its retained window first and check for an earlier completion. Have the reader observe the new process before the frame starts and save its full export before that process exits. Keep each process’s native position with its own export. The receiver-report lookup can wait until the two-minute UTC slot closes.
+
 Find the first normal frame after enrollment in the native export pages. Look for a terminal whose context identifies the enrolled executor, `native_pi`, WSPR mode, and a finite frame. Both `outcome` and `source_outcome` must be `complete`, with `reason` and `cleanup` both `confirmed`. Keep the producer boot, run, and frame number with the executor identity. For that terminal's row, take the page's `next` position and replace the final dot-separated field with the row's decimal `seq` converted to 16 lowercase hexadecimal digits. Save that full position as `POSITION`. Use the selected frame's planned start to set `SLOT` to the corresponding even UTC minute and `BAND` to its numeric wspr.live band. Before importing anything, verify the forwarded event's publication position and terminal digest in the pilot database.
 
 ```sh
@@ -75,7 +77,7 @@ SQL
 
 Expect one timeline occurrence and one matching element in the report at each checkpoint. Check the same publication binding and terminal digest after each import. Compare spot IDs, receivers, decisions, and competing candidate keys in the three reports. Use the timestamp and snapshot membership to distinguish reports from the fresh fetch. The provider query covers the whole band, so other transmitters may appear. [Read the report](read-the-report.md)
 
-| Example from a hardware-free fixture | Interpretation |
+| Slot report | Interpretation |
 | --- | --- |
-| Successful fetch with complete coverage and an eligible frame marked `no_collected_match` | The retrieved snapshot has zero candidate receiver reports for that frame. This is a valid result. |
-| `fetch_failed` with a previous `last_success` | An older snapshot may still supply visible reports. The failed attempt leaves reception unverified. Check the current error and obtain any required permission before retrying. |
+| Conducted 20 m pilot. Successful fetch, complete live coverage, eligible frame, and `no_collected_match`. | The snapshot contained 1,045 reports for the band and slot. Zero were candidates for the selected frame. |
+| Hardware-free timeout fixture. `fetch_failed` with a previous `last_success`. | The older snapshot may still supply visible reports. Reception remains unverified for the failed attempt. Check the error and obtain permission before retrying a single-fetch pilot. |

@@ -2,7 +2,7 @@
 
 ## November 30, 2026
 
-Phase 2 is in progress. The physical station enrolled through Setup and the fresh collector committed its first delivery. The independent reader is armed for the first normal native frame. The [pilot plan](../plans/phase-2-first-station.md) records the station, the capture scope, and the one-fetch authorization.
+The physical pilot met the Phase 2 acceptance criteria. The station enrolled through Setup, forwarded its first normal native WSPR frame, and supplied an independent export. The selected frame counted once at all three checkpoints. The [pilot plan](../plans/phase-2-first-station.md) records the station, the capture scope, and the one-fetch authorization.
 
 ### Collector and station preflight
 
@@ -26,17 +26,34 @@ The authorized upgrade began with a ready producer, no active frame, and native 
 
 In **Setup → Wsprry Insights**, the **This Pi** identity matched the executor read from the local observation socket. The administrator configured that executor with an empty Pico assignment list. A separate process under the provisioned reader account started watching the native window before enrollment. Setup confirmed the collector change and reported enrollment pending with forwarding off. Protected provisioning bound the station credential and verified collector trust to the pending revision. At 20:07:00 UTC the producer was ready and idle at the same zero-sequence position as the independent reader. Setup showed ready enrollment and forwarding off before the separate **Enable forwarding** confirmation. After confirmation, Setup showed forwarding on, both workers running, observation enabled at startup and in the running producer, and uploads permitted.
 
-The first committed row in the fresh database `wsprry_phase2` was a boundary at **2026-11-30 20:07:11.942318 UTC** (station `e045…deb9`, credential key `9c32…6950`, delivery `0b4c…5cc4`). A fresh Setup read showed the same collector origin and a durable acknowledgment at **20:07:11 UTC**. The [first-delivery query](../../docs/first-station.md#enroll-the-pi-from-setup) verified the collector side before any capture import. The collector’s polling service was disabled and inactive. The station’s Scheduling page reported saved scheduling disabled, Transmit off, and no new scheduled occurrences admitted. The reader remains ready for the owner’s normal station transmission.
+The first committed row in the fresh database `wsprry_phase2` was a boundary at **2026-11-30 20:07:11.942318 UTC** (station `e045…deb9`, credential key `9c32…6950`, delivery `0b4c…5cc4`). A fresh Setup read showed the same collector origin and a durable acknowledgment at **20:07:11 UTC**. The [first-delivery query](../../docs/first-station.md#enroll-the-pi-from-setup) verified the collector side before any capture import. The collector’s polling service was disabled and inactive. The station’s Scheduling page reported saved scheduling disabled, Transmit off, and no new scheduled occurrences admitted. The independent reader stayed armed while the station waited for the owner-authorized one-shot run.
+
+### First native frame and independent capture
+
+The owner authorized one normal native WSPR transmission on the existing GPIO4 path and confirmed its attenuated, terminated connection to the GPS-disciplined local RSPduo with the antenna disconnected. UTC synchronization and the active GPIO4 route were checked before launch. The independent reader saved the managed producer’s full retained export and verified that its native window still ended at the original enrollment position, sequence zero. It then observed the direct producer for the same executor from that process’s zero-sequence position, before transmission began. The processes have distinct native stream identities.
+
+With the managed backend idle, the station ran the installed executable in direct WSPR mode at 2 mA with a Type 1 message, a 14,095,600 Hz dial frequency, and a fixed nominal center of 14,097,100 Hz. The command used one RF frequency followed by silent slots. A station-local deadline stopped the direct process before a second RF slot. The selected frame’s planned start was **20:38:01 UTC**, in the November 30 20:38–20:40 UTC slot (wspr.live band `14`). The producer logged one start and one completion over 110.688125 seconds. The terminal reported local execution, complete outcome, and confirmed cleanup at native sequence 3, frame 1. The redacted capture summary identifies the encoded 50-bit payload by SHA-256 of its 13-character lowercase hexadecimal representation, `dbb09c4d68718f8e521a46f642312d391fa45c6bdfc967d7bc55b727367c93da`. The receiver reference was operator-reported. This run used the nominal frequency for matching and did not measure an SDR offset.
+
+The independent reader saved the complete retained major-1 NDJSON directly from the observation socket before the direct process exited. The deadline sent SIGTERM at 20:39:58 UTC during a silent slot, after confirmed frame completion. The normal backend returned to service, the provider reported GPIO4 output disabled, and the saved transmitter and advanced settings matched their pre-frame values. Setup confirmed scheduling disabled and Transmit off. Both forwarding workers were active with uploads permitted and a durable acknowledgment at 20:40:00 UTC.
+
+The 10,189-byte export contains one continuous native page with three records and one Pico page with six retained records. The selected native terminal has no coverage gap. The station and the private VM copy produced the same capture SHA-256, `6114379658b5ffa7cefe58ecfbe4b5a482028d5f44b85e4313cfeacad877777d`. Before any file import, the collector joined the forwarded event to physical key `["pi","e045…deb9","92fc…9710","1",1]` and the full native publication position (redacted here as `01.00000001.92fc…9710.bbcc…34ac.0000000000000003`). Its canonical terminal digest matched the independent terminal, `01f648185bef45c50abeaa1b6eb62676dc1788c82155be62808dd79a35b6d50a`. The full binding, payload, page envelopes, and receipt IDs were retained privately on the pilot VM.
+
+### Closed slot and replay
+
+The Ubuntu VM made one ordinary wspr.live fetch for band `14` and the closed 20:38–20:40 UTC slot. The command started at 20:41:24.866432 UTC, exited 0, and recorded complete slot-command coverage at **20:41:49.901903 UTC**. All 1,045 report rows in the offline report belonged to that snapshot. The selected frame was eligible and had **zero candidate reports** (`no_collected_match`). No spot ID or receiver was attributed to it, and there were no ambiguous candidates for it. The matcher was `wspr-2/1` with the default 5 Hz fixture-screen tolerance. Scheduled reception polling stayed off.
 
 ### Hardware-free verification
 
 The hardware-free suite passed all 91 tests against disposable PostgreSQL. A separate rehearsal admitted synthetic observations through the collector's batch path, selected one eligible native frame, checked the digest against the captured terminal, and ran the station guide's delivery-to-timeline join. On a mocked complete zero-row retrieval the selected frame reported `no_collected_match`. Two CLI imports of identical fixture bytes each succeeded. The selected frame occurred once in the timeline and once in the offline slot report after forwarding alone and after each import. Its terminal digest and native publication position stayed identical. A subsequent mocked timeout produced `fetch_failed` and retained the preceding successful snapshot timestamp. The strict handbook build passed. [First station walkthrough](../../docs/first-station.md)
 
-### Open acceptance criteria
+### Acceptance results
 
-| Criterion | Station evidence |
-| --- | --- |
-| Enrollment and first durable delivery | Verified on the physical Pi and in the pilot database. Forwarding is on. The first accepted boundary establishes contact. The selected native event still requires its own pre-import join. |
-| Native frame and independent replay | Awaiting the first normal completion after enrollment. Live baseline, first import, and second import counts are unmeasured. |
-| Reception | Zero live requests made. The first fetch remains authorized only for the selected frame's band after its slot closes. A retry requires fresh permission. |
-| Operator quickstart | Enrollment, explicit enablement, and the first delivery query were checked on the physical pilot. The report and replay steps passed with fixtures and await the first station frame. |
+Both imports completed successfully in `wsprry_phase2` using the identical file. Each import reported one native page and one Pico page. An independent read-only assessment recomputed the terminal digest from the raw export, checked the exact forwarded event and position, and compared all three saved offline reports in full. The reports were identical. At each checkpoint, the timeline count was restricted to the physical key, and the offline report count was taken from the matching elements of its `frames` array. The event join continued to return the original terminal digest and native publication position.
+
+| Checkpoint | Timeline occurrences | Slot report occurrences | Terminal digest and native position | Candidate receiver reports |
+| --- | ---: | ---: | --- | ---: |
+| Forwarded event, before any import | 1 | 1 | Matched independent terminal and position | 0 |
+| After first import | 1 | 1 | Same as baseline | 0 |
+| After identical-file replay | 1 | 1 | Same as baseline | 0 |
+
+The [First station quickstart](../../docs/first-station.md) follows the checked Setup, first-delivery, capture, fetch, offline report, and replay paths. It includes the observed complete-zero result and the failed-retrieval fixture. Fresh verification passed all 91 collector tests against separate disposable PostgreSQL, 59 matching checks with the reference encoders, and the strict handbook build.
