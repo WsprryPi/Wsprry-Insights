@@ -1,6 +1,6 @@
 # Slice C acceptance and handoff
 
-The [station and recovery manual](../../docs/transmission.md) covers schema version 3, the packaged Linux services, and the [transmission dashboard](../../grafana/transmission.json). The qualification uses the [pinned major-1 producers](transmission-history-grafana-plan.md#status-and-scope), synthetic identities, and disposable stores. No station data, RF, or optional reporters enter the results.
+The [station and recovery manual](../../docs/transmission.md) covers schema version 3, the packaged Linux services, and the [transmission dashboard](../../grafana/transmission.json). The qualification uses the [producer revisions recorded in the data foundation](slice-a-data-foundation.md), synthetic identities, and disposable stores. No station data, RF, or optional reporters enter the results.
 
 ## Acceptance evidence
 

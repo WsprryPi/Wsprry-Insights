@@ -1,6 +1,6 @@
 # Slice E acceptance and qualification limits
 
-Schema versions 5 and 6 add read-only frequency analysis, bounded History publications, archived replay, and an independent post-change evaluation. The operator can inspect D’s independently attributable displaced candidates, receiver residuals, same-frame medians, fixed-cohort trends, and the manual-setting decision. The shipped database starts with empty qualification tables. [Operator manual](../../docs/frequency.md) · [Governing criteria](transmission-history-grafana-plan.md#slice-e-advisory-frequency-consensus-calibration)
+Schema versions 5 and 6 add read-only frequency analysis, bounded History publications, archived replay, and an independent post-change evaluation. The operator can inspect D’s independently attributable displaced candidates, receiver residuals, same-frame medians, fixed-cohort trends, and the manual-setting decision. The shipped database starts with empty qualification tables. [Operator manual](../../docs/frequency.md)
 
 ## Findings by configuration and band
 

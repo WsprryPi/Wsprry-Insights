@@ -1,6 +1,6 @@
 # Slice D acceptance and handoff
 
-Schema version 4 publishes the relationship between each confirmed physical frame and station-relevant receiver reports. The on-demand CLI and the reconciliation worker use the same matcher. The timeline supplies the completed population. The reception-only dashboard continues to measure reports independently. See the [operator guide](../../docs/combined.md) and [implementation prompt](implementation-prompts/d-combined-view.md).
+Schema version 4 publishes the relationship between each confirmed physical frame and station-relevant receiver reports. The on-demand CLI and the reconciliation worker use the same matcher. The timeline supplies the completed population. The reception-only dashboard continues to measure reports independently. See the [operator guide](../../docs/combined.md).
 
 ## Acceptance by criterion
 

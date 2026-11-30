@@ -16,4 +16,12 @@ For read-only apparent frequency diagnostics, see [Frequency consensus and manua
 
 ## Development
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines scope, acceptance criteria, and operational qualification gates. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
+The [project contract](CONTRACT.md) defines the collector’s scope. The engineering records document what was verified and which station qualification gates remain open.
+
+- [Data foundation and access verification](engineering/development/slice-a-data-foundation.md)
+- [Reception collection and dashboard](engineering/development/slice-b-reception.md)
+- [Station forwarding and transmission timeline](engineering/development/slice-c-transmission.md)
+- [Frame-to-report associations](engineering/development/slice-d-combined-view.md)
+- [Frequency analysis and qualification limits](engineering/development/slice-e-frequency.md)
+
+See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.

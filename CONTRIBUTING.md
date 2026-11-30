@@ -1,6 +1,6 @@
 # Contributing
 
-Use `main` as the base for changes. Check the [governing plan](engineering/development/transmission-history-grafana-plan.md) for the affected slice and the [project contract](CONTRACT.md) for ownership. In a pull request, describe the behavior change, the evidence used to verify it, and any remaining limitations. Keep prose paragraphs on one source line.
+Use `main` as the base for changes. Check the [project contract](CONTRACT.md) for ownership and the relevant [engineering record](README.md#development) for existing verification and qualification limits. In a pull request, describe the behavior change, the evidence used to verify it, and any remaining limitations. Keep prose paragraphs on one source line.
 
 ## Verification
 
