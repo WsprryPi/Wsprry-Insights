@@ -45,7 +45,7 @@ Each qualified numerical result names the exact setting, its baseline, the signe
 
 To compare a separately applied change, create and confirm its new epoch, collect an independent later window, and run the same command with `--evaluate PRIOR_ID`. The evaluation reports the new residual and uncertainty, including results near zero. A new suggestion requires its own analysis.
 
-`python -m wsprry_history frequency-review ID` replays a retained publication using its original evidence and estimator. It reports present validity and reproducibility separately. The archive caps packages at 16 MiB and eligibility for replay at 30 days. After expiration, the database owner can reclaim package storage with the following statement. Preserve the result and its reason for historical inspection.
+`python -m wsprry_history frequency-review ID` replays a retained publication using its original evidence and estimator. It reports present validity and reproducibility separately. A superseded estimator masks the setting and requires its original code for replay. The archive caps packages at 16 MiB and eligibility for replay at 30 days. After expiration, the database owner can reclaim package storage with the following statement. Preserve the result and its reason for historical inspection.
 
 ```sql
 UPDATE wsprry_history.frequency_run SET package=NULL

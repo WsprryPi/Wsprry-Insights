@@ -360,6 +360,19 @@ class Frequency(unittest.TestCase):
             changed(lambda r: reference_difference(r, D("1.001"))),
             "reference estimates disagree",
         )
+        moved = changed(
+            lambda r: (
+                r["report"].update(receiver_locator="FN20")
+                if r["cycle"] >= first + 4000 and r["report"]["receiver"] == "W1A"
+                else None
+            )
+        )
+        move_result = run(moved)
+        self.assertEqual(len(move_result["trends"]), 4)
+        self.assertIsNone(move_result["suggestion"])
+        disputed_epoch = run(changed(lambda r: r.update(epoch_conflict=True)))
+        self.assertFalse(disputed_epoch["trends"])
+        self.assertEqual(len(disputed_epoch["frames"]), 24)
         for shift in (D(-8), D(8)):
             result = run(offsets(shift))
             self.assertEqual(result["bands"]["14"]["hz"], shift)

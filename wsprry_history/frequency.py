@@ -1,7 +1,9 @@
 """Receiver-balanced WSPR diagnostics and conditional manual-setting analysis."""
 
+import json
 from collections import defaultdict
 from decimal import ROUND_HALF_EVEN, Decimal
+from hashlib import sha256
 from statistics import median
 
 D = Decimal
@@ -9,7 +11,7 @@ NHZ = D(10**9)
 PPM = D(10**6)
 TONE_ZERO = D("2.197265625")
 DURATION = D("110.592")
-VERSION = "consensus/1"
+VERSION = "consensus/2"
 MAX_SPAN = 86400
 MIN_SPAN = 7200
 MAX_AGE = 1800
@@ -99,6 +101,31 @@ def observation(row):
             row["raw_report"]["version"],
         )
     )
+    binding, epoch = row["binding"], row["epoch_info"]
+    stable_epoch = None
+    if binding and epoch and not row["epoch_conflict"]:
+        start = num(binding["observed_start"])
+        error = num(binding["utc_error_s"])
+        if max(
+            epoch["first_slot"], row["cycle"]
+        ) <= start - error and start + error + DURATION < min(
+            epoch["until_slot"], row["cycle"] + 120
+        ):
+            stable_epoch = epoch["epoch"]
+    # Count physical devices once within a frame, then split trends on dated
+    # receiver, decoder, path, or reference changes even when the device persists.
+    configuration = [
+        point["source"],
+        point["reporter"],
+        point["locator"],
+        row["raw_report"]["version"],
+        convention,
+        roster,
+        row["refs"] or [],
+    ]
+    revision = sha256(
+        json.dumps(configuration, sort_keys=True, default=str).encode()
+    ).hexdigest()
     point.update(
         hz=residual,
         ppm=residual * PPM / center,
@@ -112,7 +139,8 @@ def observation(row):
         basis=convention["basis"],
         quantum=num(convention["quantum_hz"]),
         path=path,
-        epoch=(row["epoch_info"] or {}).get("epoch"),
+        epoch=stable_epoch,
+        receiver_revision=revision,
         device=device,
         overlap=report["overlap"],
         decoder=row["raw_report"]["version"],
@@ -131,7 +159,15 @@ def diagnostics(points):
         first = next(iter(paths.values()))[0]
         values = [median(p["hz"] for p in items) for items in paths.values()]
         estimate = median(values)
-        cohort = tuple(sorted(paths))
+        cohort = tuple(
+            sorted(
+                {
+                    (p["path"], p["receiver_revision"])
+                    for items in paths.values()
+                    for p in items
+                }
+            )
+        )
         summary = {
             "frame": frame,
             "slot": first["slot"],
