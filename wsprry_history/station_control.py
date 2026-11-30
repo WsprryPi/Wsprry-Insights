@@ -17,6 +17,7 @@ READER = station.READER + ".service"
 FORWARDER = station.FORWARDER + ".service"
 UNITS = (READER, FORWARDER)
 LOCK = Path("/run/wsprry-history-install.lock")
+RELEASE = Path(sys.prefix).resolve()
 
 
 class ControlError(Exception):
@@ -52,8 +53,12 @@ def save_choice(enabled):
         return
     path = station.CONFIG / "forwarding.enabled"
     if enabled:
-        with path.open("xb"):
-            pass
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        try:
+            os.fchmod(fd, 0o644)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
     else:
         path.unlink()
     fd = os.open(station.CONFIG, os.O_DIRECTORY)
@@ -132,11 +137,12 @@ def apply(enabled, boot, start, *, release_install_hold=False):
 def lease(mutate):
     # After a reboot the volatile lock may not exist yet. A status read creates nothing.
     if not mutate and not LOCK.exists():
-        yield
+        yield False
         return
-    with LOCK.open("a" if mutate else "r") as lock:
+    flags = os.O_RDWR | os.O_CREAT if mutate else os.O_RDONLY
+    with os.fdopen(os.open(LOCK, flags | os.O_NOFOLLOW, 0o600), "r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX if mutate else fcntl.LOCK_SH)
-        yield
+        yield True
 
 
 def verify_activation_units(metadata):
@@ -170,8 +176,10 @@ def verify_activation_units(metadata):
 def execute(operation):
     if os.geteuid():
         raise ControlError("permission_denied")
+    if operation not in ("status", "enable", "disable"):
+        raise ControlError("invalid_operation")
     mutate = operation != "status"
-    with lease(mutate):
+    with lease(mutate) as locked:
         base = station.CONFIG
         if not base.exists():
             raise ControlError("not_installed")
@@ -183,10 +191,16 @@ def execute(operation):
             raise ControlError("not_installed")
         install_status.safe(record)
         metadata = json.loads(record.read_bytes())
-        if not isinstance(metadata, dict) or metadata.get("role") != "station":
+        if (not isinstance(metadata, dict) or metadata.get("role") != "station"
+                or not isinstance(metadata.get("units"), dict)):
             raise ControlError("invalid_installation")
+        if Path("/opt/wsprry-history").resolve() != RELEASE:
+            raise ControlError("runtime_changed")
         if not mutate:
-            return snapshot()
+            result = snapshot()
+            if not locked and LOCK.exists():
+                return execute("status")
+            return result
         enabled = operation == "enable"
         if enabled:
             verify_activation_units(metadata)

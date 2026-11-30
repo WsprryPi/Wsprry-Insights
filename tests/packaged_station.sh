@@ -84,7 +84,7 @@ control(){ /opt/wsprry-history/bin/python -I -m wsprry_history.station_control "
 control disable | jq -e '.ok and (.forwarding == false) and .forwarder_boot == "disabled"'
 mv "$base/credentials/token" "$work/token"
 for unused in 1 2; do
-    control enable | jq -e '.ok and .forwarding and .enrollment == "pending" and .reader == "inactive" and .forwarder == "inactive"'
+    (umask 000; control enable) | jq -e '.ok and .forwarding and .enrollment == "pending" and .reader == "inactive" and .forwarder == "inactive"'
 done
 printf '{' > "$base/forwarder.json.invalid"
 mv "$base/forwarder.json" "$work/forwarder.json"
