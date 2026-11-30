@@ -98,13 +98,13 @@ def last_acceptance():
     return int(stamp) if not result.returncode and stamp.isascii() and stamp.isdecimal() else None
 
 
-def snapshot():
+def snapshot(*, include_acceptance=True):
     state, missing, invalid = enrollment()
     reader, forwarder = (properties(unit) for unit in UNITS)
     return dict(forwarding=marker(), enrollment=state, missing=missing, invalid_input=invalid,
                 reader=reader["ActiveState"], forwarder=forwarder["ActiveState"],
                 forwarder_boot=forwarder["UnitFileState"], producer="unknown",
-                last_acceptance_unix=last_acceptance() if state == "ready" else None)
+                last_acceptance_unix=last_acceptance() if include_acceptance and state == "ready" else None)
 
 
 def apply(enabled, boot, start, *, release_install_hold=False):
@@ -201,7 +201,7 @@ def installed():
 def destination_status():
     with destination.connection() as db:
         state, revision = destination.preview(db)
-    local = snapshot()
+    local = snapshot(include_acceptance=False)
     details = {}
     if station.STATE.exists():
         cmd = ["/usr/sbin/runuser", "-u", station.FORWARDER, "--", sys.executable, "-I",

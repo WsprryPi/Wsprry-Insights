@@ -24,6 +24,45 @@ All three operations require local root authority. Read stdout as one JSON docum
 
 An unsuccessful operation exits 1 and returns a code, for example `{"version":1,"ok":false,"error":"installation_incomplete"}`. Finish an interrupted installer with its compatible archive before changing the preference. For `invalid_configuration`, correct the input identified by status. For `runtime_changed`, invoke the command again through the installed path to use the upgraded runtime. For `unit_conflict`, review the installed unit files and systemd overrides. The control accepts the same resource limits as the installer and refuses to start a conflicting unit. For a service failure or an interrupted control request, read status and repeat the same desired operation after correcting the cause. Invalid command-line usage exits 2. A missing installed interpreter, a missing module, or a response without the expected version and shape indicates the interface is unavailable. Keep the saved choice unknown until the station returns valid readback. The human-readable command remains `sudo /opt/wsprry-history/bin/python -I -m wsprry_history.install_status`.
 
+## Change a station’s collector
+
+Use this procedure to move a Pi’s queued and future observations to another HTTPS collector. The old collector can be permanently offline. Each selected Pi keeps its own queue, both source checkpoints, identity, Pico assignments and forwarding preference. An opted-in station with a configured reader continues capturing during the move. A station saved off waits for explicit enable. Normal queue capacity and retention limits still apply.
+
+Run the following through the authorized management process **on the selected Pi**. For first enrollment, first install its independently verified, root-owned `reader.json` as described under [Enroll a station](#enroll-a-station). The destination request cannot identify an unconfigured Pi. Read the current state, show the Pi and original and proposed destinations to the operator, and obtain confirmation before submitting the move.
+
+```sh
+ctl() { sudo -n /opt/wsprry-history/bin/python -I -m wsprry_history.station_control "$@"; }
+ctl destination
+ctl request-destination "$pi" "$reviewed_revision" "$new_origin" "$request_id"
+ctl destination
+ctl enable-destination "$pi" "$current_revision" "$reviewed_origin"
+```
+
+Supply the Pi ID from trusted local enrollment and the opaque revision from the station’s readback. Generate a fresh request ID of 32 lowercase hexadecimal digits for each separately confirmed move, for example with `openssl rand -hex 16`. Retry a lost reply with the original arguments and ID. An exact retry returns current station state, including any later decision. Reusing the ID with different inputs exits 1 with `request_id_conflict`. A new request based on an old preview returns `stale_revision`. A mismatched Pi or origin returns `identity_mismatch` or `destination_mismatch`. A replaced local reader identity returns `identity_changed`. Read the station again before asking for another confirmation. Use the conditional enable command when the operator is enabling for a displayed destination. Ordinary enable or disable only changes the preference.
+
+Use an HTTPS origin with an ASCII hostname, IPv4 or bracketed IPv6 address and optional port. Hostname case, an optional trailing slash and the default port 443 normalize to the same origin. Keep credentials, query parameters and paths out of this field. Legacy configuration can also contain the fixed `/v1/batches` upload path. A move to an origin with a locally retained enrollment for this Pi can use that enrollment immediately. For a new origin, `active` still identifies the former configuration and `pending` identifies the requested replacement. Uploads to both are held while pending.
+
+Here is a readback after moving away from a previously successful collector. Pi and revision values are illustrative.
+
+```json
+{"version":1,"ok":true,"pi":"11111111111111111111111111111111","active":"https://old.example","pending":"https://new.example:8443","revision":"1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef","enrollment":"pending","missing":["destination_credential"],"forwarding":true,"forwarder":"active","upload_permitted":false,"remote":null,"last_acceptance_unix":1796054939,"last_acceptance_origin":"https://old.example"}
+```
+
+Before a request, `pending` is null. An unenrolled station can also have a null active origin or Pi. After protected provisioning, `active` identifies the new origin, `pending` becomes null, and the revision changes. With forwarding on, `upload_permitted` can now be true. `forwarder` is the observed systemd worker state. `remote` reports the current enrollment’s last observed batch result, such as `"403"`, `"withheld"` or `"accepted"`. A null value means no result is available. Only `last_acceptance_unix` together with its known `last_acceptance_origin` supplies historical evidence of durable acceptance at that address. An older receipt can have an unknown origin. A service start, verified certificate, or saved preference alone establishes no central acceptance.
+
+Use the replacement collector’s existing enrollment, grant and private token issuance workflow. If the Pi already has appropriate authorization there, use a suitable credential for that destination. For a private CA, independently verify the certificate and install the public trust bundle on the station as root at `/etc/wsprry-history/destination-ca-REVISION.pem`, substituting the **current** revision returned for the pending request. Use root ownership and mode 0644. For system trust, omit `--private-ca`. From a trusted transfer host with the updated helper, run the following with a verified SSH host key and a mode-0600 token file.
+
+```sh
+python -m wsprry_history.provision send "$ssh_destination" "$private_dir/token" \
+  --known-hosts "$verified_hosts" --destination "$pi" "$current_revision" "$new_origin" --private-ca
+```
+
+An existing transfer installation can instead invoke the fixed station receiver through verified SSH and pass the new token on standard input. The installed receiver is `sudo -n /opt/wsprry-history/bin/python -I -m wsprry_history.provision receive --destination PI REVISION ORIGIN`, with the optional private CA flag. The receiver verifies TLS before installing the enrollment. Confirm the first durable acceptance at the replacement. Subsequent rotations use scoped receive, rollback and confirm with that destination and a fresh readback revision. Scoped rotation retains its existing CA unless a new verified bundle is supplied. The original unscoped credential procedure remains available on stations that have never used a destination request.
+
+A managed station keeps its route and request history in `/etc/wsprry-history/station-destinations.sqlite` and root-only enrollment profiles in its credentials directory. Back up the protected configuration as a consistent unit with the station spool. Manage the destination through the installed interface. Local reader enrollment changes and committed destination or credential operations invalidate previews. Before the first move, changes to the legacy configuration, trust and credentials also invalidate them. Worker activity and new acknowledgments leave the revision stable.
+
+For programmatic callers, a supported destination command exits 0 with one version-1 JSON object including `active`, `pending` and `revision`. An operation failure exits 1, for example `{"version":1,"ok":false,"error":"stale_revision"}`. Invalid usage exits 2. A missing module, unsupported subcommand or incompatible response means this interface is unavailable. On an installation hold, complete the compatible station installer and read back before retrying. If provisioning loses its reply, use destination readback to discover whether the revision advanced before attempting another transfer. Keep credentials and trust material on the protected provisioning path.
+
 ## Enroll a station
 
 Start with [Install the collector](install-collector.md) and install the station package. Enable forwarding with the installed station control and configure observation on the transmitting Pi. The station can report *installed, awaiting enrollment* before identity, trust, or credentials have been provisioned. Obtain the Pi identity and any Pico assignment and epoch from the station owner.

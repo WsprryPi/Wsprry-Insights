@@ -106,6 +106,14 @@ class Destination(unittest.TestCase):
         self.move(self.old,"2")
         self.assertEqual(dest.bundle(self.read()[0])["token"],self.token)
 
+    def test_unbound_legacy_secret_cannot_move(self):
+        (self.root / "forwarder.json").unlink()
+        self.move(self.new, "1")
+        _, rev = self.read()
+        with patch.object(dest.delivery, "endpoint"), self.assertRaisesRegex(dest.DestinationError, "credential_origin_conflict"):
+            dest.provision("receive", self.pi, rev, self.new, self.token)
+        self.assertEqual(self.read()[1], rev)
+
     def test_after_profile_stage_before_publish(self):
         self.move(self.new, "1")
         _, rev = self.read()

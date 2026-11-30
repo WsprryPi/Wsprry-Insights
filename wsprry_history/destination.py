@@ -152,12 +152,13 @@ def preview(db):
     names = ["reader.json"]
     if state["revision"] == "legacy":
         names += ["forwarder.json", "collector-ca.pem", "credentials/token", "credentials/token.previous"]
-    values = [state["revision"]]
+    machine = Path("/etc/machine-id")
+    values = [state["revision"], digest(machine.read_bytes()) if machine.exists() else None]
     for name in names:
         path = station.CONFIG / name
         if os.path.lexists(path):
             install_status.safe(path, mode=0o600 if name.startswith("credentials/") else None)
-            values.append([name, digest(path.read_bytes())])
+            values.append([name, path.stat().st_ctime_ns, digest(path.read_bytes())])
     return state, digest(handoff.encode(values))
 
 
@@ -192,9 +193,17 @@ def store_profile(db, pi, target, token, ca):
 
 def import_legacy(db, state):
     pi, target = state["pi"], state["active"]
-    if not target:
-        return
     creds = station.CONFIG / "credentials"
+    if not target:
+        # Leftover unbound legacy secrets are never transferable to a new origin.
+        for name in ("token", "token.previous"):
+            path = creds / name
+            if path.exists():
+                token = path.read_text().removesuffix("\n")
+                if not central.BEARER.fullmatch(token):
+                    raise DestinationError("invalid_credential")
+                db.execute("INSERT OR IGNORE INTO bindings VALUES(?,?,?)", (digest(token.encode()), pi, ""))
+        return
     config = station.config("forwarder.json")
     ca_path = config["ca"]
     if ca_path not in (None, str(station.CONFIG / "collector-ca.pem")):
