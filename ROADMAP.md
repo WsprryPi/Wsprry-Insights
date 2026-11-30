@@ -11,7 +11,7 @@ Ubuntu is the current development and qualification target. A collector can run 
 | Collector OS | Qualification status |
 | --- | --- |
 | Ubuntu | Phase 1 verified Ubuntu 24.04 arm64 with PostgreSQL 17. The controller’s Ubuntu 26.04 arm64 profile remains untested for the collector. |
-| Raspberry Pi OS | Deferred for the collector. Phase 1 verified the station forwarder on 64-bit Bookworm. |
+| Raspberry Pi OS | Deferred for the collector. The station forwarder supports arm64 Bookworm and Trixie. Phase 1 verified the Bookworm installer. Phase 2 verified the Trixie upgrade, Setup enablement, and first durable delivery. |
 | Windows | Deferred for the collector. The controller profile is Windows 11 x64. |
 | macOS | Deferred for the collector. The controller profile is macOS 27 on Apple silicon. |
 
@@ -33,6 +33,8 @@ The deferred collector platforms can be revisited independently of the native Pi
 **Completion criterion.** Verify clean installation, rerun, upgrade, and reboot on the target OS. Confirm that the station reports its enrollment state and that upgrades preserve existing Insights data, credentials, and queued observations.
 
 ### 2. Prove one native Pi and one UTC slot
+
+**Status** ⏳ In progress. [Pilot evidence and open criteria](engineering/development/phase-2-first-station.md)
 
 [Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
 
