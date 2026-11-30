@@ -103,11 +103,21 @@ jobs:
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash tests/systemd_fixture.sh "$GITHUB_WORKSPACE/WsprryPi" "$(command -v python)"
 
   collector-installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh, upgrade]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: matrix.scenario == 'upgrade'
+        with:
+          ref: eeda81313e18b85a0df99af7391db1dd88310b5a
+          path: manual
           persist-credentials: false
       - name: Prepare disposable PostgreSQL 17 cluster
         run: |
@@ -117,7 +127,11 @@ jobs:
           sudo apt-get install -y postgresql-17
           sudo systemctl stop postgresql
           sudo pg_createcluster 17 insights --port=5432 --start
+      - name: Adopt and interrupt a populated manual collector
+        if: matrix.scenario == 'upgrade'
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash tests/packaged_collector_upgrade.sh "$GITHUB_WORKSPACE/manual"
       - name: Exercise versioned collector installer
+        if: matrix.scenario == 'fresh'
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash tests/packaged_collector.sh
 
   station-installer:
