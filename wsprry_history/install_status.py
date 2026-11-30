@@ -1,7 +1,9 @@
 """Inspect station provisioning without opening its SQLite queue or contacting the collector."""
 
 import argparse
+import grp
 import os
+import pwd
 import stat
 import sys
 from pathlib import Path
@@ -19,6 +21,17 @@ def safe(path, directory=False, mode=None):
         raise ValueError(f"unsafe {path}")
 
 
+def accessible(name, base, files):
+    user = pwd.getpwnam(station.READER if name == "reader.json" else station.FORWARDER)
+    groups = set(os.getgrouplist(user.pw_name, user.pw_gid))
+    if name == "reader.json":
+        groups.add(grp.getgrnam(station.CLIENTS).gr_gid)
+    for target, bit in [(base, 1), *((path, 4) for path in files)]:
+        st = target.stat()
+        shift = 3 if st.st_gid in groups else 0
+        handoff.check(st.st_mode & (bit << shift))
+
+
 def inspect():
     base = station.CONFIG
     missing = []
@@ -29,6 +42,9 @@ def inspect():
     enabled = os.path.lexists(choice)
     if enabled:
         safe(choice)
+    backup = base / "credentials/token.previous"
+    if os.path.lexists(backup):
+        safe(backup, mode=0o600)
     for name in ("reader.json", "forwarder.json", "credentials/token"):
         path = base / name
         if not os.path.lexists(path):
@@ -36,6 +52,7 @@ def inspect():
             continue
         try:
             if name.endswith(".json"):
+                safe(path)
                 c = station.config(name)
                 values[name] = c["pi"]
                 if name == "reader.json":
@@ -56,6 +73,11 @@ def inspect():
                 with path.open("rb") as handle:
                     data = handle.read(99)
                 handoff.check(central.BEARER.fullmatch(data.decode("ascii").removesuffix("\n")))
+            if name.endswith(".json"):
+                targets = [path]
+                if name == "forwarder.json" and ca:
+                    targets.append(Path(ca))
+                accessible(name, base, targets)
         except (ValueError, TypeError, KeyError, OSError) as exc:
             raise ValueError(f"invalid {name}") from exc
     if len(set(values.values())) > 1:

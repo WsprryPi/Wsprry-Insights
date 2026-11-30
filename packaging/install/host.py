@@ -185,8 +185,17 @@ def db_command(args, runtime, action, *extra):
 
 
 def tls_inputs(args):
-    for path in (args.chain, args.key):
-        verify(path, mode=0o600 if path == args.key else None)
+    for attr in ("chain", "key"):
+        source = getattr(args, attr)
+        verify(source, mode=0o600 if attr == "key" else None)
+        with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+            st = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid or st.st_mode & (0o077 if attr == "key" else 0o022)
+                    or st.st_size > 1024 * 1024):
+                raise ValueError(f"unsafe TLS {attr}")
+            target = ROOT / ("tls-" + attr)
+            atomic(target, stream.read(1024 * 1024 + 1), 0o600)
+            setattr(args, attr, target)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", args.hostname):
         raise ValueError("expected a certificate DNS hostname")
     ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(args.chain, args.key, password=lambda: "")
@@ -208,6 +217,13 @@ def install(args):
         raise ValueError("use separate collector and station hosts for packaged roles")
     saved = metadata(RECORD)
     journal = metadata(PENDING)
+    if LIVE.is_symlink():
+        if LIVE.resolve().parent != RELEASES:
+            raise ValueError(f"unexpected runtime target {LIVE}")
+    elif os.path.lexists(LIVE):
+        verify(LIVE, directory=True)
+        if not (LIVE / "pyvenv.cfg").is_file() or not (LIVE / "bin/python").exists() or (RELEASES/"manual-venv").exists():
+            raise ValueError("unrecognized manual runtime or occupied backup path")
     services = {}
     runtime = stage(args)
     if ROLE == "collector":
@@ -222,8 +238,6 @@ def install(args):
         if fresh and args.activate_fresh and (CREDS/"fence").exists() and not journal.get("fresh_setup"):
             raise ValueError("fresh database already has a host fence; review its authority before setup")
         print(f"Installing collector for {args.hostname}, local database {args.database}", flush=True)
-    else:
-        run(runtime / "bin/python", "-I", "-m", "wsprry_history.install_status")
     for src in sorted(ASSETS.glob("*.service")):
         dest = UNITS / src.name
         guard = dest.with_name(dest.name+".d") / "00-insights-upgrade.conf"
@@ -249,6 +263,20 @@ def install(args):
             raise ValueError(f"unmanaged service location: {src.name}")
         services[src.name] = data
     identities(runtime)
+    if ROLE == "station":
+        run(runtime / "bin/python", "-I", "-m", "wsprry_history.install_status")
+        spool = Path("/var/lib/wsprry-history-forwarder")
+        if os.path.lexists(spool):
+            user = pwd.getpwnam("wsprry-history-forwarder")
+            st = spool.lstat()
+            if not stat.S_ISDIR(st.st_mode) or (st.st_uid, st.st_gid, stat.S_IMODE(st.st_mode)) != (user.pw_uid, user.pw_gid, 0o700):
+                raise ValueError(f"unsafe station state directory {spool}")
+            for filename in ("queue.sqlite", "queue.sqlite-journal", "queue.sqlite-shm", "queue.sqlite-wal", "forwarder.lock"):
+                path = spool / filename
+                if os.path.lexists(path):
+                    st = path.lstat()
+                    if not stat.S_ISREG(st.st_mode) or st.st_uid != user.pw_uid or st.st_mode & 0o077 or st.st_nlink != 1:
+                        raise ValueError(f"unsafe station state file {path}")
     live = [n for n in services if prop(n, "ActiveState") in ("active", "activating", "reloading")]
     if not journal:
         journal = {"active": live, "units": {}, "database": getattr(args, "database", None),
@@ -277,9 +305,18 @@ def install(args):
         activate = args.activate_fresh and fresh
         if activate and not fence.exists():
             atomic(fence, (secrets.token_hex(32)+"\n").encode(), 0o600)
-        file_hash = hashlib.sha256(fence.read_text().strip().encode()).hexdigest() if fence.exists() else ""
+        value = fence.read_text().strip() if fence.exists() else ""
+        file_hash = hashlib.sha256(value.encode()).hexdigest() if re.fullmatch("[0-9a-f]{64}", value) else ""
+        if activate and not file_hash:
+            raise ValueError("invalid fresh fence source")
         admission = db_command(args, runtime, "apply", "--file-digest", file_hash,
                                *(["--fresh-digest", file_hash] if activate else []))
+        for service_user in ("wsprry-history-ingest", "wsprry-history-poll"):
+            peer = run("runuser", "-u", service_user, "--", "psql", "-XAtw", "-h", "/var/run/postgresql",
+                       "-p", "5432", "-d", args.database, "-c", "SELECT system_user", capture=True,
+                       env={"PATH": "/usr/bin:/bin"}, cwd="/")
+            if peer != "peer:" + service_user:
+                raise ValueError(f"local peer authentication required for {service_user}")
         atomic(ETC/"server-chain.pem", args.chain.read_bytes())
         atomic(CREDS/"server-key", args.key.read_bytes(), 0o600)
         dashboard = Path("/usr/share/wsprry-history")
@@ -341,5 +378,13 @@ with open("/run/wsprry-history-install.lock", "a") as lock:
     try:
         install(args)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+        if PENDING.exists():
+            print(f"Last recorded installation: {metadata(RECORD).get('commit', 'manual or fresh')}; "
+                  f"candidate: {META['commit']}", file=sys.stderr)
+            if ROLE == "collector":
+                subprocess.run(["runuser", "-u", args.owner, "--", "psql", "-XAtw", "-h", "/var/run/postgresql",
+                                "-p", "5432", "-d", args.database, "-c",
+                                "SELECT 'Installed schema '||max(version) FROM wsprry_history.schema_version"],
+                               cwd="/", env={"PATH":"/usr/bin:/bin"})
         sys.exit(f"{ROLE} {META['version']} ({META['commit']}) installation incomplete: {exc}. "
                  "Review the selected schema and installed runtime, then rerun the compatible artifact with the same inputs.")

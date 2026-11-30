@@ -74,9 +74,11 @@ def install(action):
                 wire.check(not backup.exists())
                 replace(directory, "token.previous", token.read_bytes())
         replace(directory, "token", data)
-        subprocess.run(
-            ["systemctl", "restart", "wsprry-history-forwarder.service"], check=True
-        )
+        # Manual deployments retain their original restart semantics until adopted.
+        if not (CONFIG / "station-install.json").exists() or (CONFIG / "forwarding.enabled").exists():
+            subprocess.run(
+                ["systemctl", "restart", "wsprry-history-forwarder.service"], check=True
+            )
         if action == "rollback":
             backup.unlink()
 
@@ -94,7 +96,9 @@ def main():
     send.add_argument("--identity", type=Path)
     args = parser.parse_args()
     if args.op != "send":
-        install(args.op)
+        with open("/run/wsprry-history-install.lock", "a") as lease:
+            fcntl.flock(lease, fcntl.LOCK_SH)
+            install(args.op)
         return
     wire.check(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.@-]*", args.host))
     st = args.file.lstat()

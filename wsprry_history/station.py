@@ -38,7 +38,7 @@ def config(name):
         wire.check(
             st.st_uid == 0 and stat.S_ISDIR(st.st_mode) and not st.st_mode & 0o022
         )
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as f:
         st = os.fstat(f.fileno())
         wire.check(
             st.st_uid == 0
@@ -82,6 +82,9 @@ def accounts(role):
     ):
         local = [r for r in groups if r[0] == name or r[2] == str(gid)]
         wire.check(len(local) == 1 and local[0][0] == name and local[0][2] == str(gid))
+    for user in users:
+        wire.check(not grp.getgrgid(user.pw_gid).gr_mem)
+        wire.check([p.pw_name for p in pwd.getpwall() if p.pw_gid == user.pw_gid] == [user.pw_name])
     for group, gid, member in (
         (OBSERVER, observe, READER),
         (CLIENTS, clients, FORWARDER),

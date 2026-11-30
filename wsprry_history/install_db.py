@@ -36,7 +36,7 @@ def role_grants(db, assets):
         unsafe = db.execute("""
           SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls OR NOT rolcanlogin
             OR rolconfig IS NOT NULL OR EXISTS (SELECT FROM pg_db_role_setting WHERE setrole=r.oid)
-            OR EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid OR roleid=r.oid)
+            OR EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid OR (roleid=r.oid AND member<>current_user::regrole))
             OR EXISTS (SELECT FROM pg_shdepend d WHERE refclassid='pg_authid'::regclass AND refobjid=r.oid
               AND (dbid<>(SELECT oid FROM pg_database WHERE datname=current_database()) OR deptype<>'a'
                    OR classid NOT IN ('pg_class'::regclass,'pg_namespace'::regclass)))
@@ -55,6 +55,25 @@ def role_grants(db, assets):
         db.execute(grants)
 
 
+def check_authority(db):
+    if db.execute("""
+        SELECT EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE n.nspname='wsprry_history' AND c.relowner<>current_user::regrole)
+        OR EXISTS (SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname='wsprry_history' AND p.proowner<>current_user::regrole)
+        OR EXISTS (SELECT FROM pg_namespace n,LATERAL aclexplode(nspacl) a
+          WHERE privilege_type='CREATE' AND (grantee=0 OR (nspname='wsprry_history' AND grantee<>nspowner)))
+        OR EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace,
+                   LATERAL aclexplode(relacl) a WHERE n.nspname='wsprry_history' AND grantee=0)
+        OR EXISTS (SELECT FROM pg_attribute t JOIN pg_class c ON c.oid=t.attrelid
+                   JOIN pg_namespace n ON n.oid=c.relnamespace,LATERAL aclexplode(attacl) a
+                   WHERE n.nspname='wsprry_history' AND grantee=0)
+        OR EXISTS (SELECT FROM pg_database d,LATERAL aclexplode(datacl) a WHERE
+                   datname=current_database() AND grantee=0 AND privilege_type='CREATE')
+    """).fetchone()[0]:
+        raise ValueError("unsafe schema ownership or public privileges in the selected database")
+
+
 def setup(db, args):
     owner, database, local, ver = db.execute("""
         SELECT pg_get_userbyid(datdba)=current_user,datname,inet_server_addr() IS NULL AND system_user='peer:'||current_user,
@@ -69,23 +88,19 @@ def setup(db, args):
         FROM pg_namespace WHERE nspname='wsprry_history'
     """).fetchone()[0]:
         raise ValueError("unrecognized or foreign-owned Insights schema")
-    if db.execute("""
-        SELECT EXISTS (SELECT FROM pg_namespace n,LATERAL aclexplode(nspacl) a
-          WHERE grantee=0 AND privilege_type='CREATE')
-        OR EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace,
-                   LATERAL aclexplode(relacl) a WHERE n.nspname='wsprry_history' AND grantee=0)
-        OR EXISTS (SELECT FROM pg_attribute t JOIN pg_class c ON c.oid=t.attrelid
-                   JOIN pg_namespace n ON n.oid=c.relnamespace,LATERAL aclexplode(attacl) a
-                   WHERE n.nspname='wsprry_history' AND grantee=0)
-        OR EXISTS (SELECT FROM pg_database d,LATERAL aclexplode(datacl) a WHERE
-                   datname=current_database() AND grantee=0 AND privilege_type='CREATE')
-    """).fetchone()[0]:
-        raise ValueError("unsafe public privileges in the selected database")
-    storage.initialize(db)
-    role_grants(db, args.assets)
+    check_authority(db)
     if args.action == "prepare":
+        if existing:
+            versions = [r[0] for r in db.execute("SELECT version FROM wsprry_history.schema_version ORDER BY version")]
+            if not versions or versions != list(range(1, len(versions)+1)) or versions[-1] > 6:
+                raise ValueError(f"unsupported Insights schema versions {versions}")
+            if versions[-1] == 6:
+                role_grants(db, args.assets)
         print("existing" if existing else "fresh")
         return
+    storage.initialize(db)
+    check_authority(db)
+    role_grants(db, args.assets)
     fence = db.execute("SELECT digest FROM wsprry_history.ingestion_fence WHERE singleton").fetchone()
     if args.fresh_digest and not existing:
         db.execute("INSERT INTO wsprry_history.ingestion_fence VALUES (true,%s)",
