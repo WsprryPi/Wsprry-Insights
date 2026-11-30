@@ -4,7 +4,7 @@ The station reader follows native Pi publications and the enrolled Pi’s Pico r
 
 ## Install and control the station forwarder
 
-On 64-bit Raspberry Pi OS Bookworm, verify the station archive’s SHA-256 against its build record. Run the following as the local administrator from the directory containing that archive. A fresh install creates the dedicated accounts, runtime, and services with forwarding off. Use the same command for an unattended upgrade. It retains the saved preference, queue, credentials, and checkpoints. If adopting a manual installation with ambiguous intent, review its services and specify an explicit `--forwarding on` or `--forwarding off`. These flags also work for existing unattended callers.
+On 64-bit Raspberry Pi OS Bookworm or Trixie, verify the station archive’s SHA-256 against its build record. Run the following as the local administrator from the directory containing that archive. A fresh install creates the dedicated accounts, runtime, and services with forwarding off. Use the same command for an unattended upgrade. It retains the saved preference, queue, credentials, and checkpoints. If adopting a manual installation with ambiguous intent, review its services and specify an explicit `--forwarding on` or `--forwarding off`. These flags also work for existing unattended callers.
 
 ```sh
 sudo python3 -I wsprry-history-station-0.1.0.pyz

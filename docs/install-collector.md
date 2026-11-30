@@ -1,6 +1,6 @@
 # Install the collector
 
-The qualified collector host is Ubuntu 24.04 arm64. The collector and the WsprryPi controller can run on separate machines. For example, a Windows controller can manage a Pi while the Pi forwards observations directly to the Ubuntu collector over HTTPS. Collector installers for Raspberry Pi OS, Windows, and macOS are deferred. The qualified station forwarder runs on 64-bit Raspberry Pi OS Bookworm.
+The qualified collector host is Ubuntu 24.04 arm64. The collector and the WsprryPi controller can run on separate machines. For example, a Windows controller can manage a Pi while the Pi forwards observations directly to the Ubuntu collector over HTTPS. Collector installers for Raspberry Pi OS, Windows, and macOS are deferred. The qualified station forwarder runs on 64-bit Raspberry Pi OS Bookworm and Trixie.
 
 Use a dedicated Ubuntu 24.04 host with Python 3.12, the Python venv package, OpenSSL, systemd, and a local PostgreSQL 17 cluster. The database administrator creates the database and supplies its matching OS/database owner. That owner needs authority to create service logins and grant access. Use local peer authentication on the default Unix socket and port 5432. Provide a DNS name, its certificate chain, and the matching unencrypted private key. Keep the inputs root-owned and the key mode 0600. Grafana uses your existing PostgreSQL data source. The installer prints its package revision and the selected database.
 
