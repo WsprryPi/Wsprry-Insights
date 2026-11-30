@@ -42,7 +42,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 3. Run native Pi history unattended
 
-**Status** ⏳ In progress. Part A covers unattended polling, the dashboards, outage replay, reboot, rotation, and an off-host restore on the closed pilot. Part B uses later on-air Pi frames and independently identified receiver reports to qualify the matching tolerance. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
+**Status** ⏳ In progress. **Part A ✅ Complete.** The closed pilot verified unattended polling and dashboards, replay of all 13 queued deliveries, automatic restart on both hosts, credential rotation, and two isolated off-host restores. **Part B ▧ Deferred until the operator’s on-air run.** Align those Pi completions with receiver reports, then select and independently validate the receiver-specific matching tolerance. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
 
 [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
 
