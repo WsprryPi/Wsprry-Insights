@@ -20,6 +20,7 @@ For read-only apparent frequency diagnostics, see [Frequency consensus and manua
 
 The [project contract](CONTRACT.md) defines the collector’s scope. The engineering records document what was verified and which station qualification gates remain open.
 
+- [Unattended native Pi field trial and recovery](engineering/development/phase-3-unattended-native-pi.md)
 - [Data foundation and access verification](engineering/development/slice-a-data-foundation.md)
 - [Reception collection and dashboard](engineering/development/slice-b-reception.md)
 - [Station forwarding and transmission timeline](engineering/development/slice-c-transmission.md)

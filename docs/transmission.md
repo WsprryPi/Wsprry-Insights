@@ -112,7 +112,7 @@ Confirm a durable first delivery centrally and remove the temporary transfer fil
 
 ## Rotation, trust, and Pico moves
 
-The central database stores the token digest. Review `key-status` for rotation due at day 60, a warning with 14 days remaining, and expiry at 90 days. Use `admin rotate PI OLD_KEY_ID NEW_FILE` and transfer as above. The old token expires at the earlier of its original expiry and seven days after rotation. The first durable acceptance with the replacement also retires the old token. Before that acceptance, a trusted station administrator can run `python -m wsprry_history.provision rollback` while the old token is valid. After confirmation, run `python -m wsprry_history.provision confirm` on the station to remove the rollback file. Revoke a lost or suspect key with `admin revoke KEY_ID`, disable a station with `admin disable PI`, and record a suspect interval using `admin suspect KEY_ID FIRST_UTC UNTIL_UTC EVIDENCE`. Inspect `delivery_provenance` for affected IDs and receipts. Replace lost credentials by issuing fresh ones after revocation.
+The central database stores the token digest. Review `key-status` for rotation due at day 60, a warning with 14 days remaining, and expiry at 90 days. Use `admin rotate PI OLD_KEY_ID NEW_FILE` and transfer as above. The old token expires at the earlier of its original expiry and seven days after rotation. The first durable acceptance with the replacement also retires the old token. Check `admin key-status PI` and the collector's `delivery` rows for the first durable acceptance under the replacement key ID and the retirement time of the old key. On a station managed through Setup, use a fresh destination readback for each step. Transfer with `--destination PI REVISION ORIGIN`, then, after central verification, run `sudo /opt/wsprry-history/bin/python -I -m wsprry_history.provision confirm --destination PI REVISION ORIGIN` using the new revision. If transfer fails, inspect readback and central key status before retrying. Scoped `rollback --destination PI REVISION ORIGIN` is available only while the old key is valid and the replacement has no durable acceptance. A legacy unscoped enrollment uses `provision rollback` or `provision confirm` on the station. Revoke a lost or suspect key with `admin revoke KEY_ID`, disable a station with `admin disable PI`, and record a suspect interval using `admin suspect KEY_ID FIRST_UTC UNTIL_UTC EVIDENCE`. Inspect `delivery_provenance` for affected IDs and receipts. Replace lost credentials by issuing fresh ones after revocation.
 
 Monitor certificate expiry and the station clock. For private CA rollover, establish trust in both roots, switch the collector chain, verify a durable delivery from each station, and then remove the old root. If TLS, DNS, time, or credential validation fails, correct the configuration and restart the forwarder. Its persistent queue survives. Certificate checking and redirect rejection apply to every upload.
 
@@ -130,7 +130,7 @@ For a coordinated upgrade from the trial producer, quiesce capture and keep the 
 
 Back up PostgreSQL with `pg_dump -Fc --exclude-table-data=wsprry_history.ingestion_fence`. Keep grant, retirement, and revocation records independently of the backup. Save recent station acknowledgments with `python -m wsprry_history.station receipt` as the forwarder. An individual receipt covers its accepted batch IDs and content digests. For longer recovery coverage, keep external receipts or database WAL through the required recovery point. Insights keeps identity, conflict, publication, and receipt witnesses. When expiring raw evidence under an approved retention policy, stop writers, remove dependent raw origin rows, and retain the compact witnesses. The project does not automatically purge central data.
 
-Restore into an isolated database with ingestion stopped. Run `admin restore-hold EVIDENCE` to invalidate restored keys, disable stations, suspend grants, and close the fence. Compare the independent authority records, queued and acknowledged evidence, and `admin reconcile RECEIPT_FILE` results. The review table records missing acknowledged IDs and uncertain extent. A matching last batch alone cannot establish completeness across the outage. Recover missing evidence only from authorized retained inputs and record unrecoverable coverage. Resume individually verified stations with `admin resume PI EVIDENCE`, confirm still-current assignments with `admin confirm-grant ASSIGNMENT EVIDENCE`, issue replacement keys, and activate a fresh fence. Replace the central runtime fence and restart ingestion only after the review. Recheck first deliveries and overdue stations.
+Follow [Verify an isolated restore](#verify-an-isolated-restore) to check the target and compare the snapshot while ingestion and polling are stopped. Then run `admin restore-hold EVIDENCE` on the isolated copy to invalidate restored keys, disable stations, suspend grants, and close the fence. Compare queued and acknowledged evidence with the `admin reconcile RECEIPT_FILE` results. The review table records missing acknowledged IDs and uncertain extent. A matching last batch alone cannot establish completeness across the outage. Recover missing evidence only from authorized retained inputs and record unrecoverable coverage. Resume individually verified stations with `admin resume PI EVIDENCE`, confirm still-current assignments with `admin confirm-grant ASSIGNMENT EVIDENCE`, issue replacement keys, and activate a fresh fence. Replace the central runtime fence and restart ingestion only after the review. Recheck first deliveries and overdue stations.
 
 ## Read the timeline
 
@@ -149,3 +149,48 @@ Each lane shows confirmed completions for one physical executor. A point uses ob
 Delivery status shows the last central acceptance and flags a ten-minute lapse. Collection health aligns samples by the station clock and also displays central arrival time. A delayed upload can populate an earlier interval. A missing sample, uncertain clock, unknown loss extent, and a confirmed zero remaining in a bounded Pico Gap have different meanings. Historical Pico gaps retain their source scope and disputed flag. Optional wiring, journal, PC reporter, and sensor enrichment are outside the core service.
 
 Follow **Mode** in a completion table to inspect the receiver reports, attribution, and retrieval coverage in the [combined dashboard](combined.md).
+
+## Verify an interruption and a restart
+
+Record the Pi and collector boot IDs (`cat /proc/sys/kernel/random/boot_id`), native checkpoint, last central delivery, queue size, and free space. Agree on a restart deadline, queue-growth ceiling, and free-space floor. Keep the reader and forwarder running during a bounded interruption of the pilot ingest service. Arrange an independent timed restart of that service before stopping it.
+
+Immediately before restoring ingestion, take a read-only inventory of the pending queue. Save this script as `inventory.py` and run it with read access to the queue. Redirect its output to a new file in a private directory. The single SQLite transaction binds each ID to the payload used to compute its wire digest.
+
+```python
+import hashlib
+import json
+import sqlite3
+from datetime import datetime, timezone
+
+db = sqlite3.connect("file:/var/lib/wsprry-history-forwarder/queue.sqlite?mode=ro", uri=True)
+try:
+    db.execute("BEGIN")
+    (pi,) = db.execute("SELECT pi FROM identity").fetchone()
+    print(json.dumps({"pi": pi, "utc": datetime.now(timezone.utc).isoformat(),
+                      "checkpoints": dict(db.execute("SELECT lane, pos FROM checkpoint"))}))
+    for ident, payload in db.execute("SELECT id, payload FROM queue ORDER BY seq"):
+        record = json.loads(payload)
+        print(json.dumps({"pi": pi, "id": ident, "digest": hashlib.sha256(payload).hexdigest(),
+                          "kind": record["kind"], "lane": record["lane"], "position": record["position"]}))
+finally:
+    db.close()
+```
+
+On the collector, compare every inventoried triple with `wsprry_history.delivery(pi,id,digest)` and check `delivery_conflict` for those IDs. Read the station queue again and check that each acknowledged item has left. Report later arrivals separately. Record any loss marker, withheld item, missing acceptance, or conflicting digest as a replay gap.
+
+For a missing frame, trace its native terminal position through the queue and the [delivery-to-timeline join](first-station.md#enroll-the-pi-from-setup). Count the particular physical key. Inspect collection health and coverage boundaries even if the queue is empty. After reboot, record the changed host boot ID, automatic service startup, producer store or stream identity, and durable checkpoint. Compare a fresh native completion with its central acceptance. Check reception scans and match publication separately for that cycle.
+
+## Verify an isolated restore
+
+Keep the database dump, independent comparison results, and acknowledgment receipts in private storage. From the source database, begin a `REPEATABLE READ READ ONLY` transaction and select `pg_export_snapshot()`. Keep that session open while recording authority, deliveries and conflicts, frame keys and terminal digests, report revisions, scan scopes and outcomes, and published associations. In a second session connected to the same database, use the exported snapshot for the dump.
+
+```sh
+pg_dump -Fc --snapshot="$snapshot" --exclude-table-data=wsprry_history.ingestion_fence \
+  -f "$private_dir/pilot.dump" "$source_db"
+```
+
+Commit the read transaction after the dump finishes. Check the dump checksum at the off-host destination. Restore the verified off-host file into an empty database on an isolated PostgreSQL instance with the required roles, ingestion and polling stopped, and no route to the stations. Keep private keys, transfer tokens, and runtime fence files outside the dump. Set `PGHOST`, `PGPORT`, and `PGDATABASE` for the isolated instance. Before restore, check `SELECT current_database(), system_identifier FROM pg_control_system()` as its administrator, compare both values to the intended isolated target, and confirm the database is empty. Run `pg_restore --exit-on-error --single-transaction -d "$PGDATABASE" "$offhost_dump"`. Recheck the identity in the administration session, then compare the restored evidence and authority rows against the saved snapshot before changing their state.
+
+With libpq still pointed to that isolated database, run `python -m wsprry_history.admin restore-hold "isolated rehearsal"`. Verify zero rows in `ingestion_fence`, zero enabled stations, zero unretired keys, and zero unsuspended grants. For each independently retained acknowledgment, run `python -m wsprry_history.admin reconcile "$receipt"` and inspect its reported missing count. A missing acknowledgment known to be in the snapshot fails the comparison. Identify later acknowledgments beyond the recovery point, and record unknown intervals between receipts. Keep the rehearsal isolated after review.
+
+Measure database and relation growth over the observed workload, dump size, transfer time, and elapsed restore through verification. For the queue, use the smaller of ordinary queue headroom and disk space above the agreed reserve, divide by measured growth per hour, and cap the estimate at the oldest record's remaining lifetime. A short or quiet trial establishes only the interruption actually survived. Compare the age of the last verified copy with the recovery point objective and the measured restore time with the recovery time objective. Budget separately for WAL, maintenance, backup copies, restore space, and any service reactivation still to be exercised.

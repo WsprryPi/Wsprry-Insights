@@ -42,7 +42,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 3. Run native Pi history unattended
 
-**Status** ⏳ In progress. The Phase 2 pilot established one forwarded completion. Unattended station qualification is open.
+**Status** ⏳ In progress. Part A covers unattended polling, the dashboards, outage replay, reboot, rotation, and an off-host restore on the closed pilot. Part B uses later on-air Pi frames and independently identified receiver reports to qualify the matching tolerance. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
 
 [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
 

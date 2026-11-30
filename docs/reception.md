@@ -74,3 +74,37 @@ ORDER BY event_time DESC, source, lane;
 A failed refresh preserves the prior evidence. Identical retries deduplicate, differing bodies under one source identity remain disputed, and absence on replay does not delete history. The dashboard uses undisputed WSPR-2 observations. Inspect `reception_detail` for the original retained fields, parser, disputed flag, and mode classification. Ordinary code 1 is usable from January 17, 2023 UTC under the documented convention. Earlier ordinary records remain ambiguous. The direct decoder uses packet mode 2 for WSPR-2. Integer Hz and direct fractional MHz have separate representations. Raw metric, drift, receiver noise methods, and time offset retain their source meanings. Unknown spread units and unavailable reference evidence stay unknown.
 
 Insights retains distinct reception revisions, enrollment evidence, and checkpoints. It has no automatic purge. The initial planning horizon is one year with a separate backup and recovery budget. Changing retention requires preserving evidence behind retained decisions and identifying expired coverage. [Capacity measurements and deployment gates](https://github.com/WsprryPi/Wsprry-Insights/blob/main/engineering/development/slice-b-reception.md)
+
+## Check an unattended collection window
+
+Before starting the supervised poller, inspect the database named in the unit and its drop-ins with `systemctl cat`. As the database owner, review all rows in `call_period` and `receiver_period`, and inspect `rx_scan` by source, slot, band, scope, lane, state, and retry time. A backfill job can be eligible outside the recent horizon. Include calls from other clients on the same public IP when budgeting requests. For an ordinary-only run, check both the dated roster and the saved direct job scopes for every eligible date. Set a stop time for requests separately from the last eligible data cycle. Confirm the service stops at cutoff even across reboot. Retain evidence for the full interval if you need to verify zero direct traffic. Request-budget tickets expire and each scan's request counter describes its latest traversal.
+
+To find an enrolled cycle with no scan, run the following as the database owner. Replace the example bounds, callsign, band, and enabled source. Each row represents one expected closed cycle and a scheduled lane that covered it. A missing lane value means the worker has no applicable scheduled scan for that cycle. A separate slot-command snapshot can still cover the cycle for an offline report.
+
+```sql
+WITH expected AS (
+  SELECT DISTINCT c.callsign, c.band, to_timestamp(s) AS cycle
+  FROM wsprry_history.call_period c
+  CROSS JOIN LATERAL generate_series(greatest(c.valid_from, 1735689600),
+      least(c.valid_until, 1735690200) - 120, 120) s
+  WHERE c.callsign = 'K1ABC' AND c.band = 14
+)
+SELECT e.cycle, r.scan_id, r.scope, r.lane, coalesce(r.state, 'absent') AS state,
+       r.attempted_at, r.last_success, r.row_count, r.provider_resume_at, r.detail
+FROM expected e LEFT JOIN wsprry_history.reception_coverage r
+  ON (r.callsign, r.band, r.event_time) = (e.callsign, e.band, e.cycle)
+ AND r.source = 'live' AND r.scan_id IS NOT NULL
+ORDER BY e.cycle, r.lane;
+```
+
+For a delayed decode, check the reported spelling and dated enrollment first. Compare the live traversal with the recent revisit. A failed or deferred revisit can retain an earlier success. Record both timestamps and the exact scope. Once a row arrives, follow the cycle to its [match publication](combined.md#inspect-the-evidence-and-receiver-window). Offline reconciliation cannot retrieve a late spot from the provider.
+
+If scans fall behind while the poller is active, inspect its current query and wait event in `pg_stat_activity` on the selected database. On the small emulated pilot, PostgreSQL estimated enough work in the coverage view to compile 82 JIT functions. The query timed out after 50 seconds. The database owner refreshed statistics on the underlying pilot tables with the following command. PostgreSQL then ran the coverage query in 12.6 ms with its original JIT setting. Check the plan on your own data and verify the next two closed cycles and the recent lane after servicing the database.
+
+```sql
+ANALYZE wsprry_history.observation_notice, wsprry_history.receipt,
+    wsprry_history.pico_grant, wsprry_history.match_source_loss,
+    wsprry_history.spot_revision, wsprry_history.extended_revision,
+    wsprry_history.call_period, wsprry_history.receiver_period,
+    wsprry_history.reception_replica;
+```

@@ -1,0 +1,81 @@
+# Phase 3 native Pi field trial
+
+## November 30, 2026
+
+Part A exercised the closed-system station. Part B will use later on-air transmissions to qualify a receiver-specific tolerance. The [Phase 2 record](phase-2-first-station.md#acceptance-results) supplies the original 20:38 UTC frame, its independent terminal digest, the 1,045-row ordinary slot snapshot, and two identical-file replays. The installed Pi and station archive predate rolling retention.
+
+### Trial boundary
+
+| Component | Field configuration |
+| --- | --- |
+| Transmitter | `wspr5`, Raspberry Pi 5, arm64 Trixie. Native GPIO4, 2 mA, terminated and attenuated closed path to the local receiver, AA0NT, Type 1 WSPR, band 14 (20 m). The owner authorized bounded RF activity. Scheduling and the saved transmit preference stayed off. |
+| Pi software | Executable SHA-256 `ff85a45f99c399cdf4e3e632ad2db284fc5c714ac090cff3b07735e4fbd363ea`, WsprryPi `2c9e4a9c`, Setup installer `62027619`. Both revisions' station manifests specify Insights `b960d959cf0e74889f3386e115f7c133cdc29cd4` and archive SHA-256 `0b4591842c3c4e29e8c308302a330d0d160ba063cb4f732db91cdf3005a57352`, matching the Phase 2 installed artifact. |
+| Collector | Private Phase 2 Ubuntu arm64 VM, installed collector `816663c74b191a41235404d36fc4ae7a24e24f53`, database `wsprry_phase2`, schema 6, enrolled Pi `e045…deb9`. At preflight the database held one enabled station, zero receiver or callsign enrollments, zero scheduled scans, and 106 deliveries. |
+| Viewer | Grafana 12.3.0, loopback-only, expiring login with the installed viewer grants. The installed reception, transmission, and combined JSON matched the repository files byte for byte. SHA-256 prefixes were `573b720f`, `253d1ec9`, and `580504a1`. |
+| Workload | One ordinary AA0NT spelling, band 14, the Phase 2 20:38 UTC slot and the interval 23:30–00:10 UTC. The owner approved private station viewing and free public trial results. A separate pilot poll service used the installed worker, restricted polling role, an absolute start guard, and a stop timer at 00:09:30 UTC. The original fixture poller was disabled. |
+| Limits | Operator stop authority throughout. Ingestion restart guard at eight minutes on the first outage and six minutes on the separate repeat. Minimum free space 2 GiB, queue growth ceiling 16 MiB. The sizing objectives selected for the rehearsal were a 24-hour recovery point and one hour through restore verification. Private backup destination on the physically separate Pi. Restore on a new PostgreSQL 17 instance with networking disabled. |
+
+The ordinary provider documents a UInt64 spot ID, UTC time, integer receive frequency in Hz, band 14 for 20 m, and code 1 for contemporary WSPR-2. The retained sample contained 1,045 distinct IDs in the 20:38 UTC cycle, integers from 14,096,552 to 14,097,246 Hz, and mode codes 1 and 3. Only code 1 was eligible as WSPR-2. The provider documents 20 requests per minute. The collector reserved at most 12 across all its ordinary lanes, leaving eight for other clients on the public IP. Traffic from other clients was unmeasured. Spot identity and frequency resolution alone cannot establish the physical receiving configuration. The direct service documents a separate per-receiver table. The pilot had no dated direct roster or approved recurring direct workload. Direct SigMonD was deferred. [wspr.live fields and usage conditions](https://wspr.live/) · [WSPRdaemon field definitions](https://www.wsprdaemon.org/fields)
+
+### Outage and rotation
+
+During the first interruption six records accumulated before reconnection at 23:30:33 UTC. All six IDs and digests subsequently matched central delivery with zero conflicts. The 23:30 closed-path frame finished after ingestion resumed. The separate repeat began with an empty queue at 23:32:27 UTC, and the 23:34 frame completed during the outage. The consistent read-only inventory immediately before reconnect at 23:36:04 contained 13 records, including the native terminal. The inventory contained 7,322 payload bytes, and the queue file grew from 57,344 to 69,632 bytes. Free space exceeded 374 GiB. Each original Pi, ID, and wire digest matched central acceptance. The last central timestamp was 23:36:31.258135 UTC. A subsequent read found all inventoried IDs gone. There were zero conflicting IDs or loss records in that inventory. The terminal position joined to exactly one native completion with digest `72c1a2063197f9ea7d3278141e500d53b827bb7b4a596d1ff99bddf9735452bc`.
+
+Scoped, verified transfer installed replacement key `8574…`. The first durable acceptance under the new key and retirement of `9c32…` both occurred at 23:36:28.778329 UTC. Thirteen delivery rows bore the replacement key when checked. The station confirmed the replacement only after these checks.
+
+### Dashboards and matching
+
+The real reception dashboard and timeline used the same pilot viewer connection as the combined dashboard. Clicking **Mode** on the 20:38 native frame opened the matching physical key (`fa024c6b…` dashboard frame ID). With ordinary reports selected, publication 2, matcher `wspr-2/1`, displayed **No reports collected**, one completion, zero distinct matches, and zero supporting receiver rows. Coverage included both the closed-slot snapshot and recent scan 1. The latter attempted at 23:31:35 UTC, succeeded at 23:31:39 UTC, and returned zero AA0NT rows. This is a completed search for the enrolled Type 1 identity.
+
+Four separate synthetic databases exercised the same installed dashboard in Chrome with read-only viewer access. One report matched one physical frame. Introducing a second independently eligible frame produced ambiguity. A failed mock refresh showed `fetch_failed`, the failed attempt, the previous success, and the retrieval error. A successful empty retrieval showed **No reports collected**. The hardware-free matching suite also checked out-of-window support, overlapping profiles, and disputed revisions. A real scoped receiver tolerance requires the independent on-air sample and held-out observations in Part B.
+
+### Off-host recovery
+
+A PostgreSQL repeatable-read transaction exported the snapshot for a custom-format dump. Sorted row-digest comparisons covered 48 tables and views, including authority, conflicts, evidence, scan scopes, and publication history. The dump excluded fence contents. The source and the retrieved copy on the separate Pi matched SHA-256 `7a3755e9a0fecb0a94941114a30da6d46c84443b73055619f4e29f232c6aa3c1`. The 284,988-byte transfer started and finished in the same recorded UTC second. That resolution is insufficient for a throughput estimate.
+
+The isolated copy reproduced all 48 comparisons, including 133 deliveries, six physical completions, 1,045 spot revisions, two scans, and five stored match runs. All current publications were pending at this recovery point. The fence was empty before the hold. After `restore-hold` there were zero fence rows, enabled stations, unretired keys, or unsuspended grants. The pilot had no Pico grants. The independent pre-snapshot station receipt reconciled with zero missing accepted IDs. Restore through independent comparison, hold, and receipt verification took two seconds on the isolated host, excluding cluster provisioning and service reactivation. The database remained isolated.
+
+The second recovery point was 23:49:27.229202 UTC (PostgreSQL visibility snapshot `1062:1062:`). The 295,822-byte off-host archive matched SHA-256 `58fdc8d4352dc3fcd9acde28837ddb837417fed929b5c6c098cbefb2641983f8`. Transfer took 0.42 seconds. A second empty, network-isolated PostgreSQL instance reproduced all 48 comparisons, including 160 deliveries, seven physical completions, 1,045 spot revisions, 28 scans, and 13 current publications. The external in-snapshot receipt reconciled with zero missing IDs, and the four hold checks passed. Restore through verification took about one second. The two verified transfers finished about 11 minutes 35 seconds apart, within the 24-hour recovery-point target. Both measured restores were within the one-hour verification target. Isolated host provisioning and production service reactivation remain outside those timings.
+
+### Unattended restart
+
+The collector boot ID changed from `55c01126…` to `ce2e360c…`. The pilot ingest service and bounded polling service both started at boot. The Pi then changed boot ID from `f7e46bab…` to `80f432fb…`. The backend, reader, and forwarder started without manual service activation. The native producer was ready with zero active frames on either side of reboot. Its stream changed from `1741…/427c…` to `05b3…/a85a…`, at sequence zero in each scope. The SQLite checkpoint matched the live producer each time. The Pico checkpoint stayed separate. These trial-era native process streams do not expose rolling-store ordinals. A reset records a boundary with unknown intervening transmission coverage. A UTC interval for a missing provider scan cannot bound that native loss.
+
+The first post-boot single-frame preflight exited before recording an RF attempt. After the station reported UTC synchronization and idle GPIO4, one bounded run completed in 110.700091 seconds. Its 23:46 UTC frame was accepted at 23:47:54.138227 UTC, appeared once under terminal digest `2bef976603fd575e35e9fa5103379430416c9c8253fd708bd106b3adaf4505b3`, and appeared in publication 39 with matcher `wspr-2/1`. Live scan 57 succeeded at 23:48:09 UTC and recent scan 69 at 23:48:15 UTC, both with zero AA0NT reports. The backend and forwarding workers were active afterward and the GPIO4 output was off.
+
+The first saved post-backup receipt checked on the isolated copy contained five IDs. All five were missing and had been accepted on the live collector after the recovery point. A single saved acknowledgment covers only its own accepted batch. No claim is made for intervening batches without independent receipts.
+
+### Scheduler delay and software verification
+
+Early in the trial the poller spent minutes reconciling a small number of windows. A read-only measurement of its coverage query on the pilot timed out after 50 seconds. PostgreSQL planned 82 JIT functions. With JIT disabled in a diagnostic transaction, the query took 7.4 ms. Refreshing statistics on the small pilot tables removed JIT from the plan with the original settings and brought execution to 12.6 ms. The supervised worker continued running. After boot, both the live and recent lanes completed the 23:40 UTC cycle (scan IDs 3 and 17). The live lane completed the following 23:42 UTC cycle (ID 19). Each traversal returned zero reports. The initial scheduled gaps and native stream resets are separate evidence.
+
+The physical-key and station-only CLI comparison reproduced publication 2's terminal digest and zero supporting reports. The new expected-cycle handbook query returned five absent cycles in the fixture, then one pending and four absent after scheduling one cycle. The documented read-only inventory ran under the installed forwarder account. Verification passed all 95 collector tests with disposable PostgreSQL, all 59 pinned encoder checks, and the strict Python 3.11 handbook build.
+
+The polling service was active from 23:31 UTC and stopped by 23:49:05 UTC, before its authorized cutoff. All 14 ordinary scans completed with one page and zero enrolled reports each. All 14 direct scans were unavailable with an empty roster, zero attempts, and zero requests. Neither source recorded a rate deferral or provider backoff. The five absent live-lane cycles had no live-lane last success. The recent lane subsequently retrieved each one. Every enrolled cycle that had closed during observation had applicable ordinary coverage by shutdown. The enrollment continued to 00:10 UTC. Cycles beginning at 23:48 UTC and later were outside the observed closed cycles and have no trial coverage claim.
+
+| Cycle UTC | Live scan ID · attempt / last success UTC | Recent scan ID · attempt / last success UTC |
+| --- | --- | --- |
+| 20:38 | Outside current lane | 1 · 23:31:35 / 23:31:39 |
+| 23:30 | Absent | 5 · 23:45:32 / 23:45:36 |
+| 23:32 | Absent | 15 · 23:45:23 / 23:45:27 |
+| 23:34 | Absent | 9 · 23:45:14 / 23:45:17 |
+| 23:36 | Absent | 7 · 23:45:05 / 23:45:08 |
+| 23:38 | Absent | 13 · 23:44:56 / 23:44:59 |
+| 23:40 | 3 · 23:42:18 / 23:42:24 | 17 · 23:42:25 / 23:42:31 |
+| 23:42 | 19 · 23:44:42 / 23:44:46 | 27 · 23:44:46 / 23:44:50 |
+| 23:44 | 37 · 23:46:02 / 23:46:05 | 49 · 23:46:05 / 23:46:09 |
+| 23:46 | 57 · 23:48:04 / 23:48:09 | 69 · 23:48:10 / 23:48:15 |
+
+### Operating targets
+
+From 23:36:17 to 23:49:16 UTC (779 seconds), the database grew from 11,392,691 to 11,613,875 bytes. Deliveries rose from 120 to 160, scheduled scan rows from two to 28, and stored match runs from five to 39. Over the same interval the delivery relation including indexes grew by 16,384 bytes and the publication relation by 147,456 bytes. This sample included a reboot, backlog replay, and quiet reception windows. Its growth of about 0.98 MiB/hour projects to 0.69 GiB in 30 days or 8.3 GiB in a year. The VM had about 6.1 GiB free at preflight. Annual retention at that rate would exceed its free disk before accounting for WAL or maintenance.
+
+For this pilot, budget 1 GiB of primary growth for the next 30 days and remeasure after a representative day with real reports. Reserve WAL and maintenance space separately and monitor free disk. Keep space on the restore host for a full database and its incoming archive. For a 24-hour recovery point objective, target two verified off-host copies per day, allowing one missed 12-hour transfer before the objective is reached. For seven days of copies, size the backup store for 14 dumps at the projected size and review actual compressed sizes. These are operating targets. The bounded trial exercised two copies and did not deploy recurring backup jobs.
+
+The repeat interruption lasted 217 seconds. The physical queue peaked at 69,632 bytes and the inventoried backlog drained in about 27 seconds to the last central acceptance (about 0.49 records/second). At that peak, the ordinary queue budget left more than 447 MiB, and disk headroom above the 2 GiB reserve was much larger. One short burst and SQLite page allocation give insufficient evidence to extrapolate a sustained hourly fill rate. The demonstrated outage tolerance is 217 seconds under this workload. The seven-day age limit still applies to the oldest record.
+
+### Handoff
+
+Part A met the closed-system field criteria. The pilot ingest service, native producer, reader, and forwarder returned to service with forwarding enabled, the pilot queue drained, and RF output off. Live polling ended early within the approved window. The temporary poll units and Grafana login were removed. The original poller was disabled and inactive. Final station readback found zero pending records. The station retained the confirmed replacement credential. Both rehearsal databases remained fenced and isolated.
+
+Part B is open by operator decision. For the next on-air run, retain the UTC interval, station settings, and physical completions. Insights can align eligible provider observations for each frame and select independent training and validation observations under the [receiver qualification procedure](../plans/phase-3-unattended-native-pi.md#2-qualify-the-pilot-receivers-matching-tolerance). The closed pilot supports no receiver-specific operational half-width.

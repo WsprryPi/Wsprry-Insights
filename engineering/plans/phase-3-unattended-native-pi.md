@@ -4,6 +4,10 @@ Qualify unattended collection on the native Pi and collector used for the [Phase
 
 [Phase 3 implementation prompt](../prompts/phase-3-unattended-native-pi.md)
 
+## Field trial parts
+
+Part A uses the closed RF pilot for unattended collection, the Grafana walkthrough, outage and reboot, credential rotation, and off-host recovery. Use a separate fixture database for dashboard outcomes absent from the pilot. Part B uses the operator’s subsequent on-air transmissions and independently attributed receiver reports for the scoped tolerance and its held-out validation. For Part B the operator will transmit for a period and supply the UTC bounds and station configuration. Use the forwarded physical frame keys to enumerate those cycles and bands, retrieve or revisit their authorized report scopes, and align receiver revisions by the independent identity rules in section 2. The operator does not need to preselect spot IDs. Record each part separately. The full milestone closes after both parts pass.
+
 ## Establish the trial boundary
 
 Use the Phase 2 enrollment, physical frame key, and closed-slot report as the starting evidence. The forwarded frame appeared once before import and after each identical-file import. Its zero-candidate result leaves the receiver tolerance open. [Phase 2 pilot results](../development/phase-2-first-station.md#acceptance-results)
