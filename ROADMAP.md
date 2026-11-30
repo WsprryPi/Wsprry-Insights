@@ -2,6 +2,8 @@
 
 Implementation slices A through E established the collector, station forwarding, frame-to-report matching, dashboards, and frequency analysis using hardware-free fixtures. This roadmap covers the remaining work to put native Pi history in an operator’s hands. Milestones 1–4 lead to the first alpha. Each milestone includes operator documentation and an observable completion criterion. [Implementation records](README.md#development) · [Operator manual](docs/index.md)
 
+Track implementation status in the [short-form TODO list](TODO.md).
+
 ## First Alpha — Native Pi History
 
 ### 1. Package the collector and station installers
