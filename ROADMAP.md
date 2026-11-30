@@ -34,7 +34,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 2. Prove one native Pi and one UTC slot
 
-**Status** ⏳ In progress. [Pilot evidence and open criteria](engineering/development/phase-2-first-station.md)
+**Status** ✅ Complete. The native 20 m frame counted once in the timeline and slot report before import and after each of two identical imports. The closed-slot lookup returned zero candidate reports for the frame. [Pilot evidence](engineering/development/phase-2-first-station.md) · [First station quickstart](docs/first-station.md)
 
 [Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
 
