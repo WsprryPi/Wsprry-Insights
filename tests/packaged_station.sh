@@ -144,12 +144,17 @@ for _ in {1..200}; do [[ -f "$work/stopped" ]] && break; sleep .1; done
 test -f "$work/stopped"
 control disable > "$work/concurrent" &
 caller=$!
+control request-destination 00000000000000000000000000000000 obsolete https://other.fixture 00000000000000000000000000000000 > "$work/upgrade-request" &
+request_caller=$!
 sleep .3
 kill -0 "$caller"
+kill -0 "$request_caller"
 echo continue > "$work/release"
 if wait "$installer"; then exit 1; fi
 if wait "$caller"; then exit 1; fi
+if wait "$request_caller"; then exit 1; fi
 jq -e '.error == "installation_incomplete"' "$work/concurrent"
+jq -e '.error == "installation_incomplete"' "$work/upgrade-request"
 test -f "$base/forwarding.enabled"
 "$py" -I "$work/offline-archive"
 control status | jq -e '.forwarding and .forwarder_boot == "enabled" and .enrollment == "pending"'
@@ -166,6 +171,8 @@ revision=$(dest | jq -er .revision)
 origin=https://new.fixture:8444
 request=11111111111111111111111111111111
 args=(request-destination "$pi_id" "$revision" "$origin" "$request")
+if runuser -u nobody -- /opt/wsprry-history/bin/python -I -m wsprry_history.station_control "${args[@]}" > "$work/error"; then exit 1; fi
+jq -e '.error == "permission_denied"' "$work/error"
 if control request-destination 00000000000000000000000000000000 "$revision" "$origin" "$request"; then exit 1; fi
 test ! -e "$base/station-destinations.sqlite"
 # A dispatched delivery owns the shared barrier through its local acknowledgment.
@@ -176,11 +183,28 @@ for _ in {1..100}; do [[ -f "$work/dispatched" ]] && break; sleep .05; done
 test -f "$work/dispatched"
 control "${args[@]}" > "$work/destination-response" &
 mutation=$!
-sleep .4
+for _ in {1..100}; do
+    if ! flock -n /run/wsprry-history-install.lock true; then break; fi
+    sleep .05
+done
+if flock -n /run/wsprry-history-install.lock true; then exit 1; fi
 kill -0 "$mutation"
 test ! -e "$base/station-destinations.sqlite"
+# Queue competing callers after the first request has taken the administrative
+# lease. Their old previews must fail once that request publishes its move.
+control request-destination "$pi_id" "$revision" https://other.fixture 22222222222222222222222222222222 > "$work/competitor" &
+competitor=$!
+control enable-destination "$pi_id" "$revision" "$origin" > "$work/activation" &
+activation=$!
+/opt/wsprry-history/bin/python -I -m wsprry_history.provision rollback --destination "$pi_id" "$revision" "$origin" > "$work/rollback" 2>&1 &
+rollback=$!
 echo acknowledged > "$work/delivery-release"
 wait "$delivery" "$mutation"
+if wait "$competitor"; then exit 1; fi
+if wait "$activation"; then exit 1; fi
+if wait "$rollback"; then exit 1; fi
+jq -e '.error == "stale_revision"' "$work/competitor" "$work/activation"
+grep -Fx 'stale_revision' "$work/rollback"
 jq -e --arg origin "$origin" '.pending == $origin and .active == null and (.forwarding|not)' "$work/destination-response"
 pending=$(dest | jq -er .revision)
 control "${args[@]}" | jq -e --arg rev "$pending" '.revision == $rev'

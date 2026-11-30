@@ -5,7 +5,10 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing
 from pathlib import Path
 from unittest.mock import patch
@@ -148,6 +151,87 @@ class Destination(unittest.TestCase):
             child.communicate(timeout=5)
         with dest.barrier(True):
             pass
+
+    def test_process_loss_during_first_ack(self):
+        path = self.root / "queue.sqlite"
+        queue = spool.Spool(path, self.pi)
+        with closing(queue.db), queue.db:
+            queue.put("native", "health", None, None, {}, 123)
+        interrupted = """
+import os, sys
+from wsprry_history import handoff, spool
+s = spool.Spool(sys.argv[1], sys.argv[2])
+b = s.batch(124)
+ack = dict(v=1, batch=handoff.digest(b), results=[
+    dict(id=r["id"], digest=handoff.digest(r), status="accepted") for r in b["records"]])
+s.db.create_function("power_loss", 0, lambda: os._exit(71))
+s.db.execute("CREATE TEMP TRIGGER lost AFTER DELETE ON queue BEGIN SELECT power_loss(); END")
+s.acknowledge(b, ack, 125, sys.argv[3], "new")
+"""
+        result = subprocess.run([sys.executable, "-c", interrupted, str(path), self.pi, self.new])
+        self.assertEqual(result.returncode, 71)
+        recovered = spool.Spool(path, self.pi)
+        with closing(recovered.db):
+            self.assertEqual(recovered.status()["queued"], 1)
+            self.assertIsNone(recovered.status()["last_delivery"])
+            self.assertIsNone(recovered.receipt())
+            self.assertIsNone(recovered.db.execute("SELECT origin FROM delivery_origin").fetchone())
+
+    def test_cutover_waits_for_dispatched_response(self):
+        path = self.root / "queue.sqlite"
+        queue = spool.Spool(path, self.pi)
+        self.addCleanup(queue.db.close)
+        now = int(time.time())
+        with queue.db:
+            queue.put("native", "health", None, None, {}, now - 10)
+        original = queue.batch(now)["records"][0]
+        dispatched = threading.Event()
+        release = threading.Event()
+        requesting = threading.Event()
+        _, revision = self.read()
+
+        def delayed_response(command, *, input, **kwargs):
+            batch = json.loads(input)
+            self.assertEqual(batch["records"], [original])
+            dispatched.set()
+            self.assertTrue(release.wait(5))
+            ack = dict(v=1, batch=dest.handoff.digest(batch), results=[
+                dict(id=original["id"], digest=dest.handoff.digest(original), status="accepted")])
+            return subprocess.CompletedProcess(command, 0, stdout=dest.handoff.encode({"ack": ack}))
+
+        def request_move():
+            requesting.set()
+            return dest.request(self.pi, revision, self.new, "1" * 32)
+
+        def run_sender():
+            sender_queue = spool.Spool(path, self.pi)
+            with closing(sender_queue.db), patch.object(station, "Spool", return_value=sender_queue):
+                station.delivery_loop(self.pi, path)
+
+        config = dict(origin=self.old, revision=None)
+        with patch.object(station, "loaded_delivery", return_value=config), patch.object(
+            subprocess, "run", side_effect=delayed_response
+        ), ThreadPoolExecutor(max_workers=2) as workers:
+            sender = workers.submit(run_sender)
+            try:
+                self.assertTrue(dispatched.wait(5))
+                move = workers.submit(request_move)
+                self.assertTrue(requesting.wait(5))
+                with queue.db:
+                    queue.put("native", "health", None, None, {}, now)
+                self.assertFalse(move.done())
+                self.assertFalse(dest.database().exists())
+            finally:
+                release.set()
+            self.assertTrue(move.result(timeout=5))
+            sender.result(timeout=5)
+        remaining = queue.batch(now)["records"]
+        self.assertEqual(len(remaining), 1)
+        self.assertNotEqual(remaining[0]["id"], original["id"])
+        self.assertEqual(queue.receipt()["accepted"], [
+            dict(id=original["id"], digest=dest.handoff.digest(original), status="accepted")])
+        self.assertEqual(queue.db.execute("SELECT origin FROM delivery_origin").fetchone()[0], self.old)
+        self.assertEqual(self.read()[0]["pending"], self.new)
 
     def test_scoped_ack_and_backoff(self):
         queue=spool.Spool(self.root/"queue.sqlite",self.pi)
