@@ -242,7 +242,7 @@ def check_native_window(desc):
     native_scope = f"01.{stream['policy']:08x}.{stream['incarnation']}.{stream['stream_epoch']}"
     oldest_scope, oldest = position_order(desc["window"]["oldest_start"])
     head_scope, head = position_order(desc["window"]["head"])
-    if oldest_scope != native_scope or head_scope != native_scope or head < oldest:
+    if oldest_scope != native_scope or head_scope != native_scope or not oldest <= head <= 2**63 - 1:
         raise ValueError("descriptor window differs from native stream")
     return oldest
 
@@ -282,13 +282,19 @@ def window_sample(part, pi, native):
     if native:
         floor = check_native_window(part)
         scope, head = position_order(part["window"]["head"])
-        if part["stream"]["executor_id"] != pi or head > 2**63-1:
+        if part["stream"]["executor_id"] != pi:
             raise ValueError("invalid native window binding or bound")
         return scope, (floor,floor), (head,head)
     if part["state"] == "unavailable":
         raise ValueError("receipt store unavailable")
     scope, floor, head = pico_coordinates(part,pi)
-    return scope, (floor,int(part["floor_ordinal"])), (head,int(part["head_ordinal"]))
+    points = [(floor, int(part["floor_ordinal"])), (head, int(part["head_ordinal"]))]
+    if "after_ordinal" in part:
+        first = int(part["after_ordinal"])
+        points.append((position_order(part["after"])[1], first))
+        for ordinal, row in enumerate(part.get("records", ()), first + 1):
+            points.append((position_order(row["position"])[1], ordinal))
+    return scope, *points
 
 
 def check_progress(previous, current):
@@ -298,7 +304,7 @@ def check_progress(previous, current):
         raise ValueError("observation head regressed")
     if current[1][0] < previous[1][0]:
         raise ValueError("observation floor regressed")
-    check_coordinates([previous[1], previous[2], current[1], current[2]])
+    check_coordinates([*previous[1:], *current[1:]])
 
 
 def pico_coordinates(part, pi, *points):

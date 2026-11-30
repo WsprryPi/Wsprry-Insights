@@ -129,6 +129,14 @@ class Queue(unittest.TestCase):
         with self.assertRaises(ValueError):
             observation.check_progress(observation.window_sample(original,PI,False),
                                        observation.window_sample(dict(original,origin=scope+".0",floor_ordinal="0"),PI,False))
+        # The old descriptor identified position 9 as ordinal 4. The next page
+        # moves its head forward but places ordinal 3 at that same position.
+        page = dict(original, state="ready", head=scope+".15", head_ordinal="7",
+                    after=scope+".2", after_ordinal="2", next=scope+".9", next_ordinal="3",
+                    records=[{"position":scope+".9"}])
+        with self.assertRaises(ValueError):
+            observation.check_progress(observation.window_sample(original,PI,False),
+                                       observation.window_sample(page,PI,False))
         self.assertEqual(self.q.checkpoint("pico"), (None,None))
 
     def test_capacity_loss_age_and_unpersistable_bookkeeping(self):
@@ -339,6 +347,15 @@ class Transmission(unittest.TestCase):
         ack = self.send(batch)
         self.assertEqual(self.send(batch),ack)
         again.acknowledge(batch,ack,1241)
+        # The durable head already bound position 141 to ordinal 141. A later
+        # floor at 146 cannot claim that same ordinal, even with a higher head.
+        inconsistent = dict(first, after=token(140), start=token(146), next=token(146),
+                            head=token(160), ordinals=[140,141,141,150])
+        with self.assertRaises(ValueError):
+            self.q.save(inconsistent,1242)
+        self.assertEqual(self.q.checkpoint(lane),(token(140),policy))
+        self.assertEqual(self.q.db.execute("SELECT head,head_ordinal FROM publication_cursor WHERE lane=?",
+                                           (lane,)).fetchone(),(token(141),141))
         next_gap = expiry(140,150,151)
         self.q.save(next_gap,1242)
         row = copy.deepcopy(original["records"][1])

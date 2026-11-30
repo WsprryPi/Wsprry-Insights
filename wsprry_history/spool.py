@@ -10,6 +10,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from . import handoff as wire
+from .observation import check_coordinates
 
 MIB = 1 << 20
 ORDINARY = 448 * MIB
@@ -125,7 +126,12 @@ class Spool:
                 wire.check(saved[:2] == (after, previous))
                 old = wire.position(lane, saved[2])[1]
                 new = wire.position(lane, reply["head"])[1]
-                wire.check(0 <= high-saved[3] <= new-old and (new == old) == (high == saved[3]))
+                wire.check(new >= old)
+                points = [(old, saved[3]), (new, high), (wire.position(lane, after)[1], previous),
+                          (wire.position(lane, reply["start"])[1], first)]
+                for ordinal, item in enumerate(reply["items"], first + 1):
+                    points.append((wire.position(lane, item["position"])[1], ordinal))
+                check_coordinates(points)
             self.db.execute("INSERT OR REPLACE INTO publication_cursor VALUES(?,?,?,?,?)",
                             (lane, reply["next"], following, reply["head"], high))
             if reply["reason"] != "retained":

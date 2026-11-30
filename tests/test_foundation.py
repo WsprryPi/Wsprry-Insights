@@ -120,6 +120,9 @@ class ProducerFixtures(unittest.TestCase):
         desc["sources"][-1]["state"] = "unavailable"
         with self.assertRaisesRegex(ValueError, "availability"):
             list(observation.capture(collector.PI, exchange=lambda *args: desc))
+        native["window"]["head"] = native["window"]["head"].rsplit(".", 1)[0] + ".8000000000000000"
+        with self.assertRaisesRegex(ValueError, "native stream"):
+            observation.check_page(native, collector.PI)
         remote["pico"]["head"] = "01." + "e" * 32 + "." + str(2**63)
         with self.assertRaisesRegex(ValueError, "store range"):
             observation.check_page(remote, collector.PI)
