@@ -29,8 +29,11 @@ int main(int argc, char** argv) {
     assert(store.prepare(grant) && store.activate(grant,decoded->boot,decoded->generation));
     if (argc == 4) {
         // Retain original WSPR frame fields while giving each standalone vector a unique occurrence.
-        for (int index : {0, 1, 2, 27})
+        for (int index : {0, 1, 27})
             assert(store.receive(fixture.at("cases")[index].at("datagram").get<std::string>(),route));
+        auto gap = Json::parse(fixture.at("cases")[2].at("datagram").get<std::string>());
+        gap[8] = "1"; // An empty store expects the first Gap in its own sequence namespace.
+        assert(store.receive(signed_data(gap,key),route));
         for (int index : {35, 43, 51, 55}) {
             auto sample = Json::parse(fixture.at("cases")[index].at("datagram").get<std::string>());
             sample[6] = packet[6];
