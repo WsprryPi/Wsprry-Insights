@@ -1,0 +1,592 @@
+{
+  "uid": "wsprry-reception",
+  "title": "WSPR reception",
+  "description": "Station-scoped reception and collection coverage",
+  "schemaVersion": 41,
+  "version": 1,
+  "timezone": "utc",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "2m",
+  "tags": [
+    "wspr",
+    "reception"
+  ],
+  "editable": true,
+  "templating": {
+    "list": [
+      {
+        "name": "DS_HISTORY",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "hide": 0
+      },
+      {
+        "name": "call",
+        "label": "Callsign",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT DISTINCT callsign FROM wsprry_history.reception_filters ORDER BY 1",
+        "definition": "SELECT DISTINCT callsign FROM wsprry_history.reception_filters ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "name": "band",
+        "label": "Band code",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT DISTINCT band::text FROM wsprry_history.reception_filters ORDER BY 1",
+        "definition": "SELECT DISTINCT band::text FROM wsprry_history.reception_filters ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "name": "provider",
+        "label": "Reception source",
+        "type": "custom",
+        "query": "wspr.live : live,WSPRdaemon : wd",
+        "current": {
+          "text": "wspr.live",
+          "value": "live"
+        },
+        "options": [
+          {
+            "text": "wspr.live",
+            "value": "live",
+            "selected": true
+          },
+          {
+            "text": "WSPRdaemon",
+            "value": "wd",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "reporter",
+        "label": "Reporter",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT DISTINCT reporter FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[]) AND band=ANY(ARRAY[${band:sqlstring}]::integer[]) ORDER BY 1",
+        "definition": "SELECT DISTINCT reporter FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[]) AND band=ANY(ARRAY[${band:sqlstring}]::integer[]) ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Reception by band",
+      "description": "Distinct UTC two-minute cycles with an eligible report. Reporters are callsigns. One callsign can represent multiple receivers.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 11,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT band AS \"Band\",count(DISTINCT reporter) AS \"Callsigns\",count(DISTINCT cycle) AS \"Cycles\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY band ORDER BY band",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "minWidth": 75
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "title": "Collection coverage",
+      "description": "Both sources, irrespective of reporter selection. Recent means a successful traversal in the past two hours. Stale and Never distinguish old evidence from missing coverage. Scans include separate polling and reconciliation passes.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 0,
+        "w": 13,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH windows AS (\n SELECT DISTINCT source,event_time,band,lane,state,freshness FROM wsprry_history.reception_coverage\n WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n)\nSELECT source AS \"Source\",state AS \"State\",CASE freshness WHEN 'recently checked' THEN 'Recent' WHEN 'stale' THEN 'Stale' ELSE 'Never' END AS \"Check\",count(*) AS \"Scans\" FROM windows GROUP BY source,state,freshness\nUNION ALL SELECT '—','No scans','Never',0 WHERE NOT EXISTS (SELECT FROM windows) ORDER BY 1,2",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "minWidth": 75
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Reception by UTC hour",
+      "description": "Each cell counts distinct received cycles for that UTC hour and band. Blank cells have no eligible reports. The selected dates determine sample support.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 11,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(event_time AT TIME ZONE 'UTC','HH24') AS \"UTC hour\",band::text AS \"Band\",count(DISTINCT cycle) AS \"Cycles\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY 1,2 ORDER BY 1,2",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "minWidth": 75
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#143529"
+                    },
+                    {
+                      "value": 3,
+                      "color": "#1e503c"
+                    },
+                    {
+                      "value": 12,
+                      "color": "#28674f"
+                    },
+                    {
+                      "value": 30,
+                      "color": "#306d64"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UTC hour\\Band"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "UTC hour"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "UTC hour",
+            "columnField": "Band",
+            "valueField": "Cycles",
+            "emptyValue": "null"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Receiver locations",
+      "description": "Marker positions use reported Maidenhead grid centers. Each location and its locator precision are also listed in Reception paths.",
+      "type": "geomap",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 6,
+        "w": 13,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT reporter AS \"Reporter\",rx_grid AS \"Locator\",latitude,longitude,count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed AND latitude IS NOT NULL GROUP BY reporter,rx_grid,latitude,longitude ORDER BY count(*) DESC",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "view": {
+          "id": "fit",
+          "allLayers": false,
+          "layer": "Reports",
+          "padding": 20,
+          "zoom": 1
+        },
+        "basemap": {
+          "type": "geojson",
+          "name": "Countries",
+          "config": {
+            "src": "public/maps/countries.geojson",
+            "style": {
+              "color": {
+                "fixed": "#748697"
+              },
+              "opacity": 0.8
+            }
+          }
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Reports",
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "config": {
+              "style": {
+                "size": {
+                  "fixed": 6
+                },
+                "color": {
+                  "fixed": "light-blue"
+                },
+                "opacity": 0.85
+              }
+            }
+          }
+        ],
+        "controls": {
+          "showZoom": true
+        },
+        "tooltip": {
+          "mode": "details"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Distance distribution",
+      "description": "Short-path great-circle distance between reported grid centers, grouped in 1,000 km intervals. The longest reported paths are listed below.",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 11,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (floor(distance_km/1000)::int*1000)::text || '–' || (floor(distance_km/1000)::int*1000+999)::text AS \"Distance (km)\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed AND distance_km IS NOT NULL GROUP BY floor(distance_km/1000) ORDER BY floor(distance_km/1000)",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "auto",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Receiver SNR over time",
+      "description": "Mean reported SNR per two-minute UTC cycle, callsign, band, reporter locator, and dated receiver identity.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 16,
+        "w": 13,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(cycle) AS time,concat_ws(' · ',callsign,band::text,reporter,nullif(rx_grid,''),device) AS metric,avg(snr_db)::float8 AS value FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY 1,2 ORDER BY 1,2",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "dB",
+          "custom": {
+            "drawStyle": "points",
+            "showPoints": "always",
+            "pointSize": 5
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Reception paths",
+      "description": "Reported locators and center-derived distance and initial short-path bearing clockwise from true north. Missing or coincident positions have no bearing.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT reporter AS \"Reporter\",device AS \"Receiver\",rx_grid AS \"RX locator\",tx_grid AS \"TX locator\",round(max(distance_km)::numeric) AS \"Max km\",round(bearing_deg) AS \"Bearing °\",reference_state AS \"Reference\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY reporter,device,rx_grid,tx_grid,bearing_deg,reference_state ORDER BY max(distance_km) DESC NULLS LAST",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "minWidth": 75
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Source overlap",
+      "description": "Counts by source and evidence status. A reviewed link identifies a replica. Unresolved candidates keep separate source counts. Withhold combined totals whenever any candidate remains unresolved.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 11,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH selected AS (SELECT * FROM wsprry_history.reception_overlap WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[]) AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]))\nSELECT source AS \"Source\",overlap AS \"Evidence\",count(*) AS \"Reports\" FROM selected GROUP BY 1,2\nUNION ALL SELECT 'Combined',CASE WHEN bool_or(overlap='unresolved') THEN 'Unresolved' ELSE 'Distinct reports' END,\n CASE WHEN bool_or(overlap='unresolved') THEN NULL ELSE count(DISTINCT reception_key) END FROM selected HAVING count(*)>0 ORDER BY 1,2",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "minWidth": 75
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "title": "Collection exceptions",
+      "description": "Inspect window-level failures and incomplete source coverage. Full details remain available in the read-only reception_coverage view.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 32,
+        "w": 13,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT DISTINCT event_time AS \"Window UTC\",source AS \"Source\",band AS \"Band\",state AS \"State\",detail AS \"Reason\",last_success AS \"Last success\" FROM wsprry_history.reception_coverage WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[]) AND state IN ('partial','error','running','unavailable','deferred') ORDER BY 1 DESC LIMIT 100",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "minWidth": 75
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

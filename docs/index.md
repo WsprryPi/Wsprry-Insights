@@ -5,8 +5,9 @@ Wsprry History answers two questions about a WSPR slot. Which frames did your tr
 1. [Run one slot](run-one-slot.md) walks through installation, station capture, and collection.
 2. [Read the report](read-the-report.md) explains match decisions and frame counts.
 3. [Collection coverage](collection-coverage.md) explains how to resume a capture, recognize gaps, and refresh corrected spots.
+4. [Reception history](reception.md) covers scheduled spot collection, bounded backfill, and the Grafana reception dashboard.
 
-The collector runs on demand. Automatic polling, remote station forwarding, and Grafana dashboards are planned.
+Use the slot commands for local frame evidence. Remote station forwarding is planned.
 
 ```{toctree}
 :maxdepth: 2
@@ -16,4 +17,5 @@ The collector runs on demand. Automatic polling, remote station forwarding, and 
 run-one-slot
 read-the-report
 collection-coverage
+reception
 ```

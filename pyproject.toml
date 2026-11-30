@@ -16,4 +16,4 @@ dependencies = ["jsonschema>=4.18,<5", "psycopg[binary]>=3.2,<4"]
 packages = ["wsprry_history"]
 
 [tool.setuptools.package-data]
-wsprry_history = ["schema.sql", "foundation.sql", "contract-1.schema.json"]
+wsprry_history = ["schema.sql", "foundation.sql", "reception.sql", "contract-1.schema.json"]

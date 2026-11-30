@@ -34,3 +34,16 @@ Open `docs/_build/html/index.html` to read the manual locally.
 ## Licensing
 
 Original contributions use the [MIT license](LICENSE). For copied material, record its source, revision, applicable license, and notice in [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Reproduce the reception capacity fixture
+
+On a dedicated, idle disposable PostgreSQL 17 instance, create a new empty database. Set the same libpq test connection settings described above. The generator refuses an existing History schema. It supplies both provider responses locally and expires request tickets between fixture windows to simulate a day without sleeping. Keep other writers off the cluster because the WAL position is cluster-wide.
+
+```sh
+createdb history_capacity
+HISTORY_SAMPLE_DSN='dbname=history_capacity' PYTHONPATH=. python -B tests/reception_sample.py
+pg_dump -Fc history_capacity -f /tmp/history-capacity.dump
+wc -c /tmp/history-capacity.dump
+```
+
+Open the dashboard against this database with the viewer grants in the [reception manual](docs/reception.md). Select January 1, 2025 UTC. The [acceptance report](engineering/development/slice-b-reception.md) gives the expected per-source counts, measurements, and dashboard states.

@@ -1,4 +1,4 @@
-"""One-shot Wsprry History commands. Connection settings use standard libpq environment variables."""
+"""Wsprry History collection and reporting commands. Connection settings use standard libpq environment variables."""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ import sys
 from contextlib import nullcontext
 from datetime import datetime, timezone
 
-from . import feed, observation
+from . import feed, observation, reception
 
 
 def station(value):
@@ -32,6 +32,11 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="initialize the collector schema in the selected PostgreSQL database")
+    poll = commands.add_parser("poll", help="schedule recent reception windows and process queued work")
+    poll.add_argument("--once", action="store_true", help="run one scheduling pass")
+    backfill = commands.add_parser("backfill", help="queue a bounded historical UTC interval")
+    backfill.add_argument("--from", dest="first", type=utc_slot, required=True)
+    backfill.add_argument("--until", type=utc_slot, required=True)
     for name in ("capture", "ingest", "fetch", "report", "collect"):
         p = commands.add_parser(name)
         if name in ("capture", "ingest", "collect"):
@@ -57,6 +62,10 @@ def main(argv=None):
 
     try:
         with psycopg.connect(autocommit=True) as db:
+            if args.command == "poll":
+                return reception.poll(db, args.once)
+            if args.command == "backfill":
+                return reception.plan(db, args.first, args.until, "backfill")
             if args.command == "init":
                 storage.initialize(db)
                 return

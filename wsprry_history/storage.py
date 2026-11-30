@@ -6,10 +6,11 @@ from collections import Counter
 from dataclasses import asdict
 from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError
 
 from psycopg.types.json import Jsonb
 
-from . import feed
+from . import feed, reception
 from .matching import (
     NS,
     Frame,
@@ -47,7 +48,11 @@ def initialize(db):
             db.execute(Path(__file__).with_name("schema.sql").read_text())
             db.execute(Path(__file__).with_name("foundation.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (1)")
-        elif versions != [(1,)]:
+            versions = [(1,)]
+        if versions == [(1,)]:
+            db.execute(Path(__file__).with_name("reception.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (2)")
+        elif versions != [(1,), (2,)]:
             raise ValueError("unsupported History database version")
 
 
@@ -181,13 +186,31 @@ def ingest(db, pi, docs):
 
 def refresh(db, slot, channel, retrieve=feed.fetch):
     feed.validate_window(slot, channel)
+    # Serialize snapshot publication before reserving the shared request ticket.
+    lock = (slot * 2048 + channel + 1,)
+    db.execute("SELECT pg_advisory_lock(%s)", lock)
+    try:
+        return refresh_locked(db, slot, channel, retrieve)
+    finally:
+        db.execute("SELECT pg_advisory_unlock(%s)", lock)
+
+
+def refresh_locked(db, slot, channel, retrieve):
     error = None
-    with db.transaction():
-        # Concurrent refreshes of the same slot must publish snapshots in retrieval order.
-        db.execute("SELECT pg_advisory_xact_lock(%s)", (slot * 2048 + channel + 1,))
+    if retrieve is feed.fetch:
         try:
-            rows = retrieve(slot, channel)
+            reception.reserve(db, "live")
+        except reception.Deferred as exc:
+            error = str(exc)
+    with db.transaction():
+        try:
+            if error is None:
+                rows = retrieve(slot, channel)
         except (OSError, HTTPException, ValueError, KeyError, TypeError, EOFError) as exc:
+            if isinstance(exc, HTTPError):
+                if exc.code in (401, 403, 429) or exc.code >= 500:
+                    reception.backoff(db, "live", reception.retry_delay(exc.headers.get("Retry-After")))
+                exc.close()
             error = (
                 (str(exc) or type(exc).__name__)
                 .replace("\0", "?")
@@ -199,9 +222,7 @@ def refresh(db, slot, channel, retrieve=feed.fetch):
             # cannot silently remove a row from that window's successful fetch.
             try:
                 with db.transaction():
-                    db.execute(
-                        "DELETE FROM wsprry_history.spot WHERE slot=%s AND band=%s", (slot, channel)
-                    )
+                    db.execute("DELETE FROM wsprry_history.spot WHERE slot=%s AND band=%s", (slot, channel))
                     if rows:
                         with db.cursor() as cur:
                             cur.executemany(

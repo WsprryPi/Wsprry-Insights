@@ -6,7 +6,7 @@ WsprryPi completed its producer handoff, including Pico delivery, and transferre
 
 This file on `WsprryPi/Wsprry-History` `main` is the authoritative implementation plan for the consumer. The pinned producer contracts govern the evidence each transmitter supplies. The [implementation slices and acceptance criteria](#implementation-slices-and-acceptance-criteria) govern History implementation and review. Each slice and any deployment require separate authorization.
 
-The repository includes an on-demand collector for the two major-1 Pi observation streams, PostgreSQL evidence retention, bounded wspr.live slot/band queries, and matched, ambiguous, and unmatched associations with optional station metadata off. The [repository README](../../README.md) describes the repository entry point; this plan governs the remaining consumer service, Grafana views, SigMonD receiver evidence, and optional enrichments. No station deployment or RF qualification is implied.
+The repository includes an on-demand collector for the two major-1 Pi observation streams, PostgreSQL evidence retention, bounded wspr.live slot/band queries, and matched, ambiguous, and unmatched associations with optional station metadata off. Schema version 2 adds scheduled ordinary and enrolled SigMonD reception, bounded backfill, and a Grafana reception dashboard. The [repository README](../../README.md) describes both entry points. The [Slice B acceptance record](slice-b-reception.md) identifies the provider and deployment gates.
 
 The reviewed producer revisions are WsprryPi `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. Use the pinned [consumer handoff](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/consumer-handoff.md), [major-1 schema](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/contract-1.schema.json), [fixtures](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/fixtures.json), and [validation manifest](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/validation.md) as the source-contract baseline. Inspection refs do not establish deployment or physical qualification of this collector. Historical source citations below explain earlier limitations only and must not override the delivered contract.
 
@@ -564,6 +564,8 @@ The inspected Pi WSPR snapshot exposes a dial frequency and placement offset; th
 
 ## Provisional storage estimates and proposed retention
 
+The [Slice B reception measurements](slice-b-reception.md#measured-capacity-and-retention) now supply measured spot and checkpoint costs for a two-band fixture. Use its separate ordinary and direct-source coefficients when sizing reception storage. The original combined frame-and-spot scenarios below remain illustrative.
+
 These estimates are provisional planning assumptions, not measurements of an implemented collector or a qualified capacity allocation. Assume 1–3 KB per retained spot and 5–15 KB per transmitted WSPR frame's history allocation, including associated raw evidence and database indexes. Count individual frames, including each frame of a two-frame plan. Use decimal units: 1 KB = 1,000 bytes, 1 MB = 1,000,000 bytes, and 1 GB = 1,000,000,000 bytes; annual estimates assume 365 days of continuous operation.
 
 | Per-station example | Transmitted frames/day | Average reports/frame | Spots/day | Estimated storage/day | Estimated storage/year |
@@ -780,12 +782,12 @@ The PNG previews correspond to the editable SVGs at 1,440-pixel desktop and 390-
 
 The slices are sequential review boundaries. Plan publication alone authorizes no implementation, deployment, or hardware work. Core slice acceptance uses published inputs or fixtures delivered with that slice. Optional metadata, journals, and noise have separate acceptance cases when enabled. Evaluate downstream matcher or advice effects in D or E once available. Each slice requires its own implementation authorization.
 
-The published CLI implements parts of slices A–D. Slice A has met its hardware-free foundation criteria. Slices B–E remain open. The [operator manual](../../docs/index.md) gives the commands and describes their output.
+The published CLI implements parts of slices A–D. Slices A and B have met their hardware-free acceptance criteria. Slices C–E remain open. The [operator manual](../../docs/index.md) gives the commands and describes their output.
 
 | Slice | Available in the CLI | Remaining work includes |
 | --- | --- | --- |
 | A · Data foundation | Version 1 PostgreSQL foundation, source/field mappings, dated revisions, access inventory, and hardware-free qualification | [Acceptance and deployment proposal](slice-a-data-foundation.md); host selection and station qualification remain open |
-| B · Spot collection | Fetch or refresh one UTC slot and band from `wspr.rx`. A failed refresh preserves the previous successful snapshot | Scheduled polling, bounded backfill, SigMonD retrieval, and the reception dashboard |
+| B · Spot collection | Scheduled ordinary and enrolled SigMonD collection, bounded backfill, coverage, and a reception dashboard | [Acceptance, measured capacity, and provider/deployment gates](slice-b-reception.md) |
 | C · Transmission collection | Capture native `read` and Pico `read_pico` pages, import a trusted export transactionally, and deduplicate physical completions on replay | Automatic forwarding and recovery, the completed-transmission timeline, and the collection-health view |
 | D · Reception matching | Report matched, ambiguous, and unmatched spots from stored evidence. Rerunning the report incorporates late frames and refreshed spots | Linked Grafana drill-downs, versioned decisions, and qualification of frequency tolerances |
 | E · Frequency advice | Planned | Qualify reference evidence, uncertainty, and correction advice |

@@ -1,6 +1,6 @@
 # Wsprry History contract
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) governs consumer behavior. The [operator manual](docs/index.md) documents the on-demand CLI. The plan records acceptance criteria for later services and views.
+The [implementation plan](engineering/development/transmission-history-grafana-plan.md) governs consumer behavior. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, and reception dashboard. The plan records acceptance criteria for later services and views.
 
 | Boundary | Owner and evidence |
 | --- | --- |

@@ -83,35 +83,36 @@ def fetch(slot, band):
         raise ValueError("incomplete or capped wspr.live result")
     result = {}
     for row in rows:
-        if not isinstance(row, dict):
-            raise TypeError("invalid wspr.live row")
-        if set(row) != set(COLUMNS) - {"id", "frequency"} | {"spot_id", "hz"}:
-            raise ValueError("unexpected wspr.live row fields")
-        for source, dest in (("spot_id", "id"), ("hz", "frequency")):
-            value = row.pop(source)
-            if (
-                not isinstance(value, str)
-                or not value.isascii()
-                or not value.isdecimal()
-                or len(value) > 20
-            ):
-                raise ValueError(f"invalid wspr.live {dest}")
-            row[dest] = int(value)
-            if row[dest] >= 2**64:
-                raise ValueError(f"out of range wspr.live {dest}")
-        if any(type(row[k]) is not int for k in ("slot", "band", "power", "snr", "drift", "code")):
-            raise ValueError("invalid numeric spot field")
-        if any(not isinstance(row[k], str) for k in ("rx_sign", "rx_loc", "tx_sign", "tx_loc", "version")):
-            raise ValueError("invalid receiver text")
-        for key in ("rx_sign", "rx_loc", "tx_sign", "tx_loc", "version"):
-            if "\0" in row[key]:
-                raise ValueError("null character in receiver text")
-            row[key].encode("utf-8")  # Reject unpaired surrogates before PostgreSQL publication.
-        if any(not -128 <= row[k] <= 127 for k in ("power", "snr", "drift", "code")):
-            raise ValueError("wspr.live Int8 field outside its range")
-        if not slot <= row["slot"] < slot + 120 or row["band"] != band:
-            raise ValueError("row outside requested window")
+        row = parse_row(row, slot, band)
         if row["id"] in result and result[row["id"]] != row:
             raise ValueError("contradictory rows for one wspr.live spot ID")
         result[row["id"]] = row
     return list(result.values())
+
+
+def parse_row(raw, slot, band):
+    row = raw.copy() if isinstance(raw, dict) else raw
+    if not isinstance(row, dict):
+        raise TypeError("invalid wspr.live row")
+    if set(row) != set(COLUMNS) - {"id", "frequency"} | {"spot_id", "hz"}:
+        raise ValueError("unexpected wspr.live row fields")
+    for source, dest in (("spot_id", "id"), ("hz", "frequency")):
+        value = row.pop(source)
+        if not isinstance(value, str) or not value.isascii() or not value.isdecimal() or len(value) > 20:
+            raise ValueError(f"invalid wspr.live {dest}")
+        row[dest] = int(value)
+        if row[dest] >= 2**64:
+            raise ValueError(f"out of range wspr.live {dest}")
+    if any(type(row[k]) is not int for k in ("slot", "band", "power", "snr", "drift", "code")):
+        raise ValueError("invalid numeric spot field")
+    if any(not isinstance(row[k], str) for k in ("rx_sign", "rx_loc", "tx_sign", "tx_loc", "version")):
+        raise ValueError("invalid receiver text")
+    for key in ("rx_sign", "rx_loc", "tx_sign", "tx_loc", "version"):
+        if "\0" in row[key]:
+            raise ValueError("null character in receiver text")
+        row[key].encode("utf-8")  # Reject unpaired surrogates before PostgreSQL publication.
+    if any(not -128 <= row[k] <= 127 for k in ("power", "snr", "drift", "code")):
+        raise ValueError("wspr.live Int8 field outside its range")
+    if not slot <= row["slot"] < slot + 120 or row["band"] != band:
+        raise ValueError("row outside requested window")
+    return row

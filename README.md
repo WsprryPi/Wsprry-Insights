@@ -1,11 +1,13 @@
 # Wsprry History
 
-Wsprry History collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The command-line collector runs on demand and stores its evidence in PostgreSQL.
+Wsprry History collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The PostgreSQL collector also polls enrolled callsigns and dated SigMonD receivers for a reception-only Grafana dashboard.
 
 ## Run one slot
 
 Start with the [operator manual](docs/index.md). Follow [Run one slot](docs/run-one-slot.md) to install the collector, capture station frames, and retrieve reception reports. [Read the report](docs/read-the-report.md) explains how to interpret the results, and [Collection coverage](docs/collection-coverage.md) covers replay, gaps, and corrected spots.
 
+For spot collection without station frames, follow [Reception history](docs/reception.md) to enroll reporting identities, backfill a bounded period, and import the dashboard.
+
 ## Development
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines the remaining work, including automatic polling, remote forwarding, and Grafana dashboards. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
+The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines the remaining work, including remote station forwarding, the transmission timeline, and combined analysis. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
