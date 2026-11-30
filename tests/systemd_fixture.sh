@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Run only on the dedicated disposable GitHub-hosted VM. No station addresses.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && $EUID == 0 ]]
+repo=$PWD
+pi_src=$1
+py=$2
+export PGDATABASE=wsprry_history
+station=123456789012345678901234567890ab
+service=wsprry-history
+base=/etc/$service
+opt=/opt/$service/bin
+work=$(mktemp -d)
+cd "$pi_src/src"
+c++ -O1 -std=c++20 -UNDEBUG -pthread -I. -IWSPR-Transmitter/src -IChipset-Offsets/src tests/history_observation_wire_test.cpp history_observation.cpp history_observation_protocol.cpp history_observation_transport.cpp -o "$work/producer"
+cd "$repo"
+"$py" -m venv /opt/$service
+"$opt/pip" install '.[server]'
+systemd-sysusers packaging/systemd/wsprry-history.sysusers
+useradd --system --user-group --no-create-home --shell /usr/sbin/nologin wsprry-history-ingest
+install -d -m 0755 "$base"
+install -d -m 0700 "$base/credentials"
+install -m 0644 packaging/systemd/*.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl start postgresql
+runuser -u postgres -- createuser wsprry-history-ingest
+runuser -u postgres -- createdb wsprry_history
+runuser -u postgres -- "$opt/python" -m wsprry_history init
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 < packaging/systemd/ingest-grants.sql
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin enroll "$station" "Synthetic producer" "Pinned isolated fixture"
+transfer=$(runuser -u postgres -- mktemp -d)
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin activate "$transfer/fence"
+runuser -u postgres -- "$opt/python" -m wsprry_history.admin issue "$station" "$transfer/token"
+install -m 0600 "$transfer/fence" "$base/credentials/fence"
+install -m 0600 "$transfer/token" "$base/credentials/token"
+umask 077
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=History fixture CA' -keyout "$work/ca.key" -out "$work/ca.crt" 2>/dev/null
+openssl req -new -newkey rsa:2048 -nodes -subj '/CN=localhost' -keyout "$base/credentials/server-key" -out "$work/server.csr" 2>/dev/null
+echo 'subjectAltName=DNS:localhost' > "$work/extensions"
+openssl x509 -req -in "$work/server.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" -CAcreateserial -days 2 -extfile "$work/extensions" -out "$base/server-chain.pem"
+install -m 0644 "$work/ca.crt" "$base/collector-ca.pem"
+chmod 0644 "$base/server-chain.pem"
+echo "{\"pi\":\"$station\",\"assignments\":[]}" > "$base/reader.json"
+echo "{\"pi\":\"$station\",\"endpoint\":\"https://localhost:8443\",\"ca\":\"$base/collector-ca.pem\"}" > "$base/forwarder.json"
+chmod 0644 "$base/reader.json" "$base/forwarder.json"
+mkfifo "$work/lifetime"
+exec 9<>"$work/lifetime"
+"$work/producer" --serve /run /etc <&9 > "$work/producer.log" &
+producer=$!
+trap 'systemctl stop wsprry-history-forwarder wsprry-history-reader wsprry-history-ingest || true; kill "$producer" 2>/dev/null || true' EXIT
+for i in {1..50}; do [[ -S /run/wsprrypi-observation/producer.sock ]] && break; sleep .1; done
+grep -q ready "$work/producer.log"
+systemctl start wsprry-history-ingest wsprry-history-forwarder
+sql(){ runuser -u postgres -- psql -qAt -v ON_ERROR_STOP=1 -c "$1"; }
+wait_for(){ for i in {1..60}; do [[ "$(sql "$1")" == "$2" ]] && return 0; sleep 1; done; systemctl status wsprry-history-{ingest,forwarder,reader} --no-pager || true; return 1; }
+wait_for 'select count(*)>0 from wsprry_history.delivery' t
+[[ "$(sql 'select count(*) from wsprry_history.completed')" == 0 ]] # Producer deliberately uses software-fixture trust.
+for unit in reader forwarder; do
+  pid=$(systemctl show -p MainPID --value "wsprry-history-$unit")
+  [[ "$pid" -gt 1 ]]
+  grep -Eq '^NoNewPrivs:[[:space:]]+1' "/proc/$pid/status"
+  grep -Eq '^CapEff:[[:space:]]+0+$' "/proc/$pid/status"
+  if [[ $unit == reader ]]; then
+    [[ "$(readlink /proc/$pid/ns/net)" != "$(readlink /proc/1/ns/net)" ]]
+    [[ ! -r "/proc/$pid/root/run/credentials/wsprry-history-forwarder.service/token" ]]
+  fi
+done
+if runuser -u wsprry-history-forwarder -- test -r "$base/credentials/token"; then exit 1; fi
+if runuser -u wsprry-history-forwarder -- test -x /run/wsprrypi-observation; then exit 1; fi
+# Hold central delivery unavailable, restart only the forwarder, and recover retained data.
+systemctl stop wsprry-history-ingest
+systemctl stop wsprry-history-reader
+sleep 4
+systemctl restart wsprry-history-forwarder
+systemctl start wsprry-history-ingest
+wait_for "select count(*)>0 from wsprry_history.collection_health where reachability='unavailable'" t
+kill -0 "$producer"
+echo 'Pinned producer, packaged identities, systemd restrictions, TLS, spool restart, and PostgreSQL recovery passed.'

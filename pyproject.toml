@@ -12,8 +12,11 @@ requires-python = ">=3.10"
 description = "Collect major-1 Wsprry frame evidence and match wspr.live spots in PostgreSQL"
 dependencies = ["jsonschema>=4.18,<5", "psycopg[binary]>=3.2,<4"]
 
+[project.optional-dependencies]
+server = ["gunicorn>=23,<28"]
+
 [tool.setuptools]
 packages = ["wsprry_history"]
 
 [tool.setuptools.package-data]
-wsprry_history = ["schema.sql", "foundation.sql", "reception.sql", "contract-1.schema.json"]
+wsprry_history = ["schema.sql", "foundation.sql", "reception.sql", "transmission.sql", "contract-1.schema.json"]

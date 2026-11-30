@@ -1,0 +1,31 @@
+[Unit]
+Description=Wsprry History station forwarder
+Wants=wsprry-history-reader.service
+After=wsprry-history-reader.service network.target
+
+[Service]
+ExecStart=/opt/wsprry-history/bin/python -m wsprry_history.station forwarder
+User=wsprry-history-forwarder
+Group=wsprry-history-forwarder
+SupplementaryGroups=wsprry-history-handoff
+StateDirectory=wsprry-history-forwarder
+StateDirectoryMode=0700
+LoadCredential=token:/etc/wsprry-history/credentials/token
+UMask=0077
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+InaccessiblePaths=-/run/wsprrypi-observation -/run/wsprrypi -/var/lib/wsprrypi -/etc/wsprry-history/reader.json -/etc/wsprry-history/credentials -/var/log/journal -/run/log/journal
+StandardInput=null
+
+[Install]
+WantedBy=multi-user.target

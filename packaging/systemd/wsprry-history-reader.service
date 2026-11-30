@@ -1,0 +1,26 @@
+[Unit]
+Description=Wsprry History local observation reader
+
+[Service]
+ExecStart=/opt/wsprry-history/bin/python -m wsprry_history.station reader
+User=wsprry-history-reader
+Group=wsprry-history-handoff
+SupplementaryGroups=wsprry-history-observe
+RuntimeDirectory=wsprry-history-reader
+RuntimeDirectoryMode=0750
+UMask=0077
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+InaccessiblePaths=-/run/wsprrypi -/var/lib/wsprrypi -/var/lib/wsprry-history-forwarder -/etc/wsprry-history/credentials -/run/credentials -/var/log/journal -/run/log/journal
+StandardInput=null

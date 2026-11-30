@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 41,
+  "version": 1,
+  "timezone": "utc",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "2m",
+  "editable": true,
+  "uid": "wsprry-transmission",
+  "title": "Transmission timeline",
+  "description": "Confirmed physical executions and independent collection health",
+  "tags": [
+    "wspr",
+    "transmission"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_HISTORY",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "hide": 0
+      },
+      {
+        "name": "executor",
+        "label": "Executor",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT executor FROM wsprry_history.transmission_executor ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "frame",
+        "label": "Selected frame",
+        "type": "textbox",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Executor $executor",
+      "description": "One point per completed execution. Coincident points can overlap. Inspect individual rows below. Scheduled-slot placement uses accepted planned UTC.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT event_time AS time,placement AS metric,1::float8 AS value FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "points",
+            "showPoints": "always",
+            "pointSize": 8,
+            "lineWidth": 0,
+            "axisPlacement": "hidden"
+          },
+          "min": 0,
+          "max": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "repeat": "executor",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 2,
+      "title": "Dated completions",
+      "description": "Select the UTC time to inspect its retained evidence. Times and placement refer to the physical execution or its accepted scheduled slot.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",callsign AS \"Callsign\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UTC"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect completion",
+                    "url": "/d/wsprry-transmission/transmission-timeline?${__url_time_range}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frame ID"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Undated completions",
+      "description": "All retained completions without qualified or scheduled UTC for the selected executors. This count is independent of the dashboard time range.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",count(*) OVER() AS \"Undated count\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND event_time IS NULL ORDER BY executor,frame_key"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect completion",
+                    "url": "/d/wsprry-transmission/transmission-timeline?${__url_time_range}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frame ID"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Selected completion",
+      "description": "Choose a dated or undated completion above. Each retained publication identifies its observing Pi and original position.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=${frame:sqlstring}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "Collection health",
+      "description": "Independent of transmission counts. Received UTC is the central delivery time. Station backlog and reachability were sampled on the station and can arrive late.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT h.received AS \"Received UTC\",h.pi AS \"Collecting Pi\",h.lane AS \"Stream\",h.kind AS \"Evidence\",h.reachability AS \"Source state\",h.unknown_loss AS \"Unknown loss\",h.backlog AS \"Queued\",h.baseline AS \"Baseline\",h.reason AS \"Reason\",h.coverage::text AS \"Coverage\",h.station_sample AS \"Station sample UTC\" FROM wsprry_history.collection_health h WHERE $__timeFilter(h.received) AND EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=h.pi AND x.executor=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY h.received DESC LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Pico receipt gaps",
+      "description": "Remaining counts subtract received sequences within the exact assignment and boot generation. A blank remaining count denotes unknown extent. Historical coverage is independent of the selected transmission dates.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT pi AS \"Collecting Pi\",pico AS \"Pico\",position AS \"Publication\",kind AS \"Disposition\",remaining AS \"Remaining\" FROM wsprry_history.pico_gap_coverage WHERE pico=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY pi,split_part(position,'.',2),split_part(position,'.',3)::bigint DESC LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

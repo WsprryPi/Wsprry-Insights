@@ -52,7 +52,11 @@ def initialize(db):
         if versions == [(1,)]:
             db.execute(Path(__file__).with_name("reception.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (2)")
-        elif versions != [(1,), (2,)]:
+            versions = [(1,), (2,)]
+        if versions == [(1,), (2,)]:
+            db.execute(Path(__file__).with_name("transmission.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (3)")
+        elif versions != [(1,), (2,), (3,)]:
             raise ValueError("unsupported History database version")
 
 
@@ -110,78 +114,84 @@ def ingest(db, pi, docs):
             if native and doc["coverage"]["state"] != "continuous":
                 notice(db, pi, {"stream": doc["stream"], "coverage": doc["coverage"]})
             for row in part["records"]:
-                if native:
-                    scope = doc["next"].rsplit(".", 1)[0]
-                    position = f"{scope}.{int(row['seq']):016x}"
-                    t = row.get("terminal")
-                    if not t:
-                        bind_publication(db, pi, position)
-                        if row["kind"] not in ("context",):
-                            notice(db, pi, {"stream": doc["stream"], "record": row})
-                        continue
-                    c = t["context"]
-                    if (
-                        c["source"] != "native_pi"
-                        or c["trust"] != "local_execution_owner"
-                        or c["backend"] not in ("rpi_gpio", "rp1_gpclk", "si5351")
-                    ):
-                        bind_publication(db, pi, position)
-                        continue
-                    key = ("pi", pi, doc["stream"]["producer_boot"], c["key"]["run"], c["key"]["frame"])
-                    bind_publication(db, pi, position, key)
-                    ok = (t["outcome"], t["source_outcome"], t["reason"], t["cleanup"]) == (
-                        "complete",
-                        "complete",
-                        "confirmed",
-                        "confirmed",
-                    )
-                    projected = pi_frames([dict(doc, records=[row])]) if ok else []
-                    freq = known(c, "frequency")
-                    # A contradictory terminal must withdraw earlier success even when it arrives first.
-                    retained = (
-                        t
-                        if ok
-                        else {k: t[k] for k in ("outcome", "source_outcome", "reason", "cleanup")}
-                    )
-                    evidence(
-                        db,
-                        pi,
-                        position,
-                        key,
-                        retained,
-                        ok,
-                        projected,
-                        known(c, "planned_start_utc_ns"),
-                        freq and freq["nhz"],
-                    )
-                else:
-                    receipt = canonical(
-                        [row[k] for k in ("pi", "pico", "assignment", "epoch", "boot", "sequence")]
-                    )
-                    if row["kind"] != "completion":
-                        bind_publication(db, pi, row["position"])
-                        notice(db, pi, row)
-                        if row["kind"] == "completion_conflict":
-                            db.execute(
-                                "INSERT INTO wsprry_history.receipt_conflict VALUES (%s) ON CONFLICT DO NOTHING",
-                                (receipt,),
-                            )
-                        continue
-                    c = row["completion"]
-                    key = ("pico", row["pico"], row["boot"], c["occurrence"])
-                    bind_publication(db, pi, row["position"], key, receipt)
-                    projected = pico_frames([dict(part, records=[row])]) if c["mode"] == "wspr" else []
-                    if c["mode"] == "wspr" and not projected:
-                        raise ValueError("invalid WSPR completion evidence")
-                    evidence(
-                        db, pi, row["position"], key, c, True, projected, c["planned_start_utc_ns"],
-                        projected[0].center if projected else None, receipt,
-                    )
-                    db.execute(
-                        "INSERT INTO wsprry_history.receipt VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING",
-                        (receipt, canonical(key), row["boot_generation"], row["position"]),
-                    )
+                ingest_row(db, pi, doc["stream"] if native else None, row)
     return dict(counts)
+
+
+def ingest_row(db, pi, stream, row):
+    """Project one validated producer publication inside the caller's transaction."""
+    if stream is not None:
+        scope = f"01.{stream['policy']:08x}.{stream['producer_boot']}.{stream['stream_epoch']}"
+        position = f"{scope}.{int(row['seq']):016x}"
+        t = row.get("terminal")
+        if not t:
+            bind_publication(db, pi, position)
+            if row["kind"] not in ("context",):
+                notice(db, pi, {"stream": stream, "record": row})
+            return
+        c = t["context"]
+        if (
+            c["source"] != "native_pi"
+            or c["trust"] != "local_execution_owner"
+            or c["backend"] not in ("rpi_gpio", "rp1_gpclk", "si5351")
+        ):
+            bind_publication(db, pi, position)
+            return
+        key = ("pi", pi, stream["producer_boot"], c["key"]["run"], c["key"]["frame"])
+        bind_publication(db, pi, position, key)
+        ok = c["lifecycle"] == "finite_frame" and (t["outcome"], t["source_outcome"], t["reason"], t["cleanup"]) == (
+            "complete",
+            "complete",
+            "confirmed",
+            "confirmed",
+        )
+        projected = pi_frames([{"contract":"wsprrypi.history-observation","major":1,"kind":"page","stream":stream,"records":[row]}]) if ok else []
+        freq = known(c, "frequency")
+        # A contradictory terminal must withdraw earlier success even when it arrives first.
+        retained = (
+            t
+            if ok
+            else {k: t[k] for k in ("outcome", "source_outcome", "reason", "cleanup")}
+        )
+        evidence(
+            db,
+            pi,
+            position,
+            key,
+            retained,
+            ok,
+            projected,
+            known(c, "planned_start_utc_ns"),
+            freq and freq["nhz"],
+        )
+    else:
+        receipt = canonical(
+            [row[k] for k in ("pi", "pico", "assignment", "epoch", "boot", "sequence")]
+        )
+        if row["kind"] != "completion":
+            bind_publication(db, pi, row["position"])
+            notice(db, pi, row)
+            if row["kind"] == "completion_conflict":
+                db.execute(
+                    "INSERT INTO wsprry_history.receipt_conflict VALUES (%s) ON CONFLICT DO NOTHING",
+                    (receipt,),
+                )
+            return
+        c = row["completion"]
+        key = ("pico", row["pico"], row["boot"], c["occurrence"])
+        bind_publication(db, pi, row["position"], key, receipt)
+        projected = pico_frames([{"state":"ready","records":[row]}]) if c["mode"] == "wspr" else []
+        if c["mode"] == "wspr" and not projected:
+            raise ValueError("invalid WSPR completion evidence")
+        evidence(
+            db, pi, row["position"], key, c, True, projected, c["planned_start_utc_ns"],
+            projected[0].center if projected else None, receipt,
+        )
+        db.execute(
+            "INSERT INTO wsprry_history.receipt VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+            (receipt, canonical(key), row["boot_generation"], row["position"]),
+        )
+
 
 
 def refresh(db, slot, channel, retrieve=feed.fetch):
