@@ -1,0 +1,58 @@
+# Wsprry History Alpha Release Roadmap
+
+Implementation slices A through E established the collector, station forwarding, frame-to-report matching, dashboards, and frequency analysis using hardware-free fixtures. This roadmap covers the remaining work to put native Pi history in an operator’s hands. Milestones 1–4 lead to the first alpha. Each milestone includes operator documentation and an observable completion criterion. [Implementation records](README.md#development) · [Operator manual](docs/index.md)
+
+## First Alpha — Native Pi History
+
+### 1. Package the collector and station installers
+
+- Wsprry History owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
+- Wsprry History also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. The WsprryPi installer offers **Forward station history** as an opt-in choice and configures the backend to start with `--history-observation` on every service start. An attached Pico uses its enrolled Pi’s reader and forwarder.
+- Allow station installation before enrollment. Show *installed, awaiting enrollment* until the collector endpoint, certificate trust, and forwarding credential are configured.
+- Document **Install the collector** in the History manual and **Forward station history** in the WsprryPi installation guide. Show where each service runs, prerequisites for each host, and upgrade behavior. Link both guides to the same station enrollment procedure. [Existing provisioning procedure](docs/transmission.md)
+
+**Completion criterion.** Verify clean installation, rerun, upgrade, and reboot on the target OS. Confirm that the station reports its enrollment state and that upgrades preserve existing History data, credentials, and queued observations.
+
+### 2. Prove one native Pi and one UTC slot
+
+- Install the collector and enable forwarding on one Pi. Enroll the verified executor identity, provision the credential and certificate trust, and confirm the first durable delivery centrally.
+- Use one known native WSPR completion on one band. With permission for a bounded wspr.live query, retrieve its slot and inspect the frame, candidate decodes, and retrieval status. Independently import a trusted capture of the same slot and replay it.
+- Use the pilot to write a **First station** quickstart. Show what the operator sees at enrollment, first delivery, and first report, including how to distinguish a successful search with zero reports from a failed or incomplete search. [Run one slot](docs/run-one-slot.md) · [Read the report](docs/read-the-report.md)
+
+**Completion criterion.** The operator can identify the physical frame, see which reports were collected for it, and verify that forwarder delivery and capture replay count the same completion once.
+
+### 3. Run native Pi history unattended
+
+- Confirm provider permission, intended dashboard audience, shared request quota, and live field conventions. Enroll dated callsigns and bands, enable polling and reconciliation, and connect the reception, transmission, and combined dashboards. Add direct SigMonD collection when access and its dated receiver roster are confirmed.
+- Qualify the matching tolerance for the feed, receiver, band, and date used in the pilot. The default ±5 Hz window has fixture evidence. Verify the dashboard distinguishes a match, ambiguity, incomplete retrieval, and a completed search with zero candidates.
+- Interrupt the collector, queue station observations, restore connectivity, and verify replay. Exercise reboot, credential rotation, and restoration of an off-host backup into an isolated database. Use observed database and queue growth to set storage and recovery targets.
+- Document routine polling, following a frame to its receivers in Grafana, diagnosing missing frames or delayed reports, rotating credentials, and recovering from backup. [Reception operations](docs/reception.md) · [Transmission and recovery](docs/transmission.md) · [Combined dashboard](docs/combined.md)
+
+**Completion criterion.** The station collects unattended after reboot, the backlog drains after an outage, and the operator can verify restored evidence and identify any interval with incomplete coverage.
+
+### 4. Verify the handbook and publish the native Pi alpha
+
+- Run the collector and pinned producer verification suites against the release candidates. Verify clean installation and upgrade with the exact WsprryPi and Wsprry History versions testers will receive. [Verification instructions](CONTRIBUTING.md#verification)
+- Have a tester start at the draft release page and follow the published instructions to install both roles, enroll a Pi, find a completion in Grafana, and diagnose an interrupted collector connection. Correct any step that required verbal help and run the strict handbook build.
+- Publish the prerelease with compatible versions, supported platforms, installation instructions, known limits, and an issue-reporting link. Describe the bounded Pico trial and explain how to interpret apparent frequency offsets when numerical advice is withheld.
+
+**First-alpha release criterion.** A tester using the release candidates and handbook alone can answer “Did my Pi complete this transmission, who reported hearing it, and was collection complete?”
+
+## Post-Alpha — Sustained Pico Collection and Qualified Frequency Advice
+
+### 5. Qualify sustained Pico collection
+
+- Commission one Pico and trace a known completion through its enrolled Pi’s receipt store, station queue, collector, and timeline. Verify the physical frame identity across replay.
+- The trial store holds 2,048 completion and gap receipts per Pico. At one completion every two minutes, an empty store fills in about 68 hours. Reads and forwarding leave those receipts in place. Agree with the producer owner on durable downstream handoff or explicit loss accounting before reclaiming space. Exercise a full store, an outage during delivery, replay after recovery, and reassignment to another Pi. [Measured capacity and lifecycle dependency](engineering/development/slice-c-transmission.md)
+- Extend the operator guide with commissioning, monitoring remaining capacity, recovery, and moving a Pico between Pis.
+
+**Completion criterion.** Collection continues beyond the trial ceiling with durable evidence of delivery or loss, and replay still counts each physical completion once.
+
+### 6. Qualify frequency diagnostics and numerical advice
+
+- Publish diagnostics from independently attributable station frames. Verify the decoder’s frequency convention and reporting precision before interpreting apparent offsets.
+- For the first selected backend and profile, establish the frozen transmitter setting, execution timing, synthesis uncertainty, two independent receiver references, and a corroborating receiver. Qualify the method on both 20 m and 40 m. [Frequency qualification record](engineering/development/slice-e-frequency.md)
+- Verify the sign, units, starting value, and bounds of a suggested change. If the operator applies it through the existing station workflow, evaluate it using a fresh, independent observation window.
+- Document the qualified configuration, evidence requirements, reasons for withholding advice, and how to interpret and independently evaluate a manual change. [Frequency guide](docs/frequency.md)
+
+**Completion criterion.** History can justify a numerical suggestion for the qualified configuration, explain a withheld suggestion, and evaluate an independently applied change.
