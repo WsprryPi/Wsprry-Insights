@@ -156,3 +156,37 @@ control status | jq -e '.forwarding and .forwarder_boot == "enabled" and .enroll
 control disable
 mv "$work/token" "$base/credentials/token"
 [[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]
+
+# The first request may arrive on a station with only its trusted reader identity.
+pi_id=$(jq -r .pi "$base/reader.json")
+mv "$base/forwarder.json" "$work/original-forwarder"
+mv "$base/credentials/token" "$work/original-token"
+dest(){ control destination; }
+revision=$(dest | jq -er .revision)
+origin=https://new.fixture:8444
+request=11111111111111111111111111111111
+args=(request-destination "$pi_id" "$revision" "$origin" "$request")
+if control request-destination 00000000000000000000000000000000 "$revision" "$origin" "$request"; then exit 1; fi
+test ! -e "$base/station-destinations.sqlite"
+# A dispatched delivery owns the shared barrier through its local acknowledgment.
+mkfifo "$work/delivery-release"
+( exec 7<"$base/station-delivery.lock"; flock -s 7; touch "$work/dispatched"; read -r _ < "$work/delivery-release" ) &
+delivery=$!
+for _ in {1..100}; do [[ -f "$work/dispatched" ]] && break; sleep .05; done
+test -f "$work/dispatched"
+control "${args[@]}" > "$work/destination-response" &
+mutation=$!
+sleep .4
+kill -0 "$mutation"
+test ! -e "$base/station-destinations.sqlite"
+echo acknowledged > "$work/delivery-release"
+wait "$delivery" "$mutation"
+jq -e --arg origin "$origin" '.pending == $origin and .active == null and (.forwarding|not)' "$work/destination-response"
+pending=$(dest | jq -er .revision)
+control "${args[@]}" | jq -e --arg rev "$pending" '.revision == $rev'
+if control enable-destination "$pi_id" "$revision" "$origin"; then exit 1; fi
+if control request-destination "$pi_id" "$revision" https://other.fixture "$request"; then exit 1; fi
+control enable-destination "$pi_id" "$pending" "$origin" | jq -e '.forwarding and (.upload_permitted|not) and .forwarder == "active"'
+control disable | jq -e '(.forwarding|not) and .forwarder == "inactive"'
+"$py" -I "$work/offline-archive"
+dest | jq -e --arg rev "$pending" '.revision == $rev and .enrollment == "pending" and (.upload_permitted|not)'

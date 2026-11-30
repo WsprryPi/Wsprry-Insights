@@ -240,8 +240,9 @@ def execute(operation, *args):
         if operation in ("request-destination", "enable-destination"):
             verify_activation_units(metadata)
             if operation == "request-destination":
-                destination.request(*args)
-                reconcile_destination()
+                changed = destination.request(*args)
+                if changed or properties(FORWARDER)["ActiveState"] == "inactive":
+                    reconcile_destination()
             else:
                 pi, revision, target = args
                 with destination.connection() as db:
@@ -259,8 +260,13 @@ def execute(operation, *args):
         return apply(enabled, enabled, UNITS if enabled else ())
 
 
+class PublicParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, '{"version":1,"ok":false,"error":"invalid_usage"}\n')
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = PublicParser(description=__doc__)
     subs = parser.add_subparsers(dest="operation", required=True)
     for name in ("status", "enable", "disable", "destination", "request-destination", "enable-destination"):
         sub = subs.add_parser(name)

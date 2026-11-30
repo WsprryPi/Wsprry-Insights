@@ -277,7 +277,7 @@ def delivery_loop(pi, path):
             failures += 1
             delay = random.uniform(1, min(60, 2 ** min(failures, 6)))
             print("Insights delivery pending", file=sys.stderr, flush=True)
-        time.sleep(min(delay, 2))
+        time.sleep(min(delay, 60))
 
 
 def forward():

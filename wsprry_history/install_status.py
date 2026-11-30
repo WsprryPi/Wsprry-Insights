@@ -108,7 +108,7 @@ def last_acceptance(details=False):
         pi = managed["pi"] if managed else station.forward_config()["pi"]
         handoff.check(db.execute("SELECT pi FROM identity").fetchall() == [(pi,)])
         last = db.execute("SELECT max(last_success) FROM delivery_status").fetchone()[0]
-        if details:
+        if details or managed:
             result = {"time": last, "origin": None, "remote": None, "remote_revision": None}
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='delivery_origin'").fetchone():
                 row = db.execute("SELECT origin FROM delivery_origin WHERE singleton=1").fetchone()
@@ -116,8 +116,11 @@ def last_acceptance(details=False):
                 row = db.execute("SELECT revision,status FROM delivery_attempt WHERE singleton=1").fetchone()
                 if row:
                     result["remote_revision"], result["remote"] = row
-            print(json.dumps(result))
-            return
+            if details:
+                print(json.dumps(result))
+                return
+            if managed["pending"] or result["origin"] != managed["active"]:
+                last = None
     print("last durable central acceptance (Unix UTC):", last if last is not None else "none recorded")
 
 

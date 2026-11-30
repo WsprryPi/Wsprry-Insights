@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import sqlite3
+import tempfile
 from contextlib import closing, contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -36,12 +37,14 @@ def origin(value, *, legacy=False):
                 or "?" in value or "#" in value or "\\" in value
                 or parts.path not in (("", "/", "/v1/batches") if legacy else ("", "/"))):
             raise ValueError
-        port = parts.port
-        if ":" in host:
-            host = "[" + ipaddress.IPv6Address(host).compressed + "]"
-        elif not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", p) for p in host.split(".")):
+        match = re.fullmatch(r"(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(?::([0-9]+))?", parts.netloc)
+        if not match or parts.port == 0:
             raise ValueError
-        if parts.netloc.lower() != (parts.netloc.lower().split("]")[0] + "]" if host.startswith("[") else host) + (f":{port}" if port is not None else "") or port == 0:
+        port = parts.port
+        if match[1].startswith("["):
+            host = "[" + ipaddress.IPv6Address(host).compressed + "]"
+        elif len(host) > 253 or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", p)
+                                        for p in host.split(".")):
             raise ValueError
         return "https://" + host + (f":{port}" if port not in (None, 443) else "")
     except ValueError:
@@ -71,28 +74,46 @@ def database():
 @contextmanager
 def connection(write=False):
     path = database()
-    if not os.path.lexists(path):
-        if not write:
+    exists = os.path.lexists(path)
+    if exists:
+        install_status.safe(path)
+    if not write:
+        if not exists:
             yield None
             return
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
-        try:
-            os.fchmod(fd, 0o644)
-        finally:
-            os.close(fd)
-    install_status.safe(path)
-    with closing(sqlite3.connect(path.as_uri() + ("?mode=rw" if write else "?mode=ro"), uri=True)) as db:
-        db.row_factory = sqlite3.Row
-        with db:
-            if write:
-                db.execute("BEGIN IMMEDIATE")
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            yield db
+        return
+    # One admin writer under the install lease. Publish a complete snapshot so a
+    # reboot never requires the sandboxed reader to recover a hot SQLite journal.
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".destinations-")
+    try:
+        with closing(sqlite3.connect(name)) as db:
+            db.row_factory = sqlite3.Row
+            if exists:
+                with connection() as source:
+                    source.backup(db)
+            with db:
                 for sql in TABLES:
                     db.execute(sql)
-            yield db
+                yield db
+        os.fchown(fd, -1, (station.CONFIG / "station-delivery.lock").stat().st_gid)
+        os.fchmod(fd, 0o640)
+        os.fsync(fd)
+        os.replace(name, path)
+        parent = os.open(path.parent, os.O_DIRECTORY)
+        try:
+            os.fsync(parent)
+        finally:
+            os.close(parent)
+    finally:
+        os.close(fd)
+        Path(name).unlink(missing_ok=True)
 
 
 def route(db):
-    if db is None or not db.execute("SELECT 1 FROM sqlite_master WHERE name='route'").fetchone():
+    if db is None:
         return None
     row = db.execute("SELECT pi,active,pending,revision FROM route").fetchone()
     return dict(row) if row else None
@@ -125,6 +146,7 @@ def preview(db):
                 raise DestinationError("identity_changed")
             active = origin(config["endpoint"], legacy=True)
         state = dict(pi=pi, active=active, pending=None, revision="legacy")
+    install_status.safe(station.CONFIG / "credentials", directory=True, mode=0o700)
     # Include protected legacy inputs and local grants in the conditional preview.
     # Public callers get only an opaque digest. Runtime status and receipts are excluded.
     names = ["reader.json"]
@@ -140,6 +162,7 @@ def preview(db):
 
 
 def profile(ref):
+    install_status.safe(station.CONFIG / "credentials", directory=True, mode=0o700)
     if not isinstance(ref, str) or not re.fullmatch("[0-9a-f]{64}", ref):
         raise DestinationError("invalid_profile")
     path = station.CONFIG / "credentials" / ("destination-" + ref)
@@ -155,6 +178,7 @@ def store_profile(db, pi, target, token, ca):
 
     if not central.BEARER.fullmatch(token):
         raise DestinationError("invalid_credential")
+    install_status.safe(station.CONFIG / "credentials", directory=True, mode=0o700)
     key = digest(token.encode())
     binding = db.execute("SELECT pi,origin FROM bindings WHERE fingerprint=?", (key,)).fetchone()
     if binding and tuple(binding) != (pi, target):
@@ -212,7 +236,7 @@ def request(pi, revision, target, request_id):
         if used:
             if used[0] != inputs:
                 raise DestinationError("request_id_conflict")
-            return
+            return False
         check_preview(state, observed, pi, revision)
         if state["revision"] == "legacy":
             import_legacy(db, state)
@@ -221,6 +245,7 @@ def request(pi, revision, target, request_id):
             profile(known[0])
         save_route(db, pi, target if known else state["active"], None if known else target)
         db.execute("INSERT INTO requests VALUES(?,?)", (request_id, inputs))
+    return True
 
 
 def bundle(state):
@@ -279,3 +304,12 @@ def provision(action, pi, revision, target, token=None, private_ca=False):
                 previous = old
             db.execute("INSERT OR REPLACE INTO profiles VALUES(?,?,?,?)", (pi, target, ref, previous))
         save_route(db, pi, target, None)
+    # Remove retired managed credential material after the new state is durable.
+    # A retry also cleans up profiles staged by an interrupted earlier write.
+    with connection() as db:
+        retained = {ref for row in db.execute("SELECT current,previous FROM profiles") for ref in row if ref}
+    for path in (station.CONFIG / "credentials").glob("destination-*"):
+        ref = path.name.removeprefix("destination-")
+        if re.fullmatch("[0-9a-f]{64}", ref) and ref not in retained:
+            install_status.safe(path, mode=0o600)
+            path.unlink()
