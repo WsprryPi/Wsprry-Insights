@@ -8,6 +8,8 @@ Track implementation status in the [short-form TODO list](TODO.md).
 
 ### 1. Package the collector and station installers
 
+**Status** ⏳ In progress
+
 [Phase 1 implementation plan](engineering/plans/phase-1-installers.md)
 
 - Wsprry Insights owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
