@@ -21,7 +21,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 1. Package the collector and station installers
 
-**Status** ⏳ In progress
+**Status** ✅ Complete. [Installer qualification and upgrade evidence](engineering/development/phase-1-installers.md)
 
 [Phase 1 implementation plan](engineering/plans/phase-1-installers.md)
 
