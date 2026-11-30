@@ -275,7 +275,7 @@ def delivery_loop(pi, path):
         ):
             failures += 1
             delay = max(delay, random.uniform(1, min(60, 2 ** min(failures, 6))))
-            print("History delivery pending", file=sys.stderr, flush=True)
+            print("Insights delivery pending", file=sys.stderr, flush=True)
         # Recheck persistent admission and age independently of long server delays.
         time.sleep(min(delay, 60))
 
@@ -305,7 +305,7 @@ def forward():
                         spool.unavailable(lane, int(time.time()))
                     except (sqlite3.Error, OSError):
                         print(
-                            "History checkpoint held: bookkeeping unavailable",
+                            "Insights checkpoint held: bookkeeping unavailable",
                             file=sys.stderr,
                             flush=True,
                         )
@@ -337,5 +337,5 @@ if __name__ == "__main__":
         main()
     except (ValueError, OSError, KeyError, TypeError):
         sys.exit(
-            "History service unavailable: check local provisioning and peer status"
+            "Insights service unavailable: check local provisioning and peer status"
         )

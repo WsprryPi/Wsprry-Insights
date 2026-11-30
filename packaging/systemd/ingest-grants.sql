@@ -1,4 +1,4 @@
--- Run as the History owner. The service uses local PostgreSQL peer authentication.
+-- Run as the Insights owner. The service uses local PostgreSQL peer authentication.
 GRANT USAGE ON SCHEMA wsprry_history TO "wsprry-history-ingest";
 GRANT SELECT ON wsprry_history.station,wsprry_history.station_key,wsprry_history.ingestion_fence,
  wsprry_history.pico_grant,wsprry_history.frame_witness,wsprry_history.delivery TO "wsprry-history-ingest";

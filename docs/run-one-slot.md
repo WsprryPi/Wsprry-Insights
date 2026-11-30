@@ -2,7 +2,7 @@
 
 ## Prepare the collector
 
-Use Python 3.10 or later and a PostgreSQL database selected through standard libpq settings. The example assumes an existing database named `history` and a login that can create its `wsprry_history` schema. From a checkout of Wsprry History on each participating host, install the package into a virtual environment.
+Use Python 3.10 or later and a PostgreSQL database selected through standard libpq settings. The example assumes an existing database named `history` and a login that can create its `wsprry_history` schema. From a checkout of Wsprry Insights on each participating host, install the package into a virtual environment.
 
 ```sh
 python3 -m venv .venv
@@ -17,7 +17,7 @@ export PGDATABASE=history
 python -m wsprry_history init
 ```
 
-When updating an existing collector database, rerun `python -m wsprry_history init`. It restores replay bindings from the stored Pico receipt positions and notices. Reimport retained native and Pico page exports to recover additional position bindings. Native terminal sequence positions from earlier imports can only be recovered from those exports. Schema version 1 also keeps distinct public spot revisions and records when History first retains each newly imported terminal at its source position. Earlier refreshes and original import times cannot be recovered from the current snapshot. The upgrade preserves existing evidence, including older mode-only non-WSPR witnesses whose terminal details were unavailable. A retained mode-only witness keeps that physical execution unresolved even if a later export supplies a completion, because the original collector discarded the outcome needed to reconcile the two.
+When updating an existing collector database, rerun `python -m wsprry_history init`. It restores replay bindings from the stored Pico receipt positions and notices. Reimport retained native and Pico page exports to recover additional position bindings. Native terminal sequence positions from earlier imports can only be recovered from those exports. Schema version 1 also keeps distinct public spot revisions and records when Insights first retains each newly imported terminal at its source position. Earlier refreshes and original import times cannot be recovered from the current snapshot. The upgrade preserves existing evidence, including older mode-only non-WSPR witnesses whose terminal details were unavailable. A retained mode-only witness keeps that physical execution unresolved even if a later export supplies a completion, because the original collector discarded the outcome needed to reconcile the two.
 
 ## Capture frames on the station Pi
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Wsprry History local observation reader
+Description=Wsprry Insights local observation reader
 
 [Service]
 ExecStart=/opt/wsprry-history/bin/python -m wsprry_history.station reader

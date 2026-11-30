@@ -37,7 +37,7 @@ Original contributions use the [MIT license](LICENSE). For copied material, reco
 
 ## Reproduce the reception capacity fixture
 
-On a dedicated, idle disposable PostgreSQL 17 instance, create a new empty database. Set the same libpq test connection settings described above. The generator refuses an existing History schema. It supplies both provider responses locally and expires request tickets between fixture windows to simulate a day without sleeping. Keep other writers off the cluster because the WAL position is cluster-wide.
+On a dedicated, idle disposable PostgreSQL 17 instance, create a new empty database. Set the same libpq test connection settings described above. The generator refuses an existing Insights schema. It supplies both provider responses locally and expires request tickets between fixture windows to simulate a day without sleeping. Keep other writers off the cluster because the WAL position is cluster-wide.
 
 ```sh
 createdb history_capacity

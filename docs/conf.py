@@ -1,8 +1,8 @@
-"""Sphinx configuration for the Wsprry History operator manual."""
+"""Sphinx configuration for the Wsprry Insights operator manual."""
 
 import os
 
-project = "Wsprry History"
+project = "Wsprry Insights"
 author = "Lee C. Bussy and contributors"
 copyright = "2026, Lee C. Bussy and contributors"
 version = os.environ.get("READTHEDOCS_VERSION", "main")

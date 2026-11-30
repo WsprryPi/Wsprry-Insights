@@ -1,11 +1,11 @@
-# Wsprry History contract
+# Wsprry Insights contract
 
-Wsprry History is the sole initial consumer of the station observation interface. Additional consumers require separate scope and access authorization. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, reception dashboard, station forwarding, completed-transmission timeline, and versioned frame-to-report associations, and read-only advisory frequency analysis. History can retain an analytical publication in its own database. Only the existing station workflow can apply a setting.
+Wsprry Insights is the sole initial consumer of the station observation interface. Additional consumers require separate scope and access authorization. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, reception dashboard, station forwarding, completed-transmission timeline, and versioned frame-to-report associations, and read-only advisory frequency analysis. Insights can retain an analytical publication in its own database. Only the existing station workflow can apply a setting.
 
 | Boundary | Owner and evidence |
 | --- | --- |
 | Transmission evidence | WsprryPi publishes its local executor’s observations through `read` and enrolled Pico receipts through `read_pico`. Each stream has its own checkpoint and identity rules. The pinned [producer handoff](https://github.com/WsprryPi/WsprryPi/blob/195c138e57d239e1fab612511197f973b94d6be2/docs/development/history-observation/consumer-handoff.md) defines both. |
-| Consumer storage | History owns its database and the relationship between a physical frame, its source observations, and its reception reports. Replayed evidence preserves physical identity. |
+| Consumer storage | Insights owns its database and the relationship between a physical frame, its source observations, and its reception reports. Replayed evidence preserves physical identity. |
 | Reception | A public spot records a reported decode. Only supported transmitter evidence establishes a completion. An ambiguous match retains its candidates. The association record preserves pre-frequency support, source revisions, overlap, and reasons for withholding attribution. |
 | Station authority | The collector reads approved observations. Transmission, scheduling, hardware control, and Pico enrollment stay with their existing owners. |
 

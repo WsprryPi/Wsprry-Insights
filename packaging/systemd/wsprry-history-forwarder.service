@@ -1,5 +1,5 @@
 [Unit]
-Description=Wsprry History station forwarder
+Description=Wsprry Insights station forwarder
 Wants=wsprry-history-reader.service
 After=wsprry-history-reader.service network.target
 

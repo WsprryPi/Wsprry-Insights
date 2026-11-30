@@ -27,11 +27,11 @@ jobs:
           --health-retries 12
     defaults:
       run:
-        working-directory: Wsprry-History
+        working-directory: Wsprry-Insights
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          path: Wsprry-History
+          path: Wsprry-Insights
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          path: Wsprry-History
+          path: Wsprry-Insights
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -99,5 +99,5 @@ jobs:
         with:
           python-version: '3.12'
       - name: Exercise packaged services and pinned observation socket on disposable Linux
-        working-directory: Wsprry-History
+        working-directory: Wsprry-Insights
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash tests/systemd_fixture.sh "$GITHUB_WORKSPACE/WsprryPi" "$(command -v python)"

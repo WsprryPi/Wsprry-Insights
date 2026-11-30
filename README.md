@@ -1,6 +1,8 @@
-# Wsprry History
+# Wsprry Insights
 
-Wsprry History collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The PostgreSQL collector also polls enrolled callsigns and dated SigMonD receivers for a reception-only Grafana dashboard.
+Wsprry Insights collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The PostgreSQL collector also polls enrolled callsigns and dated SigMonD receivers for a reception-only Grafana dashboard.
+
+Existing installations use the `wsprry-history` Python distribution, the `wsprry_history` module and PostgreSQL schema, and the `wsprry-history-*` service names. The project rename requires no database or service migration.
 
 ## Run one slot
 

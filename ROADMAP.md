@@ -1,4 +1,4 @@
-# Wsprry History Alpha Release Roadmap
+# Wsprry Insights Alpha Release Roadmap
 
 Implementation slices A through E established the collector, station forwarding, frame-to-report matching, dashboards, and frequency analysis using hardware-free fixtures. This roadmap covers the remaining work to put native Pi history in an operator’s hands. Milestones 1–4 lead to the first alpha. Each milestone includes operator documentation and an observable completion criterion. [Implementation records](README.md#development) · [Operator manual](docs/index.md)
 
@@ -6,12 +6,12 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 1. Package the collector and station installers
 
-- Wsprry History owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
-- Wsprry History also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. The WsprryPi installer offers **Forward station history** as an opt-in choice and configures the backend to start with `--history-observation` on every service start. An attached Pico uses its enrolled Pi’s reader and forwarder.
+- Wsprry Insights owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
+- Wsprry Insights also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. The WsprryPi installer offers **Forward station history** as an opt-in choice and configures the backend to start with `--history-observation` on every service start. An attached Pico uses its enrolled Pi’s reader and forwarder.
 - Allow station installation before enrollment. Show *installed, awaiting enrollment* until the collector endpoint, certificate trust, and forwarding credential are configured.
-- Document **Install the collector** in the History manual and **Forward station history** in the WsprryPi installation guide. Show where each service runs, prerequisites for each host, and upgrade behavior. Link both guides to the same station enrollment procedure. [Existing provisioning procedure](docs/transmission.md)
+- Document **Install the collector** in the Insights manual and **Forward station history** in the WsprryPi installation guide. Show where each service runs, prerequisites for each host, and upgrade behavior. Link both guides to the same station enrollment procedure. [Existing provisioning procedure](docs/transmission.md)
 
-**Completion criterion.** Verify clean installation, rerun, upgrade, and reboot on the target OS. Confirm that the station reports its enrollment state and that upgrades preserve existing History data, credentials, and queued observations.
+**Completion criterion.** Verify clean installation, rerun, upgrade, and reboot on the target OS. Confirm that the station reports its enrollment state and that upgrades preserve existing Insights data, credentials, and queued observations.
 
 ### 2. Prove one native Pi and one UTC slot
 
@@ -32,7 +32,7 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 4. Verify the handbook and publish the native Pi alpha
 
-- Run the collector and pinned producer verification suites against the release candidates. Verify clean installation and upgrade with the exact WsprryPi and Wsprry History versions testers will receive. [Verification instructions](CONTRIBUTING.md#verification)
+- Run the collector and pinned producer verification suites against the release candidates. Verify clean installation and upgrade with the exact WsprryPi and Wsprry Insights versions testers will receive. [Verification instructions](CONTRIBUTING.md#verification)
 - Have a tester start at the draft release page and follow the published instructions to install both roles, enroll a Pi, find a completion in Grafana, and diagnose an interrupted collector connection. Correct any step that required verbal help and run the strict handbook build.
 - Publish the prerelease with compatible versions, supported platforms, installation instructions, known limits, and an issue-reporting link. Describe the bounded Pico trial and explain how to interpret apparent frequency offsets when numerical advice is withheld.
 
@@ -55,4 +55,4 @@ Implementation slices A through E established the collector, station forwarding,
 - Verify the sign, units, starting value, and bounds of a suggested change. If the operator applies it through the existing station workflow, evaluate it using a fresh, independent observation window.
 - Document the qualified configuration, evidence requirements, reasons for withholding advice, and how to interpret and independently evaluate a manual change. [Frequency guide](docs/frequency.md)
 
-**Completion criterion.** History can justify a numerical suggestion for the qualified configuration, explain a withheld suggestion, and evaluate an independently applied change.
+**Completion criterion.** Insights can justify a numerical suggestion for the qualified configuration, explain a withheld suggestion, and evaluate an independently applied change.

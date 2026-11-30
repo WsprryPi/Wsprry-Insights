@@ -9,8 +9,11 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/WsprryPi-MIT.txt"]
 requires-python = ">=3.10"
-description = "Collect major-1 Wsprry frame evidence and match wspr.live spots in PostgreSQL"
+description = "Wsprry Insights collector for major-1 Wsprry frame evidence and wspr.live reception reports"
 dependencies = ["jsonschema>=4.18,<5", "psycopg[binary]>=3.2,<4"]
+
+[project.urls]
+Repository = "https://github.com/WsprryPi/Wsprry-Insights"
 
 [project.optional-dependencies]
 server = ["gunicorn>=23,<28"]

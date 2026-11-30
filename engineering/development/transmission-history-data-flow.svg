@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="654" viewBox="0 0 1024 654" role="img" aria-labelledby="title description">
-  <title id="title">Wsprry History data flow and authority</title>
+  <title id="title">Wsprry Insights data flow and authority</title>
   <desc id="description">On each enrolled Pi, the existing USB log collector imports Pico logs into the Pi journal. A local helper reads filtered journal records and a read-only WsprryPi runtime export. It supplies bounded observations to a separate network forwarder over a local socket. The forwarder spools observations and sends them to the central collector over authenticated outbound HTTPS. The central collector also retrieves spots through bounded queries to wspr.live. It normalizes and associates data, then writes to PostgreSQL. Grafana reads analytical views and displays dashboards in the operator's browser. Transmitter control stays with WsprryPi and WsprryPico.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
@@ -41,7 +41,7 @@
     <text class="detail" x="444" y="321">Native Pi and imported Pico logs</text>
 
     <rect class="zone adapter" x="45" y="386" width="522" height="159" rx="10"/>
-    <text class="heading" x="549" y="416" text-anchor="end">Wsprry History station adapter</text>
+    <text class="heading" x="549" y="416" text-anchor="end">Wsprry Insights station adapter</text>
 
     <path class="edge" d="M142 337V448"/>
     <text class="edge-label" x="154" y="363">Read-only export</text>

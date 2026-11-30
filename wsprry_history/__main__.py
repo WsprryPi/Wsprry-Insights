@@ -1,4 +1,4 @@
-"""Wsprry History collection and reporting commands. Connection settings use standard libpq environment variables."""
+"""Wsprry Insights collection and reporting commands. Connection settings use standard libpq environment variables."""
 
 import argparse
 import json
@@ -43,7 +43,7 @@ def main(argv=None):
     advisory.add_argument("--executor", required=True)
     advisory.add_argument("--from", dest="first", type=utc_slot, required=True)
     advisory.add_argument("--until", type=utc_slot, required=True)
-    advisory.add_argument("--publish", action="store_true", help="archive the analysis in the History database")
+    advisory.add_argument("--publish", action="store_true", help="archive the analysis in the Insights database")
     advisory.add_argument("--evaluate", type=int, metavar="PRIOR_ID", help="evaluate a separately applied change")
     review = commands.add_parser("frequency-review", help="reproduce a retained frequency publication")
     review.add_argument("id",type=int)
@@ -128,4 +128,4 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, OSError, KeyError) as exc:
-        sys.exit(f"History: {exc}")
+        sys.exit(f"Insights: {exc}")

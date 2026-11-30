@@ -1,5 +1,5 @@
 [Unit]
-Description=Wsprry History HTTPS ingestion
+Description=Wsprry Insights HTTPS ingestion
 After=network.target postgresql.service
 
 [Service]

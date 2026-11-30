@@ -4,14 +4,14 @@ Open the transmission timeline, select a physical executor, then follow **Mode**
 
 ## Prepare and refresh the views
 
-Run the schema upgrade as the History database owner, using the libpq connection settings for the target database. Run the offline worker to publish existing windows. Each call processes up to the specified number of windows. Repeat while work remains. The scheduled reception worker also reconciles up to 32 windows per pass.
+Run the schema upgrade as the Insights database owner, using the libpq connection settings for the target database. Run the offline worker to publish existing windows. Each call processes up to the specified number of windows. Repeat while work remains. The scheduled reception worker also reconciles up to 32 windows per pass.
 
 ```sh
 python -m wsprry_history init
 python -m wsprry_history reconcile --limit 100
 ```
 
-Import both the [transmission timeline](https://github.com/WsprryPi/Wsprry-History/blob/main/grafana/transmission.json) and [combined dashboard](https://github.com/WsprryPi/Wsprry-History/blob/main/grafana/combined.json). Use the same PostgreSQL data source for each. Add these grants to the [timeline viewer grants](transmission.md#read-the-timeline).
+Import both the [transmission timeline](https://github.com/WsprryPi/Wsprry-Insights/blob/main/grafana/transmission.json) and [combined dashboard](https://github.com/WsprryPi/Wsprry-Insights/blob/main/grafana/combined.json). Use the same PostgreSQL data source for each. Add these grants to the [timeline viewer grants](transmission.md#read-the-timeline).
 
 ```sql
 GRANT SELECT ON wsprry_history.linked_frame, wsprry_history.linked_report,
@@ -38,7 +38,7 @@ python -m wsprry_history report --slot 2025-01-01T00:04:00Z --band 3 --sources b
 | Pending reconciliation | Evidence has changed. The worker has yet to publish a replacement decision. |
 | Incomplete frame evidence or not applicable | The completed record lacks an eligible WSPR identity, slot, or band, or it used another mode. |
 
-The two-minute cycle uses the planned time for each individual frame. For example, a WSPR-2 frame planned at 00:06:01 UTC belongs to the 00:06:00 report cycle. wspr.live uses dated mode code 1 from January 17, 2023 UTC. SigMonD uses explicit packet mode 2. History preserves the receiver’s spelling, including a cached expansion of a Type 3 call, and checks the encoder identity at the precision carried on air.
+The two-minute cycle uses the planned time for each individual frame. For example, a WSPR-2 frame planned at 00:06:01 UTC belongs to the 00:06:00 report cycle. wspr.live uses dated mode code 1 from January 17, 2023 UTC. SigMonD uses explicit packet mode 2. Insights preserves the receiver’s spelling, including a cached expansion of a Type 3 call, and checks the encoder identity at the precision carried on air.
 
 Source counts use the ordinary spot ID or the extended ID, site, and receiver. An independently documented replica identifies one physical reception across feeds. Unknown overlap, a disputed revision, or conflicting assignments on verified replicas withhold the combined distinct-match total. Inspect each source separately. Additional receiving stations can increase reception counts while the number of completed transmissions stays constant.
 

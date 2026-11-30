@@ -19,7 +19,7 @@ def sizes(db):
 
 def sample(db):
     if db.execute("SELECT to_regnamespace('wsprry_history') IS NOT NULL").fetchone()[0]:
-        raise ValueError("use a new disposable database without a History schema")
+        raise ValueError("use a new disposable database without an Insights schema")
     storage.initialize(db)
     baseline = sizes(db)
     for band in (7, 14):

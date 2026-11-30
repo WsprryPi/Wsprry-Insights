@@ -1,1 +1,1 @@
-"""Wsprry History collector."""
+"""Wsprry Insights collector."""

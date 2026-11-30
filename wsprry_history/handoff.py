@@ -1,4 +1,4 @@
-"""Bounded History IPC and durable-delivery record formats, independent of the producer."""
+"""Bounded Insights IPC and durable-delivery record formats, independent of the producer."""
 
 import hashlib
 import json
@@ -46,12 +46,12 @@ def digest(document):
 
 def fields(doc, names):
     if not isinstance(doc, dict) or doc.keys() != set(names.split()):
-        raise ValueError("invalid History envelope")
+        raise ValueError("invalid Insights envelope")
 
 
 def check(condition):
     if not condition:
-        raise ValueError("invalid History field or binding")
+        raise ValueError("invalid Insights field or binding")
 
 
 def identifier(value):

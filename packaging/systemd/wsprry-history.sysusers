@@ -1,5 +1,5 @@
-u wsprry-history-reader - "Wsprry History observation reader" /nonexistent /usr/sbin/nologin
-u wsprry-history-forwarder - "Wsprry History outbound forwarder" /nonexistent /usr/sbin/nologin
+u wsprry-history-reader - "Wsprry Insights observation reader" /nonexistent /usr/sbin/nologin
+u wsprry-history-forwarder - "Wsprry Insights outbound forwarder" /nonexistent /usr/sbin/nologin
 g wsprry-history-observe -
 g wsprry-history-handoff -
 m wsprry-history-reader wsprry-history-observe

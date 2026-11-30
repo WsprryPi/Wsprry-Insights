@@ -64,7 +64,7 @@ def initialize(db):
             db.execute(Path(__file__).with_name("frequency_trends.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (6)")
         elif versions != [(1,), (2,), (3,), (4,), (5,), (6,)]:
-            raise ValueError("unsupported History database version")
+            raise ValueError("unsupported Insights database version")
 
 
 def evidence(db, pi, position, key, body, completed, frames, planned, frequency, receipt=""):
