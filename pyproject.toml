@@ -16,7 +16,7 @@ dependencies = ["jsonschema>=4.18,<5", "psycopg[binary]>=3.2,<4"]
 Repository = "https://github.com/WsprryPi/Wsprry-Insights"
 
 [project.optional-dependencies]
-server = ["gunicorn>=23,<28"]
+server = ["gunicorn>=25.1,<28"]
 
 [tool.setuptools]
 packages = ["wsprry_history"]

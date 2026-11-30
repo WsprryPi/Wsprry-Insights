@@ -21,6 +21,7 @@ membership(){ db -c "SELECT pg_has_role('fixture_reader','fixture_team','MEMBER'
 install_role
 [[ $(sentinel) == t && $(db -c 'SELECT max(version) FROM wsprry_history.schema_version') == 6 ]]
 systemctl is-active --quiet wsprry-history-ingest
+[[ $(systemctl show -P ExecStart wsprry-history-ingest) == *--no-control-socket* ]]
 [[ $(systemctl is-enabled wsprry-history-poll) == disabled ]]
 [[ $(find /usr/share/wsprry-history/grafana -name '*.json' | wc -l) == 4 ]]
 digest(){ sha256sum /etc/wsprry-history/credentials/{fence,server-key} /etc/wsprry-history/server-chain.pem; }

@@ -9,7 +9,7 @@ Group=wsprry-history-ingest
 Environment=PGDATABASE=wsprry_history
 LoadCredential=fence:/etc/wsprry-history/credentials/fence
 LoadCredential=server-key:/etc/wsprry-history/credentials/server-key
-ExecStart=/opt/wsprry-history/bin/gunicorn --bind 0.0.0.0:8443 --workers 2 --timeout 15 --certfile /etc/wsprry-history/server-chain.pem --keyfile %d/server-key wsprry_history.delivery:application
+ExecStart=/opt/wsprry-history/bin/gunicorn --no-control-socket --bind 0.0.0.0:8443 --workers 2 --timeout 15 --certfile /etc/wsprry-history/server-chain.pem --keyfile %d/server-key wsprry_history.delivery:application
 Restart=on-failure
 NoNewPrivileges=yes
 ProtectSystem=strict
