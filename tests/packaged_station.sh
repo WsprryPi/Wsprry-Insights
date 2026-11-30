@@ -2,6 +2,7 @@
 # Adopt the pre-package station exactly as documented, with a private offline queue.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID == 0 ]]
+umask 022
 baseline=$1
 py=$2
 repo=$PWD
