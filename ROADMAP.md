@@ -4,6 +4,19 @@ Implementation slices A through E established the collector, station forwarding,
 
 Track implementation status in the [short-form TODO list](TODO.md).
 
+## Collector platforms
+
+Ubuntu is the current development and qualification target. A collector can run on a separate host from the WsprryPi controller. Each enrolled station forwards observations directly to the collector over HTTPS.
+
+| Collector OS | Qualification status |
+| --- | --- |
+| Ubuntu | Phase 1 verified Ubuntu 24.04 arm64 with PostgreSQL 17. The controller’s Ubuntu 26.04 arm64 profile remains untested for the collector. |
+| Raspberry Pi OS | Deferred for the collector. Phase 1 verified the station forwarder on 64-bit Bookworm. |
+| Windows | Deferred for the collector. The controller profile is Windows 11 x64. |
+| macOS | Deferred for the collector. The controller profile is macOS 27 on Apple silicon. |
+
+The deferred collector platforms can be revisited independently of the native Pi alpha milestones. [Phase 1 qualification record](https://github.com/WsprryPi/Wsprry-Insights/blob/14c9425c3806ecc9545e7c60c6c53836f494d3fb/engineering/development/phase-1-installers.md) · [Controller host profiles](https://github.com/WsprryPi/WsprryPi-Docs/blob/10aba7132f99b19436579d3af7df7cc36435f6ff/docs/Install/controller.md#select-a-bundle)
+
 ## First Alpha — Native Pi History
 
 ### 1. Package the collector and station installers
