@@ -34,7 +34,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 2. Prove one native Pi and one UTC slot
 
-**Status** ⏳ In progress.
+**Status** ⏳ In progress. [Pilot evidence and open criteria](engineering/development/phase-2-first-station.md)
 
 [Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
 
