@@ -38,6 +38,8 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 4. Verify the handbook and publish the native Pi alpha
 
+[Phase 4 implementation plan](engineering/plans/phase-4-native-pi-alpha.md)
+
 - Run the collector and pinned producer verification suites against the release candidates. Verify clean installation and upgrade with the exact WsprryPi and Wsprry Insights versions testers will receive. [Verification instructions](CONTRIBUTING.md#verification)
 - Have a tester start at the draft release page and follow the published instructions to install both roles, enroll a Pi, find a completion in Grafana, and diagnose an interrupted collector connection. Correct any step that required verbal help and run the strict handbook build.
 - Publish the prerelease with compatible versions, supported platforms, installation instructions, known limits, and an issue-reporting link. Describe the bounded Pico trial and explain how to interpret apparent frequency offsets when numerical advice is withheld.
