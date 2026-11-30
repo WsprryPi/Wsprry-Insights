@@ -2,6 +2,8 @@
 
 Qualify unattended collection on the native Pi and collector used for the [Phase 2 pilot](phase-2-first-station.md). The operator must be able to follow a completed frame to its receiver reports, verify collection resumed after reboot, account for queued evidence after an outage, and identify what an off-host backup can recover. Deliver updated operator procedures and one dated engineering record. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
+[Phase 3 implementation prompt](../prompts/phase-3-unattended-native-pi.md)
+
 ## Establish the trial boundary
 
 Use the verified [Phase 1 packages](phase-1-installers.md) and Phase 2 enrollment, physical frame key, collector database, and first-report evidence. Record the actual artifact versions, host profiles, executor, pilot receiver, band, UTC interval, and installed dashboard revisions. A previous zero-candidate result is valid Phase 2 evidence. It cannot establish a receiver tolerance by itself.
