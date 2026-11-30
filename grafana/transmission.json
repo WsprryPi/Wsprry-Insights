@@ -56,7 +56,7 @@
     {
       "id": 1,
       "title": "Executor $executor",
-      "description": "One point per completed execution. Coincident points can overlap. Inspect individual rows below. Scheduled-slot placement uses accepted planned UTC.",
+      "description": "One point per completed execution. Coincident points can overlap. Inspect individual rows below. Scheduled-slot placement uses accepted planned UTC. Shows the latest 2,000 points per executor in the selected interval.",
       "type": "timeseries",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -78,7 +78,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT event_time AS time,placement AS metric,1::float8 AS value FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY 1"
+          "rawSql": "SELECT * FROM (SELECT event_time AS time,placement AS metric,1::float8 AS value FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY 1 DESC LIMIT 2000) points ORDER BY time"
         }
       ],
       "fieldConfig": {
@@ -111,7 +111,7 @@
     {
       "id": 2,
       "title": "Dated completions",
-      "description": "Select the UTC time to inspect its retained evidence. Times and placement refer to the physical execution or its accepted scheduled slot.",
+      "description": "Select the UTC time to inspect its retained evidence. Times and placement refer to the physical execution or its accepted scheduled slot. Shows up to 500 rows with the full selected count.",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -133,7 +133,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",callsign AS \"Callsign\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key"
+          "rawSql": "SELECT count(*) OVER() AS \"Selected count\",event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",callsign AS \"Callsign\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -197,7 +197,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",count(*) OVER() AS \"Undated count\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND event_time IS NULL ORDER BY executor,frame_key"
+          "rawSql": "SELECT family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",count(*) OVER() AS \"Undated count\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE executor=ANY(ARRAY[${executor:sqlstring}]::text[]) AND event_time IS NULL ORDER BY executor,frame_key LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -271,6 +271,40 @@
       "options": {}
     },
     {
+      "id": 7,
+      "title": "Delivery status",
+      "description": "Current status for the selected executors. A station is overdue ten minutes after its last durable central delivery. Open Collection health for dated source observations.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT s.label AS \"Station\",s.delivery_state AS \"Delivery\",s.last_delivery AS \"Last durable UTC\" FROM wsprry_history.station_delivery_health s WHERE EXISTS (SELECT FROM wsprry_history.health_executor x WHERE x.pi=s.pi AND x.executor=ANY(ARRAY[${executor:sqlstring}]::text[])) ORDER BY s.label"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
       "id": 5,
       "title": "Collection health",
       "description": "Independent of transmission counts. Received UTC is the central delivery time. Station backlog and reachability were sampled on the station and can arrive late.",
@@ -281,7 +315,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 28,
         "w": 24,
         "h": 8
       },
@@ -315,7 +349,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 36,
         "w": 24,
         "h": 6
       },

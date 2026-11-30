@@ -49,6 +49,18 @@ def config(name):
         return obs.load(f.read(16385))
 
 
+def local_accounts(name, columns):
+    path=Path("/etc")/name
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),"rb") as f:
+        st=os.fstat(f.fileno())
+        wire.check(st.st_uid==0 and stat.S_ISREG(st.st_mode) and not st.st_mode&0o022)
+        data=f.read(1024*1024+1)
+    wire.check(len(data)<=1024*1024 and data.endswith(b"\n"))
+    rows=[line.split(":") for line in data.decode().splitlines() if line and not line.startswith("#")]
+    wire.check(len(rows)<=4096 and all(len(line)==columns for line in rows))
+    return rows
+
+
 def accounts(role):
     users = [pwd.getpwnam(n) for n in (READER, FORWARDER)]
     private, forward, observe, clients = [
@@ -57,7 +69,15 @@ def accounts(role):
     wire.check(len({private, forward, observe, clients, 0}) == 5)
     wire.check(users[0].pw_gid == private and users[1].pw_gid == forward)
     wire.check(len({users[0].pw_uid, users[1].pw_uid, 0}) == 3)
+    passwd=local_accounts("passwd",7)
+    groups=local_accounts("group",4)
+    for name,gid in zip((READER,FORWARDER,OBSERVER,CLIENTS),(private,forward,observe,clients)):
+        local=[r for r in groups if r[0]==name or r[2]==str(gid)]
+        wire.check(len(local)==1 and local[0][0]==name and local[0][2]==str(gid))
     for u, extra in zip(users, (observe, clients)):
+        local=[r for r in passwd if r[0]==u.pw_name or r[2]==str(u.pw_uid)]
+        wire.check(len(local)==1 and local[0][0]==u.pw_name and local[0][2:4]==[str(u.pw_uid),str(u.pw_gid)] and local[0][6]==u.pw_shell)
+
         wire.check(
             u.pw_shell in ("/usr/sbin/nologin", "/sbin/nologin")
             and set(os.getgrouplist(u.pw_name, u.pw_gid)) == {u.pw_gid, extra}

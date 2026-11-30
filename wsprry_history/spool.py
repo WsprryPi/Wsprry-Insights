@@ -1,5 +1,7 @@
 """Crash-consistent station checkpoints and bounded SQLite outbound queue."""
 
+from collections import deque
+from contextlib import ExitStack
 import json
 import secrets
 import shutil
@@ -243,21 +245,31 @@ class Spool:
             return len(rows)
 
     def batch(self, now):
-        candidates = self.db.execute(
-            """SELECT payload FROM (
-           SELECT payload,seq,row_number() OVER (PARTITION BY origin ORDER BY seq) AS ordinal
-           FROM queue q WHERE retry<=? AND NOT EXISTS (SELECT FROM_BLOCK.seq FROM queue FROM_BLOCK
-             WHERE FROM_BLOCK.origin=q.origin AND FROM_BLOCK.seq<q.seq AND FROM_BLOCK.retry>?)) ORDER BY ordinal,seq LIMIT 256""",
-            (now, now),
-        )
+        # Select origin heads using the small covering index. Sorting whole
+        # observation bodies would spill an outage-sized queue to temporary disk.
+        heads = self.db.execute("""SELECT q.origin FROM queue q JOIN (
+            SELECT origin,min(seq) AS seq FROM queue GROUP BY origin) h USING(origin,seq)
+            WHERE q.retry<=? ORDER BY seq LIMIT 256""",(now,)).fetchall()
         records = []
-        size = len(wire.encode({"v": 1, "pi": self.pi, "records": []}))
-        for (payload,) in candidates:
-            size += len(payload) + bool(records)
-            if size > wire.BATCH_BYTES:
-                break
-            records.append(json.loads(payload))
-        return {"v": 1, "pi": self.pi, "records": records}
+        size = len(wire.encode({"v":1,"pi":self.pi,"records":[]}))
+        with ExitStack() as opened:
+            pending=deque()
+            for (origin,) in heads:
+                cursor=self.db.execute("SELECT retry,payload FROM queue WHERE origin=? ORDER BY seq LIMIT 256",(origin,))
+                opened.callback(cursor.close)
+                pending.append(cursor)
+            while pending and len(records)<wire.MAX_ITEMS:
+                cursor=pending.popleft()
+                row=cursor.fetchone()
+                if row is None or row[0]>now:
+                    continue
+                payload=row[1]
+                size+=len(payload)+bool(records)
+                if size>wire.BATCH_BYTES:
+                    break
+                records.append(json.loads(payload))
+                pending.append(cursor)
+        return {"v":1,"pi":self.pi,"records":records}
 
     def acknowledge(self, batch, response, now):
         wire.fields(response, "v batch results")

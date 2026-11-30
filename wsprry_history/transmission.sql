@@ -92,3 +92,8 @@ UNION SELECT pi,pico FROM wsprry_history.pico_grant;
 ALTER TABLE wsprry_history.station ADD COLUMN lock_only boolean NOT NULL DEFAULT true CHECK(lock_only);
 ALTER TABLE wsprry_history.ingestion_fence ADD COLUMN lock_only boolean NOT NULL DEFAULT true CHECK(lock_only);
 ALTER TABLE wsprry_history.pico_grant ADD COLUMN lock_only boolean NOT NULL DEFAULT true CHECK(lock_only);
+CREATE VIEW wsprry_history.station_delivery_health AS
+SELECT s.pi,s.label,s.enabled,max(d.received) AS last_delivery,
+ CASE WHEN NOT s.enabled THEN 'disabled' WHEN max(d.received) IS NULL THEN 'never received'
+ WHEN max(d.received)<now()-interval '10 minutes' THEN 'overdue' ELSE 'recent' END AS delivery_state
+FROM wsprry_history.station s LEFT JOIN wsprry_history.delivery d USING(pi) GROUP BY s.pi;

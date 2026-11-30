@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run only on the dedicated disposable GitHub-hosted VM. No station addresses.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Fixture failed at line $LINENO" >&2' ERR
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && $EUID == 0 ]]
 repo=$PWD
 pi_src=$1
@@ -16,17 +17,18 @@ c++ -O1 -std=c++20 -UNDEBUG -pthread -I. -IWSPR-Transmitter/src -IChipset-Offset
 cd "$repo"
 "$py" -m venv /opt/$service
 "$opt/pip" install '.[server]'
-systemd-sysusers packaging/systemd/wsprry-history.sysusers
+systemd-sysusers "$repo/packaging/systemd/wsprry-history.sysusers"
 useradd --system --user-group --no-create-home --shell /usr/sbin/nologin wsprry-history-ingest
 install -d -m 0755 "$base"
 install -d -m 0700 "$base/credentials"
 install -m 0644 packaging/systemd/*.service /etc/systemd/system/
+cd /
 systemctl daemon-reload
 systemctl start postgresql
 runuser -u postgres -- createuser wsprry-history-ingest
 runuser -u postgres -- createdb wsprry_history
 runuser -u postgres -- "$opt/python" -m wsprry_history init
-runuser -u postgres -- psql -v ON_ERROR_STOP=1 < packaging/systemd/ingest-grants.sql
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 < "$repo/packaging/systemd/ingest-grants.sql"
 runuser -u postgres -- "$opt/python" -m wsprry_history.admin enroll "$station" "Synthetic producer" "Pinned isolated fixture"
 transfer=$(runuser -u postgres -- mktemp -d)
 runuser -u postgres -- "$opt/python" -m wsprry_history.admin activate "$transfer/fence"
