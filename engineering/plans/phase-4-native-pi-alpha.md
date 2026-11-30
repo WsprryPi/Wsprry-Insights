@@ -2,6 +2,8 @@
 
 Phase 4 qualifies and publishes the first Wsprry Insights alpha for native Pi history. Starting at its draft release page, a tester using the candidate packages and linked handbook alone must be able to answer “Did my Pi complete this transmission, who reported hearing it, and was collection complete?” Deliver the tested release page, handbook corrections, prerelease assets, and one redacted engineering record. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
+[Phase 4 implementation prompt](../prompts/phase-4-native-pi-alpha.md)
+
 ## 1. Select the release candidates and the claims they support
 
 - Use [Phase 1](phase-1-installers.md) installation and upgrade results, [Phase 2](phase-2-first-station.md) evidence for the native frame and receiver report, and [Phase 3](phase-3-unattended-native-pi.md) unattended collection, coverage, and recovery results. Identify the actual acceptance records and outstanding limitations. A phase plan or fixture run alone cannot establish an installed station result. If a required predecessor result is missing, prepare the draft and run independent checks while keeping publication pending.
