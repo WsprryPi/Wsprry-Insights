@@ -50,6 +50,18 @@ Here is a readback after moving away from a previously successful collector. Pi 
 
 Before a request, `pending` is null. An unenrolled station can also have a null active origin or Pi. After protected provisioning, `active` identifies the new origin, `pending` becomes null, and the revision changes. With forwarding on, `upload_permitted` can now be true. `forwarder` is the observed systemd worker state. `remote` reports the current enrollment’s last observed batch result, such as `"403"`, `"withheld"` or `"accepted"`. A null value means no result is available. Only `last_acceptance_unix` together with its known `last_acceptance_origin` supplies historical evidence of durable acceptance at that address. An older receipt can have an unknown origin. A service start, verified certificate, or saved preference alone establishes no central acceptance.
 
+For a compact readback, run the following command at each stage. With an existing enrollment at `old.example`, the three lines below show the projection before the move, while awaiting the new credential, and after a durable acceptance at the replacement.
+
+```sh
+ctl destination | jq -c '{active,pending,upload_permitted,last_acceptance_origin}'
+```
+
+```json
+{"active":"https://old.example","pending":null,"upload_permitted":true,"last_acceptance_origin":"https://old.example"}
+{"active":"https://old.example","pending":"https://new.example:8443","upload_permitted":false,"last_acceptance_origin":"https://old.example"}
+{"active":"https://new.example:8443","pending":null,"upload_permitted":true,"last_acceptance_origin":"https://new.example:8443"}
+```
+
 Use the replacement collector’s existing enrollment, grant and private token issuance workflow. If the Pi already has appropriate authorization there, use a suitable credential for that destination. For a private CA, independently verify the certificate and install the public trust bundle on the station as root at `/etc/wsprry-history/destination-ca-REVISION.pem`, substituting the **current** revision returned for the pending request. Use root ownership and mode 0644. For system trust, omit `--private-ca`. From a trusted transfer host with the updated helper, run the following with a verified SSH host key and a mode-0600 token file.
 
 ```sh
@@ -62,6 +74,17 @@ An existing transfer installation can instead invoke the fixed station receiver 
 A managed station keeps its route and request history in `/etc/wsprry-history/station-destinations.sqlite` and root-only enrollment profiles in its credentials directory. Back up the protected configuration as a consistent unit with the station spool. Manage the destination through the installed interface. Local reader enrollment changes and committed destination or credential operations invalidate previews. Before the first move, changes to the legacy configuration, trust and credentials also invalidate them. Worker activity and new acknowledgments leave the revision stable.
 
 For programmatic callers, a supported destination command exits 0 with one version-1 JSON object including `active`, `pending` and `revision`. An operation failure exits 1, for example `{"version":1,"ok":false,"error":"stale_revision"}`. Invalid usage exits 2. A missing module, unsupported subcommand or incompatible response means this interface is unavailable. On an installation hold, complete the compatible station installer and read back before retrying. If provisioning loses its reply, use destination readback to discover whether the revision advanced before attempting another transfer. Keep credentials and trust material on the protected provisioning path.
+
+| Result | Operator action |
+| --- | --- |
+| `invalid_origin` or `invalid_request_id` | Correct the HTTPS origin or use a 32-character lowercase hexadecimal request ID. |
+| `identity_mismatch`, `identity_changed`, `stale_revision`, or `destination_mismatch` | Read the target again and review its independently established Pi identity, destination and revision. |
+| `request_id_conflict` | Check the original request. A separately confirmed change needs a fresh ID. |
+| `credential_origin_conflict` | Obtain a credential issued for this Pi at the selected origin. |
+| `destination_revision_required` | A managed station needs scoped receive, rollback or confirm with its current revision. |
+| `destination_provision_failed` or `invalid_credential` | Verify the selected origin, TLS name, CA, protected file permissions and transfer input, then read back before retrying. The provisioning command reports errors on standard error and exits nonzero. |
+| `enrollment_pending`, `no_rollback`, or `confirm_rotation_first` | Review the current enrollment and last confirmed delivery. Complete the pending transfer or resolve the existing rotation before starting another. |
+| `invalid_profile`, `invalid_configuration`, or `unavailable` | Review protected local enrollment, installation and service state. Keep the delivery outcome unknown until readback succeeds. |
 
 ## Enroll a station
 
