@@ -25,10 +25,21 @@ UTC = "2025-01-01T00:04:00Z"
 PI = "2216ff4152264e9c83b3cdeaf378da4c"
 
 
+def receipt_page(part):
+    """Reconstruct the dense fixture's envelope after selecting its retained rows."""
+    scope, high = observation.position_order(part["head"])
+    first = observation.position_order(part["records"][0]["position"])[1]-1 if part["records"] else high
+    end = observation.position_order(part["next"])[1]
+    part.update(pi=part["records"][0]["pi"] if part["records"] else PI, origin=scope+".0", floor_ordinal="0", head_ordinal=str(high),
+                after=f"{scope}.{first}", after_ordinal=str(first), next_ordinal=str(end))
+    return part
+
+
 def examples():
     captured = json.loads((ROOT / "tests/spot_matching/captures.json").read_bytes())
     native = captured["scheduled"]
     # An owned-page example derived from a simulator capture. Production always excludes the simulator.
+    native["stream"]["executor_id"] = PI
     for row in native["records"]:
         ctx = row.get("context") or row["terminal"]["context"]
         ctx.update(
@@ -40,7 +51,7 @@ def examples():
         idx = ctx["key"]["frame"]
         ctx["planned_start_utc_ns"]["value"] = str((SLOT + 120 * (idx - 1) + 1) * 10**9)
         ctx["frequency"]["value"]["nhz"] = "3570100000000000"
-    remote = {"contract": observation.CONTRACT, "major": 1, "kind": "pico_page", "pico": captured["pico"]}
+    remote = {"contract": observation.CONTRACT, "major": 1, "kind": "pico_page", "pico": receipt_page(captured["pico"])}
     return native, remote
 
 
@@ -57,6 +68,9 @@ def descriptor(native, remote):
         "incarnation": "e" * 32,
         "head": remote["pico"]["head"],
         "origin": origin,
+        "pi": PI,
+        "floor_ordinal": "0",
+        "head_ordinal": remote["pico"]["head_ordinal"],
         "coverage": "unknown",
     }
     return desc
@@ -118,6 +132,8 @@ class Contract(unittest.TestCase):
         mid["pico"]["next"] = mid["pico"]["records"][-1]["position"]
         tail = copy.deepcopy(remote)
         tail["pico"]["records"] = tail["pico"]["records"][2:]
+        receipt_page(mid["pico"])
+        receipt_page(tail["pico"])
         replies = {
             ("describe", None): desc,
             ("read", native["window"]["oldest_start"]): native,
@@ -146,6 +162,7 @@ class Contract(unittest.TestCase):
                 regression["more"] = False
             else:
                 part["head"] = origin
+                receipt_page(part)
             replies = iter([desc, regression] if target == "read" else [desc, native, regression])
             with self.subTest(target=target), self.assertRaisesRegex(ValueError, "head regressed"):
                 list(observation.capture(PI, exchange=lambda *args, replies=replies: next(replies)))
@@ -230,6 +247,7 @@ class PostgreSQL(unittest.TestCase):
         r.update(kind="completion_conflict", coverage="unknown")
         late["pico"]["records"] = [r]
         late["pico"]["next"] = r["position"]
+        receipt_page(late["pico"])
         storage.ingest(self.db, PI, [observation.validate(late, "pico_page")])
         revised = storage.report(self.db, SLOT, 3, 5)
         self.assertEqual(revised["spot_counts"], {"matched": 2, "ambiguous": 0, "unmatched": 1})
@@ -276,7 +294,7 @@ class PostgreSQL(unittest.TestCase):
         pos = r["position"].rsplit(".", 1)[0] + ".13"
         marker = {k: v for k, v in r.items() if k not in ("completion", "boot_generation")}
         marker.update(kind="completion_conflict", coverage="unknown", position=pos)
-        pico_late = dict(remote, pico=dict(remote["pico"], records=[marker], next=pos, head=pos))
+        pico_late = dict(remote, pico=receipt_page(dict(remote["pico"], records=[marker], next=pos, head=pos)))
         with patch.object(feed, "urlopen", return_value=response([raw_spot(1, "PJ4/AA0NT", "")])):
             storage.refresh(self.db, SLOT, 3)
         completions, markers = [native, remote], [pi_late, pico_late]
@@ -352,7 +370,7 @@ class PostgreSQL(unittest.TestCase):
 
         def page(row):
             return dict(
-                remote, pico=dict(remote["pico"], records=[row], next=row["position"], head=row["position"])
+                remote, pico=receipt_page(dict(remote["pico"], records=[row], next=row["position"], head=row["position"]))
             )
 
         def status():

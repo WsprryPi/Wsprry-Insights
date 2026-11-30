@@ -4,7 +4,7 @@ Use `main` as the base for changes. Check the [project contract](CONTRACT.md) fo
 
 ## Verification
 
-Install the package in a Python 3.10+ virtual environment as described in the [operator manual](docs/run-one-slot.md). The matching suite compiles the two reference encoders with a C++20 compiler. For the reviewed baseline, use WsprryPi at `195c138e57d239e1fab612511197f973b94d6be2` and WsprryPico at `61dad03f53f8e1e07a131aa8c790f3aa8c07efc6`. The paths can be supplied explicitly.
+Install the package in a Python 3.10+ virtual environment as described in the [operator manual](docs/run-one-slot.md). The matching suite compiles the two reference encoders with a C++20 compiler. For the reviewed baseline, use WsprryPi at `8fe26584ec1e14022facd309550b6b6596191b68` and WsprryPico at `9b228c1a3511f4c2fa17389d47094adc212bc8dc`. The paths can be supplied explicitly.
 
 ```sh
 python -B tests/spot_matching/verify.py --pi ../WsprryPi --pico ../WsprryPico

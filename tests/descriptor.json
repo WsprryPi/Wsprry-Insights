@@ -2,9 +2,9 @@
   "contract": "wsprrypi.history-observation",
   "major": 1,
   "stream": {
-    "producer_boot": "11111111111111111111111111111111",
+    "executor_id": "33333333333333333333333333333333", "incarnation": "11111111111111111111111111111111",
     "stream_epoch": "2222222222222222",
-    "policy": 1
+    "policy": 2
   },
   "kind": "descriptor",
   "framing": "u32be_utf8_json_half_close",
@@ -17,8 +17,8 @@
     "json_depth": 16,
     "request_deadline_ms": 5000,
     "outstanding_requests": 1,
-    "retained_records": 256,
-    "retained_json_bytes": 4194304,
+    "retention_seconds": 604800,
+    "history_store_bytes": 268435456,
     "snapshot_contexts": 1,
     "handoff_entries": 64
   },
@@ -52,8 +52,8 @@
     }
   ],
   "window": {
-    "oldest_start": "01.00000001.11111111111111111111111111111111.2222222222222222.0000000000000000",
-    "head": "01.00000001.11111111111111111111111111111111.2222222222222222.0000000000000003"
+    "oldest_start": "01.00000002.11111111111111111111111111111111.2222222222222222.0000000000000000",
+    "head": "01.00000002.11111111111111111111111111111111.2222222222222222.0000000000000003"
   },
   "coverage": {
     "state": "continuous",

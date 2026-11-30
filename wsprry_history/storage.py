@@ -18,7 +18,7 @@ from .matching import (
     pi_frames,
     pico_frames,
 )
-from .observation import check_page, validate
+from .observation import check_page, native_expiry, pico_expiry, validate
 
 
 def canonical(value):
@@ -63,7 +63,11 @@ def initialize(db):
         if versions == [(1,), (2,), (3,), (4,), (5,)]:
             db.execute(Path(__file__).with_name("frequency_trends.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (6)")
-        elif versions != [(1,), (2,), (3,), (4,), (5,), (6,)]:
+            versions = [(1,), (2,), (3,), (4,), (5,), (6,)]
+        if versions == [(1,), (2,), (3,), (4,), (5,), (6,)]:
+            db.execute(Path(__file__).with_name("publication_gaps.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (7)")
+        elif versions != [(1,), (2,), (3,), (4,), (5,), (6,), (7,)]:
             raise ValueError("unsupported Insights database version")
 
 
@@ -122,7 +126,18 @@ def ingest(db, pi, docs):
     counts = Counter()
     with db.transaction():
         for doc in docs:
-            validate(doc, "page", "pico_page")
+            validate(doc, "page", "pico_page", "resync")
+            if doc["kind"] == "resync" or (doc["kind"] == "pico_page" and doc["pico"]["state"] == "expired"):
+                native = doc["kind"] == "resync"
+                if native:
+                    scope, previous, floor = native_expiry(doc, pi, doc["after"])
+                else:
+                    scope, previous, floor = pico_expiry(doc, pi, doc["pico"]["after"])
+                notice(db, pi, {"reason": "source_window", "scope": scope, "lane": "native" if native else "pico",
+                                "first_ordinal": previous + 1, "last_ordinal": floor,
+                                "publications": floor - previous})
+                counts["source_window"] += 1
+                continue
             check_page(doc, pi)
             native = doc["kind"] == "page"
             part = doc if native else doc["pico"]
@@ -137,7 +152,7 @@ def ingest(db, pi, docs):
 def ingest_row(db, pi, stream, row):
     """Project one validated producer publication inside the caller's transaction."""
     if stream is not None:
-        scope = f"01.{stream['policy']:08x}.{stream['producer_boot']}.{stream['stream_epoch']}"
+        scope = f"01.{stream['policy']:08x}.{stream['incarnation']}.{stream['stream_epoch']}"
         position = f"{scope}.{int(row['seq']):016x}"
         t = row.get("terminal")
         if not t:
@@ -153,7 +168,7 @@ def ingest_row(db, pi, stream, row):
         ):
             bind_publication(db, pi, position)
             return
-        key = ("pi", pi, stream["producer_boot"], c["key"]["run"], c["key"]["frame"])
+        key = ("pi", pi, row["process_boot"], c["key"]["run"], c["key"]["frame"])
         bind_publication(db, pi, position, key)
         ok = c["lifecycle"] == "finite_frame" and (
             t["outcome"],

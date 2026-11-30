@@ -25,7 +25,10 @@ int main(int argc, char** argv) {
     assert(decoded);
     const Route route{1,{192,0,2,1},{192,0,2,2},514};
     const Candidate grant{decoded->pico,decoded->pi,decoded->assignment,std::string(32,'e'),decoded->epoch,key,route,"fixture","Fixture"};
-    Receipts store(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize);
+    const auto clock = [] { return Receipts::ClockSample{"service-fixture",1700000000,0,true}; };
+    auto journal = std::make_shared<Receipts>(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize,
+                                              Receipts::Retention{clock,true,30720});
+    auto& store = *journal;
     assert(store.prepare(grant) && store.activate(grant,decoded->boot,decoded->generation));
     if (argc == 4) {
         // Retain original WSPR frame fields while giving each standalone vector a unique occurrence.
@@ -44,7 +47,7 @@ int main(int argc, char** argv) {
             sample[9][1] = occurrence;
             assert(store.receive(signed_data(sample,key),route));
         }
-        wsprrypi::history::Store native(grant.pi);
+        wsprrypi::history::Store native(grant.pi,journal);
         wsprrypi::history::Context simulated;
         const auto generation = native.admit(simulated);
         assert(generation);
@@ -62,12 +65,12 @@ int main(int argc, char** argv) {
         std::snprintf(occurrence,sizeof(occurrence),"%016x",i);
         packet[8] = std::to_string(i);
         packet[9][1] = occurrence;
-        assert(bool(store.receive(signed_data(packet,key),route)) == (i <= 2048));
+        assert(store.receive(signed_data(packet,key),route));
         auto page = Json::parse(store.observation(checkpoint));
         assert(page.at("state") == "ready");
         published += page.at("records").size();
         checkpoint = page.at("next");
     }
-    assert(published == 2049); // one boot and 2,048 accepted completions
-    std::cout << "2,048 receipts retained from empty; receipt 2,049 refused despite continuous reads\n";
+    assert(published == 2050); // one boot and 2,049 accepted completions
+    std::cout << "2,049 signed receipts accepted with an independently advancing reader\n";
 }

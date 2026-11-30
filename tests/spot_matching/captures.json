@@ -9,15 +9,15 @@
       "kind": "page",
       "major": 1,
       "more": false,
-      "next": "01.00000001.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000003",
+      "next": "01.00000002.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000003",
       "stream": {
-        "policy": 1,
-        "producer_boot": "f27954427b62a3ab7597647db6dcc73a",
+        "policy": 2,
+        "executor_id": "123456789012345678901234567890ab", "incarnation": "f27954427b62a3ab7597647db6dcc73a",
         "stream_epoch": "afe1be4b6e24e6bb"
       },
       "window": {
-        "head": "01.00000001.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000003",
-        "oldest_start": "01.00000001.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000000"
+        "head": "01.00000002.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000003",
+        "oldest_start": "01.00000002.f27954427b62a3ab7597647db6dcc73a.afe1be4b6e24e6bb.0000000000000000"
       },
       "records": [
         {
@@ -117,7 +117,7 @@
           },
           "kind": "context",
           "phase": "admitted",
-          "seq": "1"
+          "process_boot": "f27954427b62a3ab7597647db6dcc73a", "seq": "1"
         },
         {
           "context": {
@@ -216,11 +216,11 @@
           },
           "kind": "context",
           "phase": "started",
-          "seq": "2"
+          "process_boot": "f27954427b62a3ab7597647db6dcc73a", "seq": "2"
         },
         {
           "kind": "terminal",
-          "seq": "3",
+          "process_boot": "f27954427b62a3ab7597647db6dcc73a", "seq": "3",
           "terminal": {
             "cleanup": "confirmed",
             "context": {
@@ -368,15 +368,15 @@
       "kind": "page",
       "major": 1,
       "more": false,
-      "next": "01.00000001.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000003",
+      "next": "01.00000002.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000003",
       "stream": {
-        "policy": 1,
-        "producer_boot": "8ae400720a7a2d13f45a85374014c8ae",
+        "policy": 2,
+        "executor_id": "123456789012345678901234567890ab", "incarnation": "8ae400720a7a2d13f45a85374014c8ae",
         "stream_epoch": "6fa2766e2363043f"
       },
       "window": {
-        "head": "01.00000001.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000003",
-        "oldest_start": "01.00000001.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000000"
+        "head": "01.00000002.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000003",
+        "oldest_start": "01.00000002.8ae400720a7a2d13f45a85374014c8ae.6fa2766e2363043f.0000000000000000"
       },
       "records": [
         {
@@ -476,7 +476,7 @@
           },
           "kind": "context",
           "phase": "admitted",
-          "seq": "1"
+          "process_boot": "8ae400720a7a2d13f45a85374014c8ae", "seq": "1"
         },
         {
           "context": {
@@ -575,11 +575,11 @@
           },
           "kind": "context",
           "phase": "started",
-          "seq": "2"
+          "process_boot": "8ae400720a7a2d13f45a85374014c8ae", "seq": "2"
         },
         {
           "kind": "terminal",
-          "seq": "3",
+          "process_boot": "8ae400720a7a2d13f45a85374014c8ae", "seq": "3",
           "terminal": {
             "cleanup": "confirmed",
             "context": {
@@ -727,15 +727,15 @@
       "kind": "page",
       "major": 1,
       "more": false,
-      "next": "01.00000001.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000003",
+      "next": "01.00000002.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000003",
       "stream": {
-        "policy": 1,
-        "producer_boot": "c55499c8ecf502321adba57dbd390997",
+        "policy": 2,
+        "executor_id": "123456789012345678901234567890ab", "incarnation": "c55499c8ecf502321adba57dbd390997",
         "stream_epoch": "f56e497674ec1c53"
       },
       "window": {
-        "head": "01.00000001.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000003",
-        "oldest_start": "01.00000001.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000000"
+        "head": "01.00000002.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000003",
+        "oldest_start": "01.00000002.c55499c8ecf502321adba57dbd390997.f56e497674ec1c53.0000000000000000"
       },
       "records": [
         {
@@ -835,7 +835,7 @@
           },
           "kind": "context",
           "phase": "admitted",
-          "seq": "1"
+          "process_boot": "c55499c8ecf502321adba57dbd390997", "seq": "1"
         },
         {
           "context": {
@@ -934,11 +934,11 @@
           },
           "kind": "context",
           "phase": "started",
-          "seq": "2"
+          "process_boot": "c55499c8ecf502321adba57dbd390997", "seq": "2"
         },
         {
           "kind": "terminal",
-          "seq": "3",
+          "process_boot": "c55499c8ecf502321adba57dbd390997", "seq": "3",
           "terminal": {
             "cleanup": "confirmed",
             "context": {
@@ -1086,15 +1086,15 @@
       "kind": "page",
       "major": 1,
       "more": false,
-      "next": "01.00000001.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000003",
+      "next": "01.00000002.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000003",
       "stream": {
-        "policy": 1,
-        "producer_boot": "03f861f168d11124c29e200aaf83a03b",
+        "policy": 2,
+        "executor_id": "123456789012345678901234567890ab", "incarnation": "03f861f168d11124c29e200aaf83a03b",
         "stream_epoch": "b51c7864cf455ce6"
       },
       "window": {
-        "head": "01.00000001.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000003",
-        "oldest_start": "01.00000001.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000000"
+        "head": "01.00000002.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000003",
+        "oldest_start": "01.00000002.03f861f168d11124c29e200aaf83a03b.b51c7864cf455ce6.0000000000000000"
       },
       "records": [
         {
@@ -1194,7 +1194,7 @@
           },
           "kind": "context",
           "phase": "admitted",
-          "seq": "1"
+          "process_boot": "03f861f168d11124c29e200aaf83a03b", "seq": "1"
         },
         {
           "context": {
@@ -1293,11 +1293,11 @@
           },
           "kind": "context",
           "phase": "started",
-          "seq": "2"
+          "process_boot": "03f861f168d11124c29e200aaf83a03b", "seq": "2"
         },
         {
           "kind": "terminal",
-          "seq": "3",
+          "process_boot": "03f861f168d11124c29e200aaf83a03b", "seq": "3",
           "terminal": {
             "cleanup": "confirmed",
             "context": {
@@ -1445,15 +1445,15 @@
       "kind": "page",
       "major": 1,
       "more": false,
-      "next": "01.00000001.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000006",
+      "next": "01.00000002.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000006",
       "stream": {
-        "policy": 1,
-        "producer_boot": "f1efef914df0e6cd9ed81de06b77f06a",
+        "policy": 2,
+        "executor_id": "123456789012345678901234567890ab", "incarnation": "f1efef914df0e6cd9ed81de06b77f06a",
         "stream_epoch": "6734db6d9f321fc0"
       },
       "window": {
-        "head": "01.00000001.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000006",
-        "oldest_start": "01.00000001.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000000"
+        "head": "01.00000002.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000006",
+        "oldest_start": "01.00000002.f1efef914df0e6cd9ed81de06b77f06a.6734db6d9f321fc0.0000000000000000"
       },
       "records": [
         {
@@ -1553,7 +1553,7 @@
           },
           "kind": "context",
           "phase": "admitted",
-          "seq": "1"
+          "process_boot": "f1efef914df0e6cd9ed81de06b77f06a", "seq": "1"
         },
         {
           "context": {
@@ -1652,11 +1652,11 @@
           },
           "kind": "context",
           "phase": "started",
-          "seq": "2"
+          "process_boot": "f1efef914df0e6cd9ed81de06b77f06a", "seq": "2"
         },
         {
           "kind": "terminal",
-          "seq": "3",
+          "process_boot": "f1efef914df0e6cd9ed81de06b77f06a", "seq": "3",
           "terminal": {
             "cleanup": "confirmed",
             "context": {
@@ -1890,7 +1890,7 @@
           },
           "kind": "context",
           "phase": "admitted",
-          "seq": "4"
+          "process_boot": "f1efef914df0e6cd9ed81de06b77f06a", "seq": "4"
         },
         {
           "context": {
@@ -1989,11 +1989,11 @@
           },
           "kind": "context",
           "phase": "started",
-          "seq": "5"
+          "process_boot": "f1efef914df0e6cd9ed81de06b77f06a", "seq": "5"
         },
         {
           "kind": "terminal",
-          "seq": "6",
+          "process_boot": "f1efef914df0e6cd9ed81de06b77f06a", "seq": "6",
           "terminal": {
             "cleanup": "confirmed",
             "context": {
@@ -2142,7 +2142,7 @@
     "kind": "page",
     "major": 1,
     "more": false,
-    "next": "01.00000001.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000006",
+    "next": "01.00000002.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000006",
     "records": [
       {
         "context": {
@@ -2241,7 +2241,7 @@
         },
         "kind": "context",
         "phase": "admitted",
-        "seq": "1"
+        "process_boot": "e4846ef0cfd984f06323634b3ec1c598", "seq": "1"
       },
       {
         "context": {
@@ -2340,11 +2340,11 @@
         },
         "kind": "context",
         "phase": "started",
-        "seq": "2"
+        "process_boot": "e4846ef0cfd984f06323634b3ec1c598", "seq": "2"
       },
       {
         "kind": "terminal",
-        "seq": "3",
+        "process_boot": "e4846ef0cfd984f06323634b3ec1c598", "seq": "3",
         "terminal": {
           "cleanup": "confirmed",
           "context": {
@@ -2578,7 +2578,7 @@
         },
         "kind": "context",
         "phase": "admitted",
-        "seq": "4"
+        "process_boot": "e4846ef0cfd984f06323634b3ec1c598", "seq": "4"
       },
       {
         "context": {
@@ -2677,11 +2677,11 @@
         },
         "kind": "context",
         "phase": "started",
-        "seq": "5"
+        "process_boot": "e4846ef0cfd984f06323634b3ec1c598", "seq": "5"
       },
       {
         "kind": "terminal",
-        "seq": "6",
+        "process_boot": "e4846ef0cfd984f06323634b3ec1c598", "seq": "6",
         "terminal": {
           "cleanup": "confirmed",
           "context": {
@@ -2820,13 +2820,13 @@
       }
     ],
     "stream": {
-      "policy": 1,
-      "producer_boot": "e4846ef0cfd984f06323634b3ec1c598",
+      "policy": 2,
+      "executor_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "incarnation": "e4846ef0cfd984f06323634b3ec1c598",
       "stream_epoch": "5af26e2d6b08e4ee"
     },
     "window": {
-      "head": "01.00000001.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000006",
-      "oldest_start": "01.00000001.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000000"
+      "head": "01.00000002.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000006",
+      "oldest_start": "01.00000002.e4846ef0cfd984f06323634b3ec1c598.5af26e2d6b08e4ee.0000000000000000"
     }
   },
   "pico": {
@@ -3139,7 +3139,7 @@
     "kind": "page",
     "major": 1,
     "more": false,
-    "next": "01.00000001.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000006",
+    "next": "01.00000002.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000006",
     "records": [
       {
         "context": {
@@ -3238,7 +3238,7 @@
         },
         "kind": "context",
         "phase": "admitted",
-        "seq": "1"
+        "process_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f", "seq": "1"
       },
       {
         "context": {
@@ -3337,11 +3337,11 @@
         },
         "kind": "context",
         "phase": "started",
-        "seq": "2"
+        "process_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f", "seq": "2"
       },
       {
         "kind": "terminal",
-        "seq": "3",
+        "process_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f", "seq": "3",
         "terminal": {
           "cleanup": "confirmed",
           "context": {
@@ -3577,7 +3577,7 @@
         },
         "kind": "context",
         "phase": "admitted",
-        "seq": "4"
+        "process_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f", "seq": "4"
       },
       {
         "context": {
@@ -3676,11 +3676,11 @@
         },
         "kind": "context",
         "phase": "started",
-        "seq": "5"
+        "process_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f", "seq": "5"
       },
       {
         "kind": "terminal",
-        "seq": "6",
+        "process_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f", "seq": "6",
         "terminal": {
           "cleanup": "confirmed",
           "context": {
@@ -3821,13 +3821,13 @@
       }
     ],
     "stream": {
-      "policy": 1,
-      "producer_boot": "aed7cd7a0baa6bde8757c5ab3e45c66f",
+      "policy": 2,
+      "executor_id": "123456789012345678901234567890ab", "incarnation": "aed7cd7a0baa6bde8757c5ab3e45c66f",
       "stream_epoch": "f37aa071f7532e07"
     },
     "window": {
-      "head": "01.00000001.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000006",
-      "oldest_start": "01.00000001.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000000"
+      "head": "01.00000002.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000006",
+      "oldest_start": "01.00000002.aed7cd7a0baa6bde8757c5ab3e45c66f.f37aa071f7532e07.0000000000000000"
     }
   }
 }

@@ -35,7 +35,7 @@ def inputs():
             "pico",
         )
     }
-    snap.update(kind="snapshot", state="ready", active=[])
+    snap.update(kind="snapshot", state="ready", process_boot=native["records"][0]["process_boot"], active=[])
     row = pico["pico"]["records"][1]
     config = {
         "pi": PI,
@@ -280,6 +280,75 @@ class Transmission(unittest.TestCase):
         return central.accept(
             self.db, batch or self.batch, bearer or self.bearer, FENCE
         )
+
+    def test_source_window_checkpoint_rollback_restart_and_collector(self):
+        import sqlite3
+        from wsprry_history import observation, storage
+
+        lane = "pico"
+        original = self.docs["read_pico"]["pico"]
+        scope = original["head"].rsplit(".",1)[0]
+        token = lambda n: f"{scope}.{n}"
+        policy = wire.digest(self.config)
+        # An existing checkpoint can predate the producer's ordinal metadata.
+        with self.q.db:
+            self.q.db.execute("DELETE FROM publication_cursor WHERE lane=?", (lane,))
+            self.q.db.execute("UPDATE checkpoint SET pos=?,policy=? WHERE lane=?", (token(100),policy,lane))
+        def expiry(previous, floor, head):
+            window = dict(pi=PI, origin=token(floor), head=token(head), floor_ordinal=str(floor),
+                          head_ordinal=str(head))
+            self.docs["describe"]["pico"].update(window)
+            self.docs["read_pico"]["pico"] = dict(window,state="expired",after=token(previous),
+                                                   after_ordinal=str(previous))
+            return read(self.config,self.docs,lane,*self.q.checkpoint(lane))
+
+        first = expiry(100,140,141)
+        self.q.db.execute("CREATE TRIGGER fail_resume BEFORE INSERT ON checkpoint BEGIN SELECT RAISE(ABORT,'fixture'); END")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.q.save(first,1240)
+        self.assertEqual(self.q.checkpoint(lane),(token(100),policy))
+        self.assertFalse(any(r["body"].get("reason") == "source_window" for r in self.q.batch(1240)["records"]))
+        self.q.db.execute("DROP TRIGGER fail_resume")
+        self.q.save(first,1240)
+        with self.assertRaises(ValueError):
+            self.q.save(first,1240)
+        again = spool.Spool(self.q.path,PI,floor=0)
+        self.addCleanup(again.db.close)
+        self.assertEqual(again.checkpoint(lane),(token(140),policy))
+        capture = copy.deepcopy(self.docs["read_pico"])
+        storage.ingest(self.db,PI,[capture,capture])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM wsprry_history.observation_notice WHERE evidence->>'reason'='source_window'").fetchone()[0],1)
+        # Retry a committed delivery after a restart and a lost central reply.
+        batch = again.batch(1241)
+        ack = self.send(batch)
+        self.assertEqual(self.send(batch),ack)
+        again.acknowledge(batch,ack,1241)
+        next_gap = expiry(140,150,151)
+        self.q.save(next_gap,1242)
+        row = copy.deepcopy(original["records"][1])
+        row["position"] = token(151)
+        window = {k:v for k,v in self.docs["describe"]["pico"].items()
+                  if k in ("pi","origin","head","floor_ordinal","head_ordinal")}
+        self.docs["read_pico"]["pico"] = dict(window,state="ready",after=token(150),after_ordinal="150",
+                                              next=token(151),next_ordinal="151",records=[row])
+        self.q.save(read(self.config,self.docs,lane,*self.q.checkpoint(lane)),1243)
+        batch = self.q.batch(1244)
+        self.assertEqual(self.send(batch),self.send(batch))
+        losses = self.db.execute("""SELECT h.detail FROM wsprry_history.station_health h
+            JOIN wsprry_history.delivery d USING(pi,id) WHERE d.kind='loss' AND h.detail->>'reason'='source_window'
+            ORDER BY (h.detail->>'first_ordinal')::bigint""").fetchall()
+        self.assertEqual([(r["first_ordinal"],r["last_ordinal"],r["publications"]) for (r,) in losses],
+                         [(101,140,40),(141,150,10)])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM wsprry_history.publication_binding WHERE position=%s",
+                                         (token(151),)).fetchone()[0],1)
+        report = self.db.execute("""SELECT first_ordinal,last_ordinal,missing_publications,missed_transmissions
+            FROM wsprry_history.publication_gaps WHERE pi=%s ORDER BY first_ordinal""",(PI,)).fetchall()
+        self.assertEqual(report, [(101,140,40,None),(141,150,10,None)])
+        for field,value in (("pi","0"*32),("after_ordinal","151"),("head_ordinal","0"),("next_ordinal","152")):
+            bad = copy.deepcopy(self.docs["read_pico"])
+            bad["pico"][field] = value
+            with self.assertRaises(ValueError):
+                observation.check_page(bad,PI,token(150))
 
     def test_lost_ack_multiple_origins_and_undated(self):
         result = self.send()

@@ -27,7 +27,7 @@ class ProducerFixtures(unittest.TestCase):
         data = (handoff / "fixtures.json").read_bytes()
         if (
             hashlib.sha256(data).hexdigest()
-            != "f373167f050499aff18bfad35fc9e7149dc5db070a65258c41f7f91e05648a54"
+            != "0f33a2d018c99037b0a08c998fe985e94b2aeb7aa168e41937c7844f7ef8da04"
         ):
             raise AssertionError("use the fixture corpus at the reviewed WsprryPi pin")
         cls.fixtures = json.loads(data)
@@ -156,7 +156,7 @@ class Foundation(unittest.TestCase):
             body#>>'{terminal_observed,realtime,value,ns}' FROM wsprry_history.frequency_evidence
             JOIN wsprry_history.completed USING(frame_key,digest) WHERE backend IS NOT NULL""").fetchall()
         self.assertEqual(values, [(int(upper), upper, upper, upper, "1")] * 2)
-        previous = native["stream"]["producer_boot"]
+        previous = native["records"][0]["process_boot"]
         reboot = json.loads(json.dumps(native).replace(previous, "4" * 32))
         original = remote["pico"]["head"].split(".")[1]
         reset = json.loads(json.dumps(remote).replace("01." + original, "01." + "8" * 32))
@@ -176,6 +176,7 @@ class Foundation(unittest.TestCase):
         c["frequency"]["value"]["meaning"] = "dfcw_dot"
         receipt = remote["pico"]["records"][1]
         remote["pico"].update(records=[receipt], next=receipt["position"])
+        collector.receipt_page(remote["pico"])
         receipt["completion"].update(mode="qrss", frame=None)
         storage.ingest(self.db, collector.PI, [native, remote])
         self.assertEqual(self.count("completed"), 2)
@@ -290,7 +291,7 @@ class Foundation(unittest.TestCase):
         native.update(next=native["next"].rsplit(".", 1)[0] + ".0000000000000002", more=True)
         storage.ingest(self.db, collector.PI, [native])
         self.assertEqual(self.count("completed"), 0)
-        idle = dict(collector.descriptor(*collector.examples()), kind="snapshot", state="ready", active=[])
+        idle = dict(collector.descriptor(*collector.examples()), kind="snapshot", state="ready", process_boot="a"*32, active=[])
         for key in ("executor_id", "units", "framing", "limits"):
             idle.pop(key)
         observation.validate(idle, "snapshot")
@@ -302,11 +303,14 @@ class Foundation(unittest.TestCase):
         _, remote = collector.examples()
         row = remote["pico"]["records"][1]
         remote["pico"].update(records=[row], next=row["position"])
+        collector.receipt_page(remote["pico"])
         storage.ingest(self.db, collector.PI, [remote])
         row["pi"] = "9" * 32
+        remote["pico"]["pi"] = row["pi"]
         storage.ingest(self.db, row["pi"], [remote])
         self.assertEqual(self.count("completed"), 1)
         row.update(pi="8" * 32, boot_generation="0" * 15 + "2")
+        remote["pico"]["pi"] = row["pi"]
         storage.ingest(self.db, row["pi"], [remote])
         self.assertEqual(self.count("completed"), 0)
         self.assertEqual(self.count("frequency_evidence"), 0)
@@ -318,6 +322,7 @@ class Foundation(unittest.TestCase):
         del row["completion"]
         row.update(kind="gap", gap={"reason": "overflow", "missing_at_receipt": [["2", "1"]]})
         remote["pico"].update(records=[row], next=row["position"])
+        collector.receipt_page(remote["pico"])
         with self.assertRaisesRegex(ValueError, "missing ranges"):
             storage.ingest(self.db, collector.PI, [remote])
         self.assertEqual(self.count("observation_notice"), 0)
@@ -326,6 +331,7 @@ class Foundation(unittest.TestCase):
         del row["gap"], row["boot_generation"]
         row.update(kind="incomplete_frame", coverage="unknown", position=row["position"][:-1] + "3")
         remote["pico"].update(next=row["position"])
+        collector.receipt_page(remote["pico"])
         storage.ingest(self.db, collector.PI, [remote, remote])
         self.assertEqual(self.count("observation_notice"), 2)
         self.assertEqual(self.count("completed"), 0)

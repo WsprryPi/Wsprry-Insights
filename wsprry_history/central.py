@@ -165,6 +165,11 @@ def validate_record(pi, r):
         wire.check(body["reason"] in ("initial", "policy_change", "expired", "reset"))
         if body["previous"] is not None:
             wire.position(lane, body["previous"])
+    elif kind == "loss" and body.get("reason") == "source_window" and "first_ordinal" in body:
+        wire.fields(body, "reason first_ordinal last_ordinal publications")
+        first, last, count = (body[k] for k in ("first_ordinal", "last_ordinal", "publications"))
+        wire.check(all(type(n) is int for n in (first, last, count))
+                   and 1 <= first <= last <= wire.position(lane, pos)[1] and count == last-first+1)
     else:
         wire.check(kind in ("excluded", "loss"))
         wire.fields(body, "first reason" if kind == "loss" else "first")
@@ -230,6 +235,9 @@ def accept(db, batch, bearer, fence):
                             "INSERT INTO wsprry_history.station_health VALUES (%s,%s,%s)",
                             (pi, ident, Jsonb(rec["body"])),
                         )
+                    if rec["kind"] == "loss" and rec["body"].get("reason") == "source_window" and "first_ordinal" in rec["body"]:
+                        scope, _ = wire.position(rec["lane"],rec["position"])
+                        storage.notice(db,pi,dict(rec["body"],scope=scope,lane=rec["lane"]))
                     status = "accepted"
                 elif db.execute(
                     "SELECT digest FROM wsprry_history.delivery WHERE pi=%s AND id=%s",

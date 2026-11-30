@@ -296,6 +296,9 @@ def forward():
         )
         sender.start()
         while sender.is_alive():
+            if spool.draining():
+                time.sleep(0.25)
+                continue
             more = False
             for lane in wire.LANES:
                 try:

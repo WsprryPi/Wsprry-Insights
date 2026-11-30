@@ -138,7 +138,7 @@ def pages(stream):
         body = line.removesuffix(b"\n")
         if len(body) > MAX_BODY:
             raise ValueError("observation page exceeds the wire limit")
-        yield validate(load_observation(body), "page", "pico_page")
+        yield validate(load_observation(body), "page", "pico_page", "resync")
 
 
 def verify_inode(st, group, mode, is_socket=False):
@@ -239,10 +239,10 @@ def position_order(token):
 
 def check_native_window(desc):
     stream = desc["stream"]
-    native_scope = f"01.{stream['policy']:08x}.{stream['producer_boot']}.{stream['stream_epoch']}"
+    native_scope = f"01.{stream['policy']:08x}.{stream['incarnation']}.{stream['stream_epoch']}"
     oldest_scope, oldest = position_order(desc["window"]["oldest_start"])
     head_scope, head = position_order(desc["window"]["head"])
-    if oldest_scope != native_scope or head_scope != native_scope or not 0 <= head - oldest <= 256:
+    if oldest_scope != native_scope or head_scope != native_scope or head < oldest:
         raise ValueError("descriptor window differs from native stream")
     return oldest
 
@@ -271,6 +271,45 @@ def check_pico_terminal(completion):
             raise ValueError("inconsistent Pico frame slot or frequency")
 
 
+def pico_coordinates(part, pi, *points):
+    """Check ordering in both coordinate systems, including equality at each endpoint."""
+    if part["pi"] != pi:
+        raise ValueError("receipt window differs from enrolled Pi")
+    scope, head = position_order(part["head"])
+    coords = [(0, 0)]
+    for token, ordinal in (("origin", "floor_ordinal"), ("head", "head_ordinal"), *points):
+        binding, number = position_order(part[token])
+        if binding != scope:
+            raise ValueError("receipt position differs from window scope")
+        coords.append((number, int(part[ordinal])))
+    for (n, count), (m, total) in pairwise(sorted(coords)):
+        if not 0 <= total-count <= m-n or (m == n) != (total == count):
+            raise ValueError("inconsistent publication ordinal")
+    floor = position_order(part["origin"])[1]
+    if floor > head:
+        raise ValueError("receipt floor exceeds head")
+    return scope, floor, head
+
+
+def native_expiry(doc, pi, submitted):
+    floor = check_native_window(doc)
+    scope, pos = position_order(submitted)
+    floor_scope, _ = position_order(doc["window"]["oldest_start"])
+    if (doc["stream"]["executor_id"] != pi or doc["reason"] != "position_expired"
+            or scope != floor_scope or doc["after"] != submitted or pos >= floor):
+        raise ValueError("unverified native expiry")
+    return scope, pos, floor
+
+
+def pico_expiry(doc, pi, submitted):
+    part = doc["pico"]
+    scope, floor, _ = pico_coordinates(part, pi, ("after", "after_ordinal"))
+    if (part["state"] != "expired" or part["after"] != submitted
+            or not position_order(submitted)[1] < floor):
+        raise ValueError("unverified receipt expiry")
+    return scope, int(part["after_ordinal"]), int(part["floor_ordinal"])
+
+
 def check_page(doc, pi, after=None):
     native = doc["kind"] == "page"
     part = doc if native else doc["pico"]
@@ -282,9 +321,17 @@ def check_page(doc, pi, after=None):
     if scope != next_scope or end > last:
         raise ValueError("page cursor outside its stream")
     if native:
+        if doc["stream"]["executor_id"] != pi:
+            raise ValueError("native stream differs from enrolled Pi")
         oldest = check_native_window(doc)
         if end < oldest or doc["more"] != (end < last):
             raise ValueError("inconsistent native replay window")
+    else:
+        _, oldest, _ = pico_coordinates(part, pi, ("after", "after_ordinal"), ("next", "next_ordinal"))
+        requested_position = position_order(part["after"])[1]
+        if (after is not None and part["after"] != after or requested_position < oldest or requested_position > end
+                or int(part["next_ordinal"]) - int(part["after_ordinal"]) != len(part["records"])):
+            raise ValueError("receipt page does not continue the requested position")
     seqs = []
     for r in part["records"]:
         if native:
@@ -305,15 +352,15 @@ def check_page(doc, pi, after=None):
             if r["kind"] == "completion":
                 check_pico_terminal(r["completion"])
             seqs.append(seq)
-    if (not seqs and end != last) or (seqs and seqs[0] <= (oldest if native else 0)):
+    if (not seqs and end != last) or (seqs and seqs[0] <= (oldest if native else requested_position)):
         raise ValueError("records outside retained replay window")
-    if seqs and (seqs[-1] != end or any(b != a + 1 for a, b in pairwise(seqs))):
+    if seqs and (seqs[-1] != end or any((b != a + 1 if native else b <= a) for a, b in pairwise(seqs))):
         raise ValueError("discontinuous record sequence")
     if after is not None:
         origin, first = position_order(after)
         if (
             origin != scope
-            or (seqs and seqs[0] != first + 1)
+            or (native and seqs and seqs[0] != first + 1)
             or (not seqs and (end != first or end != last))
         ):
             raise ValueError("page does not continue the requested position")
@@ -322,18 +369,19 @@ def check_page(doc, pi, after=None):
 
 def capture(pi, native_position=None, pico_position=None, exchange=request):
     desc = validate(exchange("describe"), "descriptor")
-    if desc["executor_id"] != pi:
+    if desc["executor_id"] != pi or desc["stream"]["executor_id"] != pi:
         raise ValueError("descriptor differs from enrolled Pi")
     oldest = check_native_window(desc)
     if desc["sources"][-1]["state"] != desc["pico"]["state"]:
         raise ValueError("descriptor disagrees on Pico availability")
-    streams = [("read", native_position or desc["window"]["oldest_start"], desc["window"]["head"])]
+    scope, _ = position_order(desc["window"]["head"])
+    streams = [("read", native_position or scope+".0000000000000000", desc["window"]["head"])]
     if desc["pico"]["state"] == "available":
         pico = desc["pico"]
         scope = "01." + pico["incarnation"]
-        if pico["origin"] != scope + ".0" or position_order(pico["head"])[0] != scope:
+        if pico_coordinates(pico, pi)[0] != scope:
             raise ValueError("descriptor window differs from Pico incarnation")
-        streams.append(("read_pico", pico_position or desc["pico"]["origin"], desc["pico"]["head"]))
+        streams.append(("read_pico", pico_position or scope + ".0", desc["pico"]["head"]))
     else:
         if pico_position is not None:
             raise ValueError("cannot resume unavailable Pico receipt stream")
@@ -342,10 +390,26 @@ def capture(pi, native_position=None, pico_position=None, exchange=request):
         target_scope, stop = position_order(target)
         previous_head = stop
         resume_scope, resume = position_order(cursor)
-        if resume_scope != target_scope or not (oldest if op == "read" else 0) <= resume <= stop:
+        if resume_scope != target_scope or not 0 <= resume <= stop:
             raise ValueError("resume position outside the described stream")
         while True:
-            doc = validate(exchange(op, cursor), "page" if op == "read" else "pico_page")
+            doc = validate(exchange(op, cursor), *(("page", "resync") if op == "read" else ("pico_page",)))
+            if doc["kind"] == "resync":
+                native_expiry(doc, pi, cursor)
+                if position_order(doc["window"]["head"])[1] < previous_head:
+                    raise ValueError("observation head regressed during capture")
+                cursor = doc["window"]["oldest_start"]
+                previous_head = position_order(doc["window"]["head"])[1]
+                yield doc
+                continue
+            if op == "read_pico" and doc["pico"]["state"] == "expired":
+                pico_expiry(doc, pi, cursor)
+                if position_order(doc["pico"]["head"])[1] < previous_head:
+                    raise ValueError("observation head regressed during capture")
+                cursor = doc["pico"]["origin"]
+                previous_head = position_order(doc["pico"]["head"])[1]
+                yield doc
+                continue
             cursor = check_page(doc, pi, cursor)
             scope, n = position_order(cursor)
             if scope != target_scope:

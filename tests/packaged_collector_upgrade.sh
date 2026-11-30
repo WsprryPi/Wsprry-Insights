@@ -80,7 +80,7 @@ interrupt 1
 [[ $(schema) == 3 && ! -L /opt/wsprry-history ]]
 systemctl is-active --quiet "$unit"
 interrupt 3
-[[ $(schema) == 6 && -f "$etc/collector-pending.hold" ]]
+[[ $(schema) == 7 && -f "$etc/collector-pending.hold" ]]
 systemctl daemon-reload
 systemctl start "$unit"
 [[ $(systemctl show -P ActiveState "$unit") == inactive ]]
@@ -96,4 +96,4 @@ cmp "$work/before" "$work/after"
 for table in frame_evidence receipt publication_binding spot station station_key; do
     printf 'Preserved %s %s rows\n' "$(db -c "SELECT count(*) FROM wsprry_history.$table")" "$table"
 done
-echo 'Populated manual v3 to v6, staged and committed interruptions, durable writer hold, credentials, evidence, publications, and service recovery passed.'
+echo 'Populated manual v3 to v7, staged and committed interruptions, durable writer hold, credentials, evidence, publications, and service recovery passed.'

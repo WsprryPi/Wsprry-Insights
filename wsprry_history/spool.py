@@ -50,11 +50,22 @@ class Spool:
               CREATE TABLE IF NOT EXISTS delivery_attempt(singleton INTEGER PRIMARY KEY, revision TEXT, status TEXT);
               CREATE TABLE IF NOT EXISTS delivery_selection(singleton INTEGER PRIMARY KEY, revision TEXT);
               CREATE INDEX IF NOT EXISTS queue_origin ON queue(origin,seq);""")
+            self.db.execute("BEGIN IMMEDIATE")
+            if not self.db.execute("SELECT 1 FROM sqlite_schema WHERE name='publication_cursor'").fetchone():
+                # Capture is quiescent throughout the switch. Old deliveries keep their
+                # original bytes and IDs until the still-compatible collector accepts them.
+                self.db.execute("""CREATE TABLE publication_cursor(lane TEXT PRIMARY KEY,pos TEXT NOT NULL,
+                    ordinal INTEGER NOT NULL,head TEXT NOT NULL,head_ordinal INTEGER NOT NULL)""")
+                self.db.execute("CREATE TABLE cutover(singleton INTEGER PRIMARY KEY,through_seq INTEGER NOT NULL)")
+                self.db.execute("INSERT INTO cutover SELECT 1,coalesce(max(seq),0) FROM queue")
             self.db.execute(
                 "INSERT INTO identity SELECT ? WHERE NOT EXISTS(SELECT 1 FROM identity)",
                 (pi,),
             )
             wire.check(self.db.execute("SELECT pi FROM identity").fetchall() == [(pi,)])
+
+    def draining(self):
+        return self.db.execute("SELECT EXISTS(SELECT 1 FROM queue,cutover WHERE seq<=through_seq)").fetchone()[0] == 1
 
     def checkpoint(self, lane):
         row = self.db.execute(
@@ -98,7 +109,7 @@ class Spool:
         policy = reply["policy"]
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            wire.check(self.checkpoint(lane) == (after, old_policy))
+            wire.check(not self.draining() and self.checkpoint(lane) == (after, old_policy))
             used, physical = self.usage()
             room = shutil.disk_usage(self.path.parent).free
             overhead = 8 * len(wire.encode(reply)) + 64 * 1024
@@ -107,6 +118,16 @@ class Spool:
             )
             if room < overhead or physical + overhead > self.total:
                 raise OSError("spool bookkeeping capacity exhausted")
+            previous, first, following, high = reply["ordinals"]
+            saved = self.db.execute("SELECT pos,ordinal,head,head_ordinal FROM publication_cursor WHERE lane=?",
+                                    (lane,)).fetchone()
+            if saved and reply["reason"] in ("retained", "expired"):
+                wire.check(saved[:2] == (after, previous))
+                old = wire.position(lane, saved[2])[1]
+                new = wire.position(lane, reply["head"])[1]
+                wire.check(0 <= high-saved[3] <= new-old and (new == old) == (high == saved[3]))
+            self.db.execute("INSERT OR REPLACE INTO publication_cursor VALUES(?,?,?,?,?)",
+                            (lane, reply["next"], following, reply["head"], high))
             if reply["reason"] != "retained":
                 self.put(
                     lane,
@@ -117,20 +138,10 @@ class Spool:
                     now,
                 )
             scope, start = wire.position(lane, reply["start"])
-            if reply["reason"] in ("initial", "expired"):
-                previous = wire.position(lane, after)[1] if after else 0
-                if previous < start:
-                    self.put(
-                        lane,
-                        "loss",
-                        reply["start"],
-                        policy,
-                        {
-                            "first": wire.token(lane, scope, previous + 1),
-                            "reason": "source_window",
-                        },
-                        now,
-                    )
+            if reply["reason"] in ("initial", "expired") and first > previous:
+                self.put(lane, "loss", reply["start"], policy,
+                         {"reason": "source_window", "first_ordinal": previous + 1,
+                          "last_ordinal": first, "publications": first - previous}, now)
             if reply["items"] and not ordinary:
                 self.put(
                     lane,
@@ -201,6 +212,8 @@ class Spool:
 
     def unavailable(self, lane, now):
         with self.db:
+            if self.draining():
+                return
             pos, policy = self.checkpoint(lane)
             record = self.db.execute(
                 "SELECT health,reported,unknown_loss FROM checkpoint WHERE lane=?",
@@ -242,6 +255,9 @@ class Spool:
         # Replace a bounded set of expired evidence with explicit range markers in
         # the same transaction. Keep loss/boundary witnesses until delivery.
         with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.draining():
+                return 0
             rows = self.db.execute(
                 "SELECT seq,payload FROM queue WHERE created<=? AND json_extract(CAST(payload AS TEXT),'$.position') IS NOT NULL AND json_extract(CAST(payload AS TEXT),'$.kind') IN ('event','excluded','health') ORDER BY seq LIMIT 64",
                 (now - MAX_AGE,),
@@ -334,6 +350,8 @@ class Spool:
                         "UPDATE queue SET retry=? WHERE id=?", (now + 300, rec["id"])
                     )
 
+            self.db.execute("UPDATE cutover SET through_seq=0 WHERE through_seq>0 AND NOT EXISTS"
+                            "(SELECT 1 FROM queue WHERE seq<=cutover.through_seq)")
             accepted = [r for r in rows if r["status"] == "accepted"]
             self.db.execute("INSERT OR REPLACE INTO delivery_attempt VALUES(1,?,?)",
                             (revision, "accepted" if len(accepted) == len(rows) else "withheld"))
