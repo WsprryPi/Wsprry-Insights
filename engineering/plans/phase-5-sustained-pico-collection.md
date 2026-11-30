@@ -2,6 +2,8 @@
 
 Qualify one physical Pico through its enrolled Pi, the Insights station queue, PostgreSQL, and the transmission timeline. Use the paired retention tests to establish behavior beyond the 2,048-receipt trial ceiling. Use the station trial to establish commissioning, delivery, replay, and reassignment to a second Pi. Deliver a tested operator procedure and one redacted qualification record. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
+[Phase 5 implementation prompt](../prompts/phase-5-sustained-pico-collection.md)
+
 ## 1. Establish which versions can be qualified
 
 Read the [current WsprryPi rolling SQLite History plan](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/rolling-sqlite-retention-plan.md) again before execution and identify the producer-owner-approved contract, implementation revisions, and paired test results. The [revision reviewed for this plan](https://github.com/WsprryPi/WsprryPi/blob/e2b6959b12c8c34d667d6a9c55fc1fda5719f548/docs/development/history-observation/rolling-sqlite-retention-plan.md) proposes seven days and 256 MiB shared per Pi, with earlier expiry under disk pressure. The measured trial admitted 2,048 receipts per Pico and refused receipt 2,049 even while a reader drained the store. An Insights queue measurement cannot establish producer capacity. [Slice C measurements](../development/slice-c-transmission.md#measured-storage-and-loss-boundaries)
