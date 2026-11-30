@@ -4,7 +4,7 @@ Qualify one physical Pico through its enrolled Pi, the Insights station queue, P
 
 [Phase 5 implementation prompt](../prompts/phase-5-sustained-pico-collection.md)
 
-The [item 2 software qualification record](https://github.com/WsprryPi/WsprryPi/blob/3a8b6d175db74b5a38efd54a3aed7f0c64922c42/docs/development/history-observation/validation.md#item-2-candidate-qualification) covers the disposable producer and reader fixtures. The physical reassignment and target-media trials remain open.
+The [item 2 software qualification record](https://github.com/WsprryPi/WsprryPi/blob/4f88caa8c97b33c9f28ddd70dda6255ac09dbc4a/docs/development/history-observation/validation.md#item-2-candidate-qualification) covers the disposable producer and reader fixtures. The physical reassignment and target-media trials remain open.
 
 ## 1. Establish which versions can be qualified
 

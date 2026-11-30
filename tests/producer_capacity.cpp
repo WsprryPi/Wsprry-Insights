@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     std::atomic<std::int64_t> elapsed{0};
     const auto clock = [&] { const auto n=elapsed.load(); return Receipts::ClockSample{"service-fixture",1700000000+n,n,true}; };
     auto journal = std::make_shared<Receipts>(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize,
-                                              Receipts::Retention{clock,true,30720});
+                                              Receipts::Retention{clock,30720});
     auto& store = *journal;
     assert(store.prepare(grant) && store.activate(grant,decoded->boot,decoded->generation));
     if (argc == 4) {
