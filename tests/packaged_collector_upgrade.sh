@@ -3,7 +3,6 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID == 0 ]]
 umask 022
-repo=$PWD
 baseline=$1
 work=$(mktemp -d)
 public=$(mktemp -d /var/tmp/insights-manual.XXXXXXXX)
@@ -94,4 +93,7 @@ systemctl is-active --quiet "$unit"
 install_role
 snapshot > "$work/after"
 cmp "$work/before" "$work/after"
+for table in frame_evidence receipt publication_binding spot station station_key; do
+    printf 'Preserved %s %s rows\n' "$(db -c "SELECT count(*) FROM wsprry_history.$table")" "$table"
+done
 echo 'Populated manual v3 to v6, staged and committed interruptions, durable writer hold, credentials, evidence, publications, and service recovery passed.'
