@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="654" viewBox="0 0 1024 654" role="img" aria-labelledby="title description">
   <title id="title">Wsprry Insights data flow and authority</title>
-  <desc id="description">On each enrolled Pi, the existing USB log collector imports Pico logs into the Pi journal. A local helper reads filtered journal records and a read-only WsprryPi runtime export. It supplies bounded observations to a separate network forwarder over a local socket. The forwarder spools observations and sends them to the central collector over authenticated outbound HTTPS. The central collector also retrieves spots through bounded queries to wspr.live. It normalizes and associates data, then writes to PostgreSQL. Grafana reads analytical views and displays dashboards in the operator's browser. Transmitter control stays with WsprryPi and WsprryPico.</desc>
+  <desc id="description">An enrolled Pico sends authenticated records over Station Wi-Fi to its Pi. The Pi stores durable Pico receipts. The station reader uses the WsprryPi observation socket to read native Pi observations with read and enrolled Pico receipts with read_pico. It supplies bounded observations to a separate network forwarder over a local socket. The forwarder spools observations and sends them to the central collector over authenticated outbound HTTPS. The central collector also retrieves spots through bounded queries to wspr.live. It normalizes and associates data, then writes to PostgreSQL. Grafana reads analytical views and displays dashboards in the operator's browser. Transmitter control stays with WsprryPi and WsprryPico.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0L10 5L0 10Z" fill="#40566a"/>
@@ -28,36 +28,36 @@
     <text class="heading" x="46" y="180">Enrolled station Pi</text>
 
     <rect class="node" x="330" y="192" width="228" height="45" rx="7"/>
-    <text class="name" x="444" y="220">Pi USB log collector</text>
+    <text class="name" x="444" y="220">Pi UDP receiver</text>
     <path class="edge" d="M444 237V274"/>
-    <text class="edge-label" x="456" y="260">Imported logs</text>
+    <text class="edge-label" x="456" y="260">Verified records</text>
 
     <rect class="node" x="54" y="274" width="228" height="63" rx="7"/>
     <text class="name" x="168" y="300">WsprryPi runtime</text>
-    <text class="detail" x="168" y="321">Dedicated observation export</text>
+    <text class="detail" x="168" y="321">Native Pi observations</text>
 
     <rect class="node" x="330" y="274" width="228" height="63" rx="7"/>
-    <text class="name" x="444" y="300">Pi journal</text>
-    <text class="detail" x="444" y="321">Native Pi and imported Pico logs</text>
+    <text class="name" x="444" y="300">Pico receipt store</text>
+    <text class="detail" x="444" y="321">Durable receipts on the Pi</text>
 
     <rect class="zone adapter" x="45" y="386" width="522" height="159" rx="10"/>
-    <text class="heading" x="549" y="416" text-anchor="end">Wsprry Insights station adapter</text>
+    <text class="heading" x="549" y="416" text-anchor="end">Insights station adapter</text>
 
     <path class="edge" d="M142 337V448"/>
-    <text class="edge-label" x="154" y="363">Read-only export</text>
+    <text class="edge-label" x="154" y="363">read</text>
     <path class="edge" d="M444 337V371H229V448"/>
-    <text class="edge-label" x="432" y="361" text-anchor="end">Filtered journal records</text>
+    <text class="edge-label" x="432" y="361" text-anchor="end">read_pico</text>
 
     <rect class="node" x="64" y="448" width="204" height="74" rx="7"/>
-    <text class="name" x="166" y="478">Local reader / helper</text>
-    <text class="detail" x="166" y="501">Reads allowed observations</text>
+    <text class="name" x="166" y="478">Station reader</text>
+    <text class="detail" x="166" y="501">Observation socket</text>
 
     <path class="edge" d="M268 485H344"/>
     <text class="edge-label socket-label" x="306" y="473" text-anchor="middle">Unix socket</text>
 
     <rect class="node" x="344" y="448" width="205" height="74" rx="7"/>
     <text class="name" x="446.5" y="478">Network forwarder</text>
-    <text class="detail" x="446.5" y="501">Bounded spool &amp; checkpoints</text>
+    <text class="detail" x="446.5" y="501">Spool &amp; checkpoints</text>
   </g>
 
   <g aria-label="Always-on Linux host">
@@ -85,9 +85,9 @@
 
   <rect class="node" x="330" y="28" width="228" height="62" rx="7"/>
   <text class="name" x="444" y="55">WsprryPico</text>
-  <text class="detail" x="444" y="76">USB-connected transmitter</text>
+  <text class="detail" x="444" y="76">Enrolled transmitter</text>
   <path class="edge" d="M444 90V192"/>
-  <text class="edge-label" x="456" y="125">USB logs</text>
+  <text class="edge-label" x="456" y="125">Station Wi-Fi (UDP)</text>
 
   <path class="edge" d="M549 485H646V235H727"/>
   <rect x="592" y="333" width="108" height="48" rx="5" fill="#f8fafc"/>
