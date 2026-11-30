@@ -2,7 +2,7 @@
 
 Phase 1 is complete when an operator can install the collector against a selected PostgreSQL database, opt a native Pi into forwarding before enrollment, and upgrade or reboot either host while retaining stored collector data, credentials, and queued observations. Its deliverables are two Insights-owned installation paths, one opt-in in the WsprryPi installer, two linked operator guides, and target-OS installation evidence. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
-[Phase 1 implementation prompt](../prompts/phase-1-installers.md)
+[Installer qualification](../development/phase-1-installers.md)
 
 ## Starting point and ownership
 

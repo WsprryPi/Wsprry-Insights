@@ -2,7 +2,7 @@
 
 Use one enrolled WsprryPi executor, one known native WSPR completion, one band, and one closed two-minute UTC slot. Deliver a **First station** quickstart and an engineering record showing what arrived through the forwarder, what wspr.live returned for the slot, and what happened when an independent capture of the same frame was imported twice. A successful pilot can have zero receiver reports. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
-[Phase 2 implementation prompt](../prompts/phase-2-first-station.md)
+[Pilot evidence](../development/phase-2-first-station.md)
 
 ## Pilot inputs and limits
 
