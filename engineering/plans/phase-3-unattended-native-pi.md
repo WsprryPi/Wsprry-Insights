@@ -6,7 +6,9 @@ Qualify unattended collection on the native Pi and collector used for the [Phase
 
 ## Establish the trial boundary
 
-Use the verified [Phase 1 packages](../development/phase-1-installers.md) and Phase 2 enrollment, physical frame key, collector database, and first-report evidence. Record the actual artifact versions, host profiles, executor, pilot receiver, band, UTC interval, and installed dashboard revisions. A previous zero-candidate result is valid Phase 2 evidence. It cannot establish a receiver tolerance by itself.
+Use the Phase 2 enrollment, physical frame key, and closed-slot report as the starting evidence. The forwarded frame appeared once before import and after each identical-file import. Its zero-candidate result leaves the receiver tolerance open. [Phase 2 pilot results](../development/phase-2-first-station.md#acceptance-results)
+
+Record the installed Pi producer revision, station archive revision and SHA-256, collector and dashboard versions, host profiles, executor, pilot receiver, band, and UTC interval. Compare the archive with the manifest in the installed Pi revision. The Phase 1 installer fixtures and Phase 2 Trixie pilot used different station archives, and both predate the rolling producer. Identify the behavior supported by the installed combination before starting the trial. [Qualified station manifest](https://github.com/WsprryPi/WsprryPi/blob/e140418ff392ed071c2f5ce89add5fa515086b15/config/history-station.json)
 
 Agree with the operator on a bounded observation interval, participating hosts, ordinary station activity, outage and reboot window, credential rotation, permitted backup contents and off-host destination, and isolated restore target. Record who can stop the trial and the intended service state at the end. Before interrupting any service, record the latest acceptable restart time, minimum free space, allowed queue growth, and the operator’s recovery point and recovery time objectives. Restore the normal path early if a limit is approached. Size the trial around the existing station schedule and leave unrelated users and services operating. Keep RF and scheduling with the station owner. Use existing services, tables, and dashboards. Release publication, sustained Pico collection, and frequency-setting advice retain their later milestones.
 
@@ -48,7 +50,7 @@ Restore connectivity before storage, age, or maintenance limits are approached. 
 
 ### Unattended restart
 
-Reboot the approved station and collector in the agreed order. Record changed boot IDs, service startup, retained queue state, the backend observation endpoint, and the producer stream boundary. Observe fresh station evidence, central acceptance, provider scans, and reconciliation after boot without manually starting the services. Use a new native completion from the owner’s authorized operation to verify the post-boot path. Keep any interval with unknown transmission coverage visible.
+Reboot the approved station and collector in the agreed order. Record host boot IDs, service startup, queue state, and the backend observation endpoint. Compare the native store identity, stream epoch, and durable checkpoint before and after reboot. The rolling producer resumed its checkpoint across a process restart in the fixture. Record continuity, expiry, or a change of scope as observed on the station, retaining the original process boot for each frame. Observe fresh station evidence, central acceptance, provider scans, and reconciliation after boot without manually starting the services. Use a new native completion from the owner’s authorized operation to verify the post-boot path. Keep any interval with unknown transmission coverage visible. [Retention qualification](https://github.com/WsprryPi/WsprryPi/blob/e140418ff392ed071c2f5ce89add5fa515086b15/docs/development/history-observation/validation.md#item-2-candidate-qualification)
 
 ### Credential rotation
 
