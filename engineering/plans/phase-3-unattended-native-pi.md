@@ -1,12 +1,12 @@
 # Phase 3 implementation plan — Run native Pi history unattended
 
-Qualify unattended collection on the native Pi and collector used for the [Phase 2 pilot](phase-2-first-station.md). The operator must be able to follow a completed frame to its receiver reports, verify collection resumed after reboot, account for queued evidence after an outage, and identify what an off-host backup can recover. Deliver updated operator procedures and one dated engineering record. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
+Qualify unattended collection on the native Pi and collector used for the [Phase 2 pilot](../development/phase-2-first-station.md). The operator must be able to follow a completed frame to its receiver reports, verify collection resumed after reboot, account for queued evidence after an outage, and identify what an off-host backup can recover. Deliver updated operator procedures and one dated engineering record. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
 [Phase 3 implementation prompt](../prompts/phase-3-unattended-native-pi.md)
 
 ## Establish the trial boundary
 
-Use the verified [Phase 1 packages](phase-1-installers.md) and Phase 2 enrollment, physical frame key, collector database, and first-report evidence. Record the actual artifact versions, host profiles, executor, pilot receiver, band, UTC interval, and installed dashboard revisions. A previous zero-candidate result is valid Phase 2 evidence. It cannot establish a receiver tolerance by itself.
+Use the verified [Phase 1 packages](../development/phase-1-installers.md) and Phase 2 enrollment, physical frame key, collector database, and first-report evidence. Record the actual artifact versions, host profiles, executor, pilot receiver, band, UTC interval, and installed dashboard revisions. A previous zero-candidate result is valid Phase 2 evidence. It cannot establish a receiver tolerance by itself.
 
 Agree with the operator on a bounded observation interval, participating hosts, ordinary station activity, outage and reboot window, credential rotation, permitted backup contents and off-host destination, and isolated restore target. Record who can stop the trial and the intended service state at the end. Before interrupting any service, record the latest acceptable restart time, minimum free space, allowed queue growth, and the operator’s recovery point and recovery time objectives. Restore the normal path early if a limit is approached. Size the trial around the existing station schedule and leave unrelated users and services operating. Keep RF and scheduling with the station owner. Use existing services, tables, and dashboards. Release publication, sustained Pico collection, and frequency-setting advice retain their later milestones.
 

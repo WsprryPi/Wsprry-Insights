@@ -23,8 +23,6 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 **Status** ✅ Complete. [Installer qualification and upgrade evidence](engineering/development/phase-1-installers.md)
 
-[Phase 1 implementation plan](engineering/plans/phase-1-installers.md)
-
 - Wsprry Insights owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
 - Wsprry Insights also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. A fresh station installation defaults to forwarding off. An ordinary upgrade preserves the saved preference, credentials, checkpoints, and queued observations. An attached Pico uses its enrolled Pi’s reader and forwarder.
 - After installation, select each participating Pi and review its HTTPS collector destination. The station can save the destination while enrollment is pending. Provision trust and a station-bound credential through the protected transfer procedure. Enabling or disabling forwarding is a separate operator decision.
@@ -35,8 +33,6 @@ The deferred collector platforms can be revisited independently of the native Pi
 ### 2. Prove one native Pi and one UTC slot
 
 **Status** ✅ Complete. The native 20 m frame counted once in the timeline and slot report before import and after each of two identical imports. The closed-slot lookup returned zero candidate reports for the frame. [Pilot evidence](engineering/development/phase-2-first-station.md) · [First station quickstart](docs/first-station.md)
-
-[Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
 
 - Add Insights to a working native Pi that has never forwarded to Insights. Begin in **Setup → Wsprry Insights** on a build containing the [verified WsprryPi route repair](engineering/development/station-destination.md#wsprrypi-setup-verification). Install or upgrade the station package if needed, then use Setup to review the collector destination and enable forwarding after protected enrollment. Verify running producer observation and a fresh durable delivery at that collector. [Station archive and qualification](engineering/development/station-destination.md)
 - Use one known native WSPR completion on one band. With permission for a bounded wspr.live query, retrieve its slot and inspect the frame, candidate decodes, and retrieval status. Independently import a trusted capture of the same slot and replay it.

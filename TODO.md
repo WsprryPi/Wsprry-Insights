@@ -4,8 +4,8 @@
 
 ## First alpha — Native Pi history
 
-1. ✅ [Package the collector and station installers](engineering/plans/phase-1-installers.md) and verify upgrades preserve data, credentials, and queued observations. [Installer qualification](engineering/development/phase-1-installers.md)
-2. ✅ [Prove one native Pi and one UTC slot](engineering/plans/phase-2-first-station.md). The forwarded frame counted once before import and after each of two identical imports. [Pilot evidence](engineering/development/phase-2-first-station.md)
+1. ✅ Package the collector and station installers and verify upgrades preserve data, credentials, and queued observations. [Installer qualification](engineering/development/phase-1-installers.md)
+2. ✅ Prove one native Pi and one UTC slot. The forwarded frame counted once before import and after each of two identical imports. [Pilot evidence](engineering/development/phase-2-first-station.md)
 3. ▧ [Run native Pi history unattended](engineering/plans/phase-3-unattended-native-pi.md). Verify reboot, outage recovery, credential rotation, backup restoration, and coverage gaps. [Prompt](engineering/prompts/phase-3-unattended-native-pi.md)
 4. ▧ [Verify the handbook and publish the native Pi alpha](engineering/plans/phase-4-native-pi-alpha.md) after an unaided tester can identify a completion, its receivers, and collection coverage. [Prompt](engineering/prompts/phase-4-native-pi-alpha.md)
 

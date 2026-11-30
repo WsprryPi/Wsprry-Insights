@@ -2,7 +2,9 @@
 
 ## November 30, 2026
 
-The physical pilot met the Phase 2 acceptance criteria. The station enrolled through Setup, forwarded its first normal native WSPR frame, and supplied an independent export. The selected frame counted once at all three checkpoints. The [pilot plan](../plans/phase-2-first-station.md) records the station, the capture scope, and the one-fetch authorization.
+The physical pilot met the Phase 2 acceptance criteria. The station enrolled through Setup, forwarded its first normal native WSPR frame, and supplied an independent export. The selected frame counted once at all three checkpoints.
+
+The owner authorized the station upgrade and enrollment of `wspr5` against a fresh database on a private copy of the Phase 1 Ubuntu collector VM. The authorization covered the full retained major-1 NDJSON export, including other retained slots and any available Pico pages, private transfer to that VM, and two imports of the same file to check replay. For reception, the owner authorized one ordinary wspr.live fetch for the selected frame’s band after its two-minute UTC slot closed. Scheduled polling stayed off.
 
 ### Collector and station preflight
 
