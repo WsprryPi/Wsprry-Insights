@@ -34,6 +34,8 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 2. Prove one native Pi and one UTC slot
 
+**Status** ⏳ In progress.
+
 [Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
 
 - Add Insights to a working native Pi that has never forwarded to Insights. Begin in **Setup → Wsprry Insights** on a build containing the [verified WsprryPi route repair](engineering/development/station-destination.md#wsprrypi-setup-verification). Install or upgrade the station package if needed, then use Setup to review the collector destination and enable forwarding after protected enrollment. Verify running producer observation and a fresh durable delivery at that collector. [Station archive and qualification](engineering/development/station-destination.md)
