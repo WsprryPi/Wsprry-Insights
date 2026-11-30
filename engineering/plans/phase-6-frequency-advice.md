@@ -2,6 +2,8 @@
 
 Qualify the existing Insights frequency report for one physical transmitter, one backend/profile, and the 20 m and 40 m bands. Deliver a station diagnostic publication, a justified numerical suggestion and a documented withholding case, an independent evaluation if the operator applies the suggestion, an updated operator guide, and one redacted engineering record. Insights reads evidence and publishes analysis. The station owner controls acquisition, settings, and any manual change. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
+[Phase 6 implementation prompt](../prompts/phase-6-frequency-advice.md)
+
 ## 1. Select the trial and verify the evidence path
 
 Start from the [Slice E qualification matrix](../development/slice-e-frequency.md#findings-by-configuration-and-band). Select one stationary Pico crystal profile operating in fixed-manual mode with automatic correction off. Use either direct GPIO (`manual_correction_ppb`) or Si5351 (`si5351.manual_correction_ppb`) according to the hardware and independent evidence actually available. Record the executor, boot, assignment, backend/profile, oscillator path, firmware and Insights revisions, estimator version, installed setting and authority to read it. Limit the qualification claim to that selection. Existing fixture values and estimates for other Pi or Pico paths cannot qualify the station.
