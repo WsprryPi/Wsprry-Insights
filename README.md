@@ -12,6 +12,8 @@ For automatic native Pi and Pico collection, see [Transmission collection and ti
 
 For linked transmission and reception, see [Link a transmission to receiver reports](docs/combined.md) to reconcile stored evidence and inspect the receivers for one completed frame.
 
+For read-only apparent frequency diagnostics, see [Frequency consensus and manual settings](docs/frequency.md). The standard installation has no approved operating method for numerical suggestions.
+
 ## Development
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines the remaining work, including advisory frequency analysis. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.
+The [implementation plan](engineering/development/transmission-history-grafana-plan.md) defines scope, acceptance criteria, and operational qualification gates. The [implementation TODO](TODO.md) tracks each slice. See the [contribution guide](CONTRIBUTING.md) for collector verification and handbook builds, and the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for redistribution.

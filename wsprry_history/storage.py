@@ -55,7 +55,11 @@ def initialize(db):
         if versions == [(1,), (2,), (3,)]:
             db.execute(Path(__file__).with_name("association.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (4)")
-        elif versions != [(1,), (2,), (3,), (4,)]:
+            versions = [(1,), (2,), (3,), (4,)]
+        if versions == [(1,), (2,), (3,), (4,)]:
+            db.execute(Path(__file__).with_name("frequency.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (5)")
+        elif versions != [(1,), (2,), (3,), (4,), (5,)]:
             raise ValueError("unsupported History database version")
 
 

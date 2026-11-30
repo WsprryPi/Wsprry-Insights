@@ -65,3 +65,7 @@ The [Slice C acceptance report](engineering/development/slice-c-transmission.md)
 ## Verify the combined view
 
 The PostgreSQL suite includes the populated version 3 upgrade, revision replay, concurrent late inputs, conflicting replicas, and signed receiver offsets. Run both verification commands above. For Grafana, use the [viewer grants](docs/combined.md#prepare-and-refresh-the-views) and compare the linked physical count and station report totals at desktop and phone widths. The [Slice D acceptance record](engineering/development/slice-d-combined-view.md) gives the fixture expectations.
+
+## Verify advisory frequency analysis
+
+Run the standard PostgreSQL and pinned encoder suites. The frequency fixtures include two-band source revisions, synthetic reference and execution bindings, positive and negative offsets, refusal boundaries, independent later observations, and archive replay. The [acceptance record](engineering/development/slice-e-frequency.md) distinguishes verified analytical behavior from operational RF qualification.

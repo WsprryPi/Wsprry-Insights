@@ -1,6 +1,6 @@
 # Wsprry History contract
 
-The [implementation plan](engineering/development/transmission-history-grafana-plan.md) governs consumer behavior. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, reception dashboard, station forwarding, completed-transmission timeline, and versioned frame-to-report associations. The plan records acceptance criteria for later services and views.
+The [implementation plan](engineering/development/transmission-history-grafana-plan.md) governs consumer behavior. The [operator manual](docs/index.md) documents the slot commands, scheduled reception collector, reception dashboard, station forwarding, completed-transmission timeline, and versioned frame-to-report associations, and read-only advisory frequency analysis. History can retain an analytical publication in its own database. Only the existing station workflow can apply a setting.
 
 | Boundary | Owner and evidence |
 | --- | --- |

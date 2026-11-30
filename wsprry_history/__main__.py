@@ -39,6 +39,14 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="initialize the collector schema in the selected PostgreSQL database")
+    advisory = commands.add_parser("frequency", help="analyze a bounded frame/reception window")
+    advisory.add_argument("--executor", required=True)
+    advisory.add_argument("--from", dest="first", type=utc_slot, required=True)
+    advisory.add_argument("--until", type=utc_slot, required=True)
+    advisory.add_argument("--publish", action="store_true", help="archive the analysis in the History database")
+    advisory.add_argument("--evaluate", type=int, metavar="PRIOR_ID", help="evaluate a separately applied change")
+    review = commands.add_parser("frequency-review", help="reproduce a retained frequency publication")
+    review.add_argument("id",type=int)
     worker = commands.add_parser("reconcile", help="publish pending frame/reception windows without network access")
     worker.add_argument("--limit", type=int, default=32)
     poll = commands.add_parser("poll", help="schedule recent reception windows and process queued work")
@@ -73,6 +81,17 @@ def main(argv=None):
 
     try:
         with psycopg.connect(autocommit=True) as db:
+            if args.command == "frequency-review":
+                from .frequency_report import review
+
+                print(json.dumps(review(db,args.id),indent=2))
+                return
+            if args.command == "frequency":
+                from .frequency_report import report
+
+                print(json.dumps(report(db, args.executor, args.first, args.until,
+                                        publish=args.publish, previous_id=args.evaluate), indent=2))
+                return
             if args.command == "reconcile":
                 from .association import reconcile
 

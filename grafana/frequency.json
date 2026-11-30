@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 41,
+  "version": 1,
+  "timezone": "utc",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "editable": false,
+  "uid": "wsprry-frequency",
+  "title": "Frequency consensus",
+  "description": "Read-only apparent frequency and reference-supported manual settings.",
+  "tags": [
+    "wspr",
+    "frequency"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_HISTORY",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "hide": 0
+      },
+      {
+        "name": "executor",
+        "label": "Executor",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT DISTINCT executor_key FROM wsprry_history.frequency_advisory ORDER BY 1",
+        "multi": false,
+        "includeAll": false,
+        "refresh": 1,
+        "current": {},
+        "definition": "SELECT DISTINCT executor_key FROM wsprry_history.frequency_advisory ORDER BY 1"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Manual setting",
+      "description": "Most recent publication in the displayed generation range. A current baseline and both bands are required for a setting.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT CASE WHEN a.id IS NULL THEN 'No published analysis' WHEN validity<>'current' THEN validity WHEN suggestion IS NOT NULL AND suggestion<>'null'::jsonb THEN 'Qualified' WHEN analysis->'evaluation'<>'null'::jsonb THEN 'Post-change evaluation' ELSE 'Withheld' END AS \"Status\",coalesce((suggestion->>'result_ppb')||' ppb · '||(suggestion->>'setting'),(SELECT string_agg(value,' · ') FROM jsonb_array_elements_text(analysis->'reasons')),CASE WHEN a.id IS NULL THEN 'Select a publication window' END) AS \"Details\",suggestion->>'setting' AS \"Setting\",suggestion->>'baseline_ppb' AS \"Baseline (ppb)\",suggestion->>'delta_ppb' AS \"Delta (ppb)\",suggestion->>'result_ppb' AS \"Replacement (ppb)\",to_timestamp((analysis#>>'{confirmation,confirmed_at}')::bigint) AS \"Confirmed UTC\",expires_at AS \"Expires UTC\",analysis#>>'{epoch,epoch}' AS \"Epoch\",id AS \"Publication\" FROM (SELECT 1) seed LEFT JOIN a ON true"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Details"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 320
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Apparent offset by frame",
+      "description": "Median of receiver medians on each completed frame. Positive means reported high. Points include independently attributable reports outside the ordinary frequency screen.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT to_timestamp((f->>'slot')::bigint) AS \"time\",(f->>'hz')::double precision AS value,concat(f->>'band',' MHz') AS metric FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'frames') f ORDER BY 1,3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "hertz",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Reference support and uncertainty",
+      "description": "Worst-case additive allowance includes reference, reported resolution, realization, propagation, and observed variation.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT b.key AS \"Band (MHz)\",b.value->>'common_frames' AS \"Common frames\",b.value->>'hz' AS \"Offset (Hz)\",b.value->>'u_hz' AS \"Allowance (Hz)\",b.value->>'ppm' AS \"Offset (ppm)\",b.value->'blocks' AS \"Time blocks (Hz)\",b.value->'chains' AS \"Reference chains\",b.value->>'corroborating_frames' AS \"Corroborated\",b.value->'components' AS \"Uncertainty components\",analysis#>>'{method,evidence}' AS \"Method evidence\" FROM a CROSS JOIN LATERAL jsonb_each(analysis->'bands') b ORDER BY b.key::int DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Receiver observations",
+      "description": "Includes rejected and displaced reports. Empty offsets indicate unavailable comparison evidence.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT p->>'reporter' AS \"Reporter\",p->>'hz' AS \"Offset (Hz)\",p->>'rejected' AS \"Exclusion\",p->>'band' AS \"Band (MHz)\",to_timestamp((p->>'slot')::bigint) AS \"Frame UTC\",p->>'inside' AS \"Inside matcher window\",p->>'ppm' AS \"Offset (ppm)\",p->>'basis' AS \"Frequency basis\",p->>'quantum' AS \"Reporting step (Hz)\",p->>'locator' AS \"Locator\",p->>'device' AS \"Device\",p->'blockers' AS \"Collection gaps\",p->'key' AS \"Source key\",p->>'revision' AS \"Revision\" FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'points') p ORDER BY (p->>'slot')::bigint DESC,1 LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Receiver residuals in ppm",
+      "description": "One point per retained, comparable receiver report. Different paths can move together.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT to_timestamp((p->>'slot')::bigint) AS \"time\",(p->>'ppm')::double precision AS value,concat(p->>'reporter',' · ',p->>'band',' MHz') AS metric FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'points') p WHERE p->>'ppm' IS NOT NULL ORDER BY 1,3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: ppm",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Stable receiver cohorts",
+      "description": "Each row keeps the same settings epoch, band, and exact receiver cohort.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT t->>'epoch' AS \"Epoch\",t->>'band' AS \"Band (MHz)\",t->>'frames' AS \"Frames\",t->>'median_hz' AS \"Median (Hz)\",t->>'change_hz' AS \"Last minus first (Hz)\",t->'cohort' AS \"Receiver cohort\" FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'trends') t ORDER BY 1,2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Frame spread and coverage",
+      "description": "Within-frame dispersion describes the selected paths. Incomplete retrieval can change their population.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT to_timestamp((f->>'slot')::bigint) AS \"Frame UTC\",f->>'receivers' AS \"Receivers\",f->>'minimum' AS \"Low (Hz)\",f->>'maximum' AS \"High (Hz)\",f->>'mad' AS \"Median deviation (Hz)\",f->>'band' AS \"Band (MHz)\",f->'coverage' AS \"Retrieval\",f->>'frame' AS \"Frame\" FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'frames') f ORDER BY 1 DESC LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Post-change evaluation",
+      "description": "Evaluates an independently applied change using a later window and the same references.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT analysis#>>'{evaluation,prior_hz}' AS \"Fitting offset (Hz)\",analysis#>>'{evaluation,observed_hz}' AS \"Subsequent offset (Hz)\",analysis#>>'{evaluation,u_hz}' AS \"Allowance (Hz)\",analysis#>>'{evaluation,improvement_hz}' AS \"Apparent improvement (Hz)\",parent_id AS \"Fitting publication\" FROM a WHERE analysis->'evaluation'<>'null'::jsonb"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    }
+  ]
+}
