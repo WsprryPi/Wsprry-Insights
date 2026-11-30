@@ -8,4 +8,4 @@ Follow the [governing implementation plan](engineering/development/transmission-
 2. ✅ **Slice B. Spot collector and reception dashboard.** [Implementation prompt](engineering/development/implementation-prompts/b-spot-collector.md) · [Acceptance and D handoff](engineering/development/slice-b-reception.md)
 3. ✅ **Slice C. Pi/Pico transmission collection and timeline.** [Implementation prompt](engineering/development/implementation-prompts/c-transmission-collection.md) · [Acceptance and D handoff](engineering/development/slice-c-transmission.md)
 4. ✅ **Slice D. Combined transmission/reception view.** [Implementation prompt](engineering/development/implementation-prompts/d-combined-view.md) · [Acceptance and E handoff](engineering/development/slice-d-combined-view.md)
-5. ▧ **Slice E. Advisory frequency-consensus calibration.** [Implementation prompt](engineering/development/implementation-prompts/e-frequency-advice.md)
+5. ⏳ **Slice E. Advisory frequency-consensus calibration.** [Implementation prompt](engineering/development/implementation-prompts/e-frequency-advice.md)
