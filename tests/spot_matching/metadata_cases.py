@@ -1,4 +1,5 @@
 """Run each collector-side metadata case on the stored native Pi and read_pico pairs."""
+from retention_fixtures import captures as current_captures
 import json
 import unittest
 from dataclasses import replace
@@ -12,7 +13,7 @@ from wsprry_history.matching import NS, band, known, pi_completions, pico_comple
 
 def captured_pairs(captures=None):
     if captures is None:
-        captures = json.loads(Path(__file__).with_name("captures.json").read_text())
+        captures = current_captures()
     pi = []
     for key, t in pi_completions([captures["scheduled"]], software_fixture=True):
         clocks = [known(t.get(name) or {}, "monotonic") for name in ("start_observed", "terminal_observed")]
@@ -402,7 +403,7 @@ class MetadataCases:
             self.assertEqual(ledger.project(s.b)["path"].value, "vertical")
 
     def test_missing_capture_start(self):
-        captures = json.loads(Path(__file__).with_name("captures.json").read_text())
+        captures = current_captures()
         if self.producer == "pi":
             t = next(r["terminal"] for r in captures["scheduled"]["records"] if r.get("terminal"))
             t["start_observed"] = None
@@ -475,7 +476,7 @@ class MetadataCases:
             self.assertEqual(ledger.project(s.a)["forward_power"].value, 0.3)
 
     def test_conflicting_payload_on_duplicate_capture(self):
-        captures = json.loads(Path(__file__).with_name("captures.json").read_text())
+        captures = current_captures()
         family = self.producer
         page = captures["scheduled" if family == "pi" else "pico"]
         key = "terminal" if family == "pi" else "completion"
@@ -499,7 +500,7 @@ class PiMetadata(MetadataCases, unittest.TestCase):
     producer = "pi"
 
     def test_native_selector_from_scheduler_gpio_write(self):
-        captures = json.loads(Path(__file__).with_name("captures.json").read_text())
+        captures = current_captures()
         frames = captured_pairs(dict(captures, scheduled=captures["native_selector"]))["pi"]
         self.assertEqual([frame.selector_position() for frame in frames], [("GPIO17", "low")] * 2)
         station = Station(frames)
@@ -539,7 +540,7 @@ class PiMetadata(MetadataCases, unittest.TestCase):
 
     def test_native_gpio_parent_is_bound_per_frame(self):
         # Illustrative physical-backend context in copies of the two simulated terminal records.
-        captures = json.loads(Path(__file__).with_name("captures.json").read_text())
+        captures = current_captures()
         self.assertIsNone(gpio_clock_parent(self.s.a))
         terminals = [r["terminal"] for r in captures["scheduled"]["records"] if "terminal" in r]
         for terminal, parent, rate in zip(terminals, ("plld", "oscillator"), ("500000000", "19200000"), strict=True):
@@ -558,7 +559,7 @@ class PiMetadata(MetadataCases, unittest.TestCase):
         self.assertIsNone(gpio_clock_parent(captured_pairs(captures)["pi"][1]))
 
     def test_partial_native_context_preserves_receipt(self):
-        captures = json.loads(Path(__file__).with_name("captures.json").read_text())
+        captures = current_captures()
         t = next(r["terminal"] for r in captures["scheduled"]["records"] if r.get("terminal"))
         for field in ("planned_start_utc_ns", "frequency"):
             t["context"][field] = {"state": "unavailable", "reason": "not_captured"}

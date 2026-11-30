@@ -7,7 +7,7 @@ baseline=$1
 work=$(mktemp -d)
 public=$(mktemp -d /var/tmp/insights-manual.XXXXXXXX)
 chmod 0755 "$public"
-cp -r tests wsprry_history "$public/"
+cp -r "$baseline/tests" "$baseline/wsprry_history" "$public/"
 export PGDATABASE=wsprry_history
 db(){ runuser -u postgres -- psql -XAt -v ON_ERROR_STOP=1 "$@"; }
 runuser -u postgres -- createdb "$PGDATABASE"

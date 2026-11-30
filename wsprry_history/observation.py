@@ -271,6 +271,36 @@ def check_pico_terminal(completion):
             raise ValueError("inconsistent Pico frame slot or frequency")
 
 
+def check_coordinates(points):
+    for (cursor, ordinal), (next_cursor, next_ordinal) in pairwise(sorted(points)):
+        if (not 0 <= next_ordinal-ordinal <= next_cursor-cursor
+                or (next_cursor == cursor) != (next_ordinal == ordinal)):
+            raise ValueError("inconsistent publication ordinal")
+
+
+def window_sample(part, pi, native):
+    if native:
+        floor = check_native_window(part)
+        scope, head = position_order(part["window"]["head"])
+        if part["stream"]["executor_id"] != pi or head > 2**63-1:
+            raise ValueError("invalid native window binding or bound")
+        return scope, (floor,floor), (head,head)
+    if part["state"] == "unavailable":
+        raise ValueError("receipt store unavailable")
+    scope, floor, head = pico_coordinates(part,pi)
+    return scope, (floor,int(part["floor_ordinal"])), (head,int(part["head_ordinal"]))
+
+
+def check_progress(previous, current):
+    if previous[0] != current[0]:
+        raise ValueError("observation window changed scope")
+    if current[2][0] < previous[2][0]:
+        raise ValueError("observation head regressed")
+    if current[1][0] < previous[1][0]:
+        raise ValueError("observation floor regressed")
+    check_coordinates([previous[1], previous[2], current[1], current[2]])
+
+
 def pico_coordinates(part, pi, *points):
     """Check ordering in both coordinate systems, including equality at each endpoint."""
     if part["pi"] != pi:
@@ -282,9 +312,7 @@ def pico_coordinates(part, pi, *points):
         if binding != scope:
             raise ValueError("receipt position differs from window scope")
         coords.append((number, int(part[ordinal])))
-    for (n, count), (m, total) in pairwise(sorted(coords)):
-        if not 0 <= total-count <= m-n or (m == n) != (total == count):
-            raise ValueError("inconsistent publication ordinal")
+    check_coordinates(coords)
     floor = position_order(part["origin"])[1]
     if floor > head:
         raise ValueError("receipt floor exceeds head")
@@ -308,6 +336,33 @@ def pico_expiry(doc, pi, submitted):
             or not position_order(submitted)[1] < floor):
         raise ValueError("unverified receipt expiry")
     return scope, int(part["after_ordinal"]), int(part["floor_ordinal"])
+
+
+def scope_change(doc, pi, submitted):
+    native = doc["kind"] == "resync"
+    part = doc if native else doc["pico"]
+    if native:
+        check_native_window(doc)
+        if doc["stream"]["executor_id"] != pi:
+            raise ValueError("native reset belongs to another executor")
+        floor, head = doc["window"]["oldest_start"], doc["window"]["head"]
+    else:
+        pico_coordinates(part, pi)
+        floor, head = part["origin"], part["head"]
+    old = position_order(submitted)[0].split(".")
+    scope, _ = position_order(head)
+    new = scope.split(".")
+    if part["after"] != submitted or old == new or len(old) != len(new):
+        raise ValueError("unverified source change")
+    reason = "stream_changed"
+    if native:
+        if old[1] != new[1]:
+            reason = "policy_changed"
+        elif old[2] != new[2]:
+            reason = "boot_changed"
+    if part["reason"] != reason:
+        raise ValueError("source change reason disagrees with the checkpoint")
+    return scope, floor, head
 
 
 def check_page(doc, pi, after=None):
@@ -388,12 +443,27 @@ def capture(pi, native_position=None, pico_position=None, exchange=request):
         print("Pico receipt stream unavailable", file=sys.stderr)
     for op, cursor, target in streams:
         target_scope, stop = position_order(target)
+        native = op == "read"
+        sample = window_sample(desc if native else desc["pico"],pi,native)
         previous_head = stop
         resume_scope, resume = position_order(cursor)
-        if resume_scope != target_scope or not 0 <= resume <= stop:
+        if resume_scope == target_scope and not 0 <= resume <= stop:
             raise ValueError("resume position outside the described stream")
         while True:
             doc = validate(exchange(op, cursor), *(("page", "resync") if op == "read" else ("pico_page",)))
+            current = window_sample(doc if native else doc["pico"],pi,native)
+            check_progress(sample,current)
+            sample = current
+            if resume_scope != target_scope:
+                if not (doc["kind"] == "resync" if op == "read" else doc["pico"]["state"] == "resync"):
+                    raise ValueError("expected a verified change of stream")
+                scope, cursor, head = scope_change(doc,pi,cursor)
+                if scope != target_scope or position_order(head)[1] < previous_head:
+                    raise ValueError("source changed during capture")
+                resume_scope = scope
+                previous_head = position_order(head)[1]
+                yield doc
+                continue
             if doc["kind"] == "resync":
                 native_expiry(doc, pi, cursor)
                 if position_order(doc["window"]["head"])[1] < previous_head:

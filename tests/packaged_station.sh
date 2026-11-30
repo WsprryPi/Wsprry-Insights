@@ -23,7 +23,8 @@ install -d -m 0700 "$base/credentials"
 install -d -m 0700 -o "$service" -g "$service" "$state"
 python3 packaging/build.py --output "$work"
 # Seed the documented manual spool through its production page-validation path.
-PYTHONPATH=tests /opt/wsprry-history/bin/python - "$work" <<'PY'
+cd "$baseline"
+PYTHONPATH="$baseline/tests" /opt/wsprry-history/bin/python - "$work" <<'PY'
 import json, secrets, sys
 from pathlib import Path
 from test_transmission import inputs, read

@@ -1,6 +1,7 @@
 """Verify spot matching and collector metadata with Python 3.10+, C++20, and sibling Pi/Pico checkouts."""
 import argparse
 import copy
+from retention_fixtures import captures as current_captures
 import json
 import subprocess
 import tempfile
@@ -379,7 +380,7 @@ def main():
                         "-o", encoder], check=True)
         Parity.vectors = subprocess.check_output([encoder], text=True).splitlines()
         Parity.call_hash = staticmethod(cache(lambda call: int(subprocess.check_output([encoder, call]))))
-        Parity.captures = json.loads((HERE / "captures.json").read_text())
+        Parity.captures = current_captures()
         Parity.native = pi_frames(Parity.captures["native"], software_fixture=True)
         Parity.scheduled = pi_frames([Parity.captures["scheduled"]], software_fixture=True)
         Parity.remote = pico_frames([Parity.captures["pico"]])

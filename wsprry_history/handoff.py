@@ -146,7 +146,8 @@ def read_page(config, request, exchange=obs.request):
     if lane == "native":
         start, head = desc["window"]["oldest_start"], desc["window"]["head"]
         snap = obs.validate(exchange("snapshot"), "snapshot")
-        obs.check_native_window(snap)
+        sample = obs.window_sample(snap,pi,True)
+        obs.check_progress(obs.window_sample(desc,pi,True),sample)
         check(snap["stream"] == desc["stream"])
         check(position(lane, snap["window"]["head"])[1] >= position(lane, head)[1])
         start, head = snap["window"]["oldest_start"], snap["window"]["head"]
@@ -161,6 +162,7 @@ def read_page(config, request, exchange=obs.request):
             raise ValueError("receipt store unavailable")
         start, head = pico["origin"], pico["head"]
         check(obs.pico_coordinates(pico, pi)[0] == "01." + pico["incarnation"])
+        sample = obs.window_sample(pico,pi,False)
         baseline = "receipt_store"
 
     scope, oldest = position(lane, start)
@@ -185,6 +187,7 @@ def read_page(config, request, exchange=obs.request):
         exchange("read" if native else "read_pico", cursor),
         *(("page", "resync") if native else ("pico_page",)),
     )
+    obs.check_progress(sample,obs.window_sample(doc if native else doc["pico"],pi,native))
     if doc["kind"] == "resync" or (not native and doc["pico"]["state"] == "expired"):
         if native:
             actual_scope, previous, floor = obs.native_expiry(doc, pi, cursor)

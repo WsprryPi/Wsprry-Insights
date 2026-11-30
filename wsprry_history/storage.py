@@ -18,7 +18,7 @@ from .matching import (
     pi_frames,
     pico_frames,
 )
-from .observation import check_page, native_expiry, pico_expiry, validate
+from .observation import check_page, native_expiry, pico_expiry, scope_change, validate
 
 
 def canonical(value):
@@ -127,6 +127,15 @@ def ingest(db, pi, docs):
     with db.transaction():
         for doc in docs:
             validate(doc, "page", "pico_page", "resync")
+            native_reset = doc["kind"] == "resync" and doc["reason"] in ("boot_changed","stream_changed","policy_changed")
+            pico_reset = doc["kind"] == "pico_page" and doc["pico"]["state"] == "resync"
+            if native_reset or pico_reset:
+                part = doc if native_reset else doc["pico"]
+                scope, floor, _ = scope_change(doc,pi,part["after"])
+                notice(db,pi,{"reason":"reset","previous":part["after"],"scope":scope,
+                              "lane":"native" if native_reset else "pico","resume":floor})
+                counts["reset"] += 1
+                continue
             if doc["kind"] == "resync" or (doc["kind"] == "pico_page" and doc["pico"]["state"] == "expired"):
                 native = doc["kind"] == "resync"
                 if native:

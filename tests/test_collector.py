@@ -3,6 +3,7 @@
 import contextlib
 import copy
 import io
+from spot_matching.retention_fixtures import captures as current_captures
 import json
 import os
 import unittest
@@ -36,7 +37,7 @@ def receipt_page(part):
 
 
 def examples():
-    captured = json.loads((ROOT / "tests/spot_matching/captures.json").read_bytes())
+    captured = current_captures()
     native = captured["scheduled"]
     # An owned-page example derived from a simulator capture. Production always excludes the simulator.
     native["stream"]["executor_id"] = PI
@@ -265,7 +266,7 @@ class PostgreSQL(unittest.TestCase):
         self.assertFalse(storage.report(self.db, SLOT, 3, 5)["spots"])
 
     def test_producer_trust_and_receipt_rebinding(self):
-        captured = json.loads((ROOT / "tests/spot_matching/captures.json").read_bytes())
+        captured = current_captures()
         native = captured["scheduled"]
         pi = native["records"][0]["context"]["executor_id"]
         storage.ingest(self.db, pi, [observation.validate(native, "page")])

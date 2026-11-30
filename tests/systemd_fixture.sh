@@ -137,3 +137,39 @@ unlink "$transfer/next"
 unlink "$transfer/token"
 kill -0 "$producer"
 echo 'Verified SSH transfer, TLS preflight, rollback before first receipt, and forwarder-only rotation passed.'
+
+
+# Exercise an actual expired producer checkpoint through systemd, TLS, and PostgreSQL.
+# Keep 141 unissued until the spool has durably advanced to 140 with its loss record.
+scope=01.ffffffffffffffffffffffffffffffff.
+spool=/var/lib/wsprry-history-forwarder/queue.sqlite
+wait_checkpoint(){
+    for i in {1..60}; do
+        [[ $(runuser -u wsprry-history-forwarder -- python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("SELECT pos FROM checkpoint WHERE lane=?",("pico",)).fetchone()[0])' "$spool") == "$scope$1" ]] && return 0
+        sleep 1
+    done
+    return 1
+}
+echo 'publish 100' >&9
+wait_checkpoint 100
+systemctl stop wsprry-history-forwarder wsprry-history-ingest
+echo 'publish 140' >&9
+echo 'age' >&9
+for i in {1..60}; do grep -q '^age ' "$work/producer.log" && break; sleep .25; done
+grep -q '^age .*"floor_ordinal":"140"' "$work/producer.log"
+systemctl start wsprry-history-forwarder
+wait_checkpoint 140
+runuser -u wsprry-history-forwarder -- python3 - "$spool" <<'CHECK'
+import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    rows = [json.loads(data) for (data,) in db.execute("SELECT payload FROM queue")]
+assert [r["body"] for r in rows if r["lane"]=="pico" and r["body"].get("reason")=="source_window"] == [
+    {"reason":"source_window", "first_ordinal":101, "last_ordinal":140, "publications":40}]
+CHECK
+systemctl restart wsprry-history-forwarder
+echo 'publish 141' >&9
+wait_checkpoint 141
+systemctl start wsprry-history-ingest
+wait_for "select count(*) from wsprry_history.publication_gaps where pi='$station' and lane='pico' and first_ordinal=101 and last_ordinal=140 and missing_publications=40 and missed_transmissions is null" 1
+wait_for "select count(*) from wsprry_history.publication_binding p join wsprry_history.completed c using(frame_key) where p.pi='$station' and p.position='${scope}141'" 1
+echo 'Verified producer checkpoint 100, atomic gap 101–140, offline forwarder restart, and one retained projection at 141.'

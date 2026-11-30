@@ -1,6 +1,7 @@
 // Hardware-free qualification against the pinned producer's own signing helper
 // and receipt store. Link the same sources as its history_udp_test target.
 #include "history_observation_transport.hpp"
+#include <atomic>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wreturn-type"
 #define main upstream_receipt_regressions
@@ -25,7 +26,8 @@ int main(int argc, char** argv) {
     assert(decoded);
     const Route route{1,{192,0,2,1},{192,0,2,2},514};
     const Candidate grant{decoded->pico,decoded->pi,decoded->assignment,std::string(32,'e'),decoded->epoch,key,route,"fixture","Fixture"};
-    const auto clock = [] { return Receipts::ClockSample{"service-fixture",1700000000,0,true}; };
+    std::atomic<std::int64_t> elapsed{0};
+    const auto clock = [&] { const auto n=elapsed.load(); return Receipts::ClockSample{"service-fixture",1700000000+n,n,true}; };
     auto journal = std::make_shared<Receipts>(argv[2],grant.pi,std::string(32,'f'),Receipts::Open::Initialize,
                                               Receipts::Retention{clock,true,30720});
     auto& store = *journal;
@@ -55,7 +57,29 @@ int main(int argc, char** argv) {
         native.terminal(generation,{wsprrypi::history::SourceOutcome::Complete,wsprrypi::history::Cleanup::Confirmed},true);
         wsprrypi::history::ObservationServer server(native,{},[&](auto cursor){return store.observation(cursor);});
         std::cout << "ready" << std::endl;
-        std::cin.get();
+        for (std::string command; std::cin >> command;) {
+            if (command == "age") {
+                elapsed.fetch_add(8*86400);
+                for (unsigned turn=0; turn<16; ++turn)
+                    assert(store.maintain());
+            } else if (command == "publish") {
+                unsigned target;
+                assert(std::cin >> target && target <= 151);
+                auto descriptor = Json::parse(store.observation(std::nullopt));
+                auto high = std::stoul(descriptor["head_ordinal"].get<std::string>());
+                while (high < target) {
+                    ++high;
+                    packet[8] = std::to_string(1000+high);
+                    char value[17];
+                    std::snprintf(value,sizeof(value),"%016lx",10000+high);
+                    packet[9][1] = value;
+                    assert(store.receive(signed_data(packet,key),route));
+                }
+            } else {
+                return 2;
+            }
+            std::cout << command << " " << store.observation(std::nullopt) << std::endl;
+        }
         return 0;
     }
     auto checkpoint = Json::parse(store.observation(std::nullopt)).at("origin").get<std::string>();

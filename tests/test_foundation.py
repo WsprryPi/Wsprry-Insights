@@ -27,7 +27,7 @@ class ProducerFixtures(unittest.TestCase):
         data = (handoff / "fixtures.json").read_bytes()
         if (
             hashlib.sha256(data).hexdigest()
-            != "0f33a2d018c99037b0a08c998fe985e94b2aeb7aa168e41937c7844f7ef8da04"
+            != "07e35e111f32ec632a4bec78d05e59a62e57d9e58f4f008a64ce1674bcd3d0d6"
         ):
             raise AssertionError("use the fixture corpus at the reviewed WsprryPi pin")
         cls.fixtures = json.loads(data)
@@ -47,6 +47,8 @@ class ProducerFixtures(unittest.TestCase):
             observation.check_native_window(doc)
             for active in doc.get("active", []):
                 observation.check_context(active["context"], "3" * 32)
+        elif kind == "pico_page" and doc["pico"]["state"] == "expired":
+            observation.pico_expiry(doc, "2" * 32, doc["pico"]["after"])
         elif kind in ("page", "pico_page"):
             observation.check_page(doc, ("3" if kind == "page" else "2") * 32)
 

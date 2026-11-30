@@ -174,7 +174,7 @@ def validate_record(pi, r):
         wire.check(kind in ("excluded", "loss"))
         wire.fields(body, "first reason" if kind == "loss" else "first")
         if kind == "loss":
-            wire.check(body["reason"] in ("capacity", "expired", "source_window"))
+            wire.check(body["reason"] in ("capacity", "expired"))
         scope, first = wire.position(lane, body["first"])
         s, last = wire.position(lane, pos)
         wire.check(s == scope and first <= last)

@@ -115,6 +115,22 @@ class Queue(unittest.TestCase):
         self.q.save(q)
         self.assertFalse(any(r["row"] for r in q["items"]))
 
+    def test_inconsistent_publication_ordinals_do_not_advance_queue(self):
+        # Even a locally valid page cannot change the ordinal of an already
+        # observed head. Sparse cursors make both counts individually plausible.
+        from wsprry_history import observation
+        scope = "01." + "e"*32
+        original = {"pi":PI,"origin":scope+".1","head":scope+".9",
+                    "floor_ordinal":"1","head_ordinal":"4","state":"available"}
+        changed = dict(original,head_ordinal="5")
+        with self.assertRaises(ValueError):
+            observation.check_progress(observation.window_sample(original,PI,False),
+                                       observation.window_sample(changed,PI,False))
+        with self.assertRaises(ValueError):
+            observation.check_progress(observation.window_sample(original,PI,False),
+                                       observation.window_sample(dict(original,origin=scope+".0",floor_ordinal="0"),PI,False))
+        self.assertEqual(self.q.checkpoint("pico"), (None,None))
+
     def test_capacity_loss_age_and_unpersistable_bookkeeping(self):
         p = read(self.config, self.docs, "native")
         self.q.ordinary = 1
@@ -349,6 +365,66 @@ class Transmission(unittest.TestCase):
             bad["pico"][field] = value
             with self.assertRaises(ValueError):
                 observation.check_page(bad,PI,token(150))
+
+    def test_replay_two_boots_with_reused_run_on_one_page(self):
+        from wsprry_history import observation, storage
+
+        native = copy.deepcopy(self.docs["read"])
+        sample = next(row for row in native["records"] if row["kind"] == "terminal")
+        start = native["window"]["oldest_start"]
+        scope = wire.position("native",start)[0]
+        native["records"] = []
+        for seq, boot in ((1,"a"*32),(2,"b"*32)):
+            row = copy.deepcopy(sample)
+            row.update(seq=str(seq),process_boot=boot)
+            native["records"].append(row)
+        native["next"] = native["window"]["head"] = wire.token("native",scope,2)
+        native["more"] = False
+        self.assertEqual(observation.check_page(native,PI,start),native["next"])
+        self.docs["read"] = native
+        for doc in (self.docs["describe"],self.docs["snapshot"]):
+            doc["window"] = native["window"]
+        self.docs["snapshot"]["process_boot"] = "b"*32
+        isolated = spool.Spool(self.q.path.parent/"two-boots",PI,floor=0)
+        self.addCleanup(isolated.db.close)
+        isolated.save(read(self.config,self.docs,"native"),1300)
+        batch = isolated.batch(1301)
+        self.assertEqual(self.send(batch),self.send(batch))
+        storage.ingest(self.db,PI,[native,native])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM wsprry_history.completed").fetchone()[0],2)
+
+    def test_trusted_capture_scope_change_uses_unknown_coverage(self):
+        from wsprry_history import observation, storage
+
+        native = self.docs["read"]
+        pico = self.docs["read_pico"]
+        native_prev = native["window"]["head"].replace(".00000002.",".00000001.",1)
+        pico_prev = "01." + "0"*32 + ".233"
+        reset_native = {key:native[key] for key in ("contract","major","stream","window","coverage")}
+        reset_native.update(kind="resync",reason="policy_changed",after=native_prev)
+        reset_pico = {key:pico[key] for key in ("contract","major","kind")}
+        window = self.docs["describe"]["pico"]
+        reset_pico["pico"] = {key:window[key] for key in ("pi","origin","head","floor_ordinal","head_ordinal")}
+        reset_pico["pico"].update(state="resync",reason="stream_changed",after=pico_prev)
+
+        def exchange(op, pos=None):
+            if pos == native_prev:
+                return reset_native
+            if pos == pico_prev:
+                return reset_pico
+            return self.docs[op]
+
+        pages = list(observation.capture(PI,native_prev,pico_prev,exchange))
+        storage.ingest(self.db,PI,pages)
+        storage.ingest(self.db,PI,pages)
+        changes = self.db.execute("""SELECT evidence FROM wsprry_history.observation_notice
+                                    WHERE evidence->>'reason'='reset'""").fetchall()
+        self.assertEqual({row["previous"] for (row,) in changes},{native_prev,pico_prev})
+        self.assertTrue(all("publications" not in row for (row,) in changes))
+        forged = copy.deepcopy(reset_pico)
+        forged["pico"]["after"] = window["origin"]
+        with self.assertRaises(ValueError):
+            storage.ingest(self.db,PI,[forged])
 
     def test_lost_ack_multiple_origins_and_undated(self):
         result = self.send()
