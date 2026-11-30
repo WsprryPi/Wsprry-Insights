@@ -6,6 +6,8 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 1. Package the collector and station installers
 
+[Phase 1 implementation plan](engineering/plans/phase-1-installers.md)
+
 - Wsprry Insights owns the collector installer. It initializes or upgrades the selected PostgreSQL database, provisions service roles, configures HTTPS ingestion, installs the reception poller as a supervised service, and supplies Grafana dashboards and viewer grants.
 - Wsprry Insights also owns the versioned station package containing the reader, forwarder, service accounts, systemd units, and persistent queue setup. The WsprryPi installer offers **Forward station history** as an opt-in choice and configures the backend to start with `--history-observation` on every service start. An attached Pico uses its enrolled Pi’s reader and forwarder.
 - Allow station installation before enrollment. Show *installed, awaiting enrollment* until the collector endpoint, certificate trust, and forwarding credential are configured.

@@ -20,7 +20,7 @@ Supply a minimal software fixture for a regression. Review station identifiers, 
 
 ## Build the operator manual
 
-Keep consumer documentation in `docs/` and engineering plans, prompts, and mockups in `engineering/development/`. Add operator pages to the table of contents in [the manual](docs/index.md). To build the handbook from the repository root with the same Python version as Read the Docs, run the following commands.
+Keep operator documentation in `docs/`, implementation plans in `engineering/plans/`, and prompts in `engineering/prompts/`. Keep mockups and engineering evidence in `engineering/development/`. Add operator pages to the table of contents in [the manual](docs/index.md). To build the handbook from the repository root with the same Python version as Read the Docs, run the following commands.
 
 ```sh
 python3.11 -m venv docs/.venv
