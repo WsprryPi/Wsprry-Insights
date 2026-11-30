@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Adopt the pre-package station exactly as documented, with a private offline queue.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID == 0 ]]
+baseline=$1
+py=$2
+repo=$PWD
+work=$(mktemp -d)
+base=/etc/wsprry-history
+state=/var/lib/wsprry-history-forwarder
+service=wsprry-history-forwarder
+"$py" -m venv /opt/wsprry-history
+/opt/wsprry-history/bin/pip install "$baseline"
+systemd-sysusers "$baseline/packaging/systemd/wsprry-history.sysusers"
+install -m 0644 "$baseline"/packaging/systemd/wsprry-history-{reader,forwarder}.service /etc/systemd/system/
+install -d -m 0755 "$base"
+install -d -m 0700 "$base/credentials"
+install -d -m 0700 -o "$service" -g "$service" "$state"
+python3 packaging/build.py --output "$work"
+# Seed the documented manual spool through its production page-validation path.
+PYTHONPATH=tests /opt/wsprry-history/bin/python - "$work" <<'PY'
+import json, secrets, sys
+from pathlib import Path
+from test_transmission import inputs, read
+config, inputs_ = inputs()
+base = Path("/etc/wsprry-history")
+(base/"reader.json").write_text(json.dumps(config))
+(base/"forwarder.json").write_text(json.dumps(dict(pi=config["pi"], endpoint="https://localhost:9443", ca=None)))
+for name in ("token","token.previous"):
+    p = base/"credentials"/name
+    p.write_text(secrets.token_hex(16)+"."+secrets.token_hex(32)+"\n")
+    p.chmod(0o600)
+(Path(sys.argv[1])/"pages.json").write_text(json.dumps([read(config,inputs_,lane) for lane in ("native","pico")]))
+PY
+cd /
+runuser -u "$service" -- /opt/wsprry-history/bin/python -c '
+import json,os,sys
+from wsprry_history.spool import Spool
+from wsprry_history.station import STATE,forward_config
+os.umask(0o077)
+s=Spool(STATE/"queue.sqlite",forward_config()["pi"])
+for page in json.load(sys.stdin): s.save(page)
+assert all(s.checkpoint(lane)[0] for lane in ("native","pico"))
+assert s.status()["queued"] > 0
+' < "$work/pages.json"
+before=$(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite")
+systemctl daemon-reload
+install_role(){ "$py" -I "$work"/wsprry-history-station-*.pyz --forwarding "$1"; }
+install_role off
+install_role off
+[[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]
+# Parent conditions must precede credential loading; the reader is also scheduled by Wants.
+mv "$base/credentials/token" "$work/token"
+install_role on
+systemctl start wsprry-history-forwarder
+for unit in reader forwarder; do
+    [[ $(systemctl show -P ActiveState "wsprry-history-$unit") == inactive ]]
+    [[ $(systemctl show -P NRestarts "wsprry-history-$unit") == 0 ]]
+done
+/opt/wsprry-history/bin/python -m wsprry_history.install_status | grep -F 'installed, awaiting enrollment'
+install_role off
+mv "$work/token" "$base/credentials/token"
+systemctl start wsprry-history-forwarder
+[[ $(systemctl show -P ActiveState wsprry-history-reader) == inactive ]]
+[[ $(sha256sum "$base"/{reader,forwarder}.json "$base"/credentials/token* "$state/queue.sqlite") == "$before" ]]
+echo 'Manual installation, queue IDs and both checkpoints, current and pending rotation tokens, opt-out, and pending boot gates passed.'

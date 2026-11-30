@@ -119,3 +119,20 @@ jobs:
           sudo pg_createcluster 17 insights --port=5432 --start
       - name: Exercise versioned collector installer
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash tests/packaged_collector.sh
+
+  station-installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: eeda81313e18b85a0df99af7391db1dd88310b5a
+          path: manual
+          persist-credentials: false
+      - name: Adopt a populated pre-package station
+        working-directory: candidate
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash tests/packaged_station.sh "$GITHUB_WORKSPACE/manual" /usr/bin/python3
