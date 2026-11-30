@@ -210,6 +210,35 @@ def tls_inputs(args):
                 raise ValueError(f"installed TLS material differs: review certificate rotation at {dest}")
 
 
+def overrides(unit, guard, database=None):
+    """Keep independent resource limits. Treat settings affecting execution or authority as conflicts."""
+    selected = False
+    for name in prop(unit, "DropInPaths").split():
+        path = Path(name)
+        if path == guard:
+            continue
+        verify(path)
+        section = ""
+        for raw in path.read_text().splitlines():
+            line = raw.strip()
+            if not line or line.startswith(("#", ";")):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                section = line
+                continue
+            key, sep, value = line.partition("=")
+            if sep and not line.endswith(chr(92)):
+                if section == "[Unit]" and key in ("Description", "Documentation"):
+                    continue
+                if section == "[Service]" and key in ("CPUWeight", "IOWeight", "MemoryHigh", "MemoryMax"):
+                    continue
+                if section == "[Service]" and database and key == "Environment" and value == "PGDATABASE=" + database:
+                    selected = True
+                    continue
+            raise ValueError(f"review conflicting drop-in {path} on {unit}")
+    return selected
+
+
 def install(args):
     mkdir(ETC)
     mkdir(CREDS, 0o700)
@@ -238,12 +267,11 @@ def install(args):
         if fresh and args.activate_fresh and (CREDS/"fence").exists() and not journal.get("fresh_setup"):
             raise ValueError("fresh database already has a host fence; review its authority before setup")
         print(f"Installing collector for {args.hostname}, local database {args.database}", flush=True)
+    ctl("daemon-reload")
     for src in sorted(ASSETS.glob("*.service")):
         dest = UNITS / src.name
         guard = dest.with_name(dest.name+".d") / "00-insights-upgrade.conf"
-        overrides = prop(src.name, "DropInPaths").split()
-        if set(overrides) - {str(guard)}:
-            raise ValueError(f"review conflicting drop-in on {src.name}")
+        selected = overrides(src.name, guard, getattr(args, "database", None))
         data = src.read_bytes()
         if ROLE == "collector":
             data = data.replace(b"Environment=PGDATABASE=wsprry_history\n", b"")
@@ -257,7 +285,7 @@ def install(args):
             if hashlib.sha256(dest.read_bytes()).hexdigest() not in known:
                 raise ValueError(f"administrator-owned service conflict: {dest}")
             if (not saved and not journal and src.name.endswith("-ingest.service") and
-                    args.database != "wsprry_history" and dest.read_bytes() != data):
+                    args.database != "wsprry_history" and not selected and dest.read_bytes() != data):
                 raise ValueError("manual ingestion unit selects another database")
         elif prop(src.name, "FragmentPath"):
             raise ValueError(f"unmanaged service location: {src.name}")
@@ -341,6 +369,11 @@ def install(args):
     for name, data in services.items():
         atomic(UNITS/name, data)
     ctl("daemon-reload")
+    for name in services:
+        dest = UNITS / name
+        if prop(name, "FragmentPath") != str(dest):
+            raise ValueError(f"unexpected loaded service path for {name}")
+        overrides(name, UNITS / (name + ".d") / "00-insights-upgrade.conf", getattr(args, "database", None))
     if ROLE == "station":
         ctl("enable" if args.forwarding == "on" else "disable", "wsprry-history-forwarder.service")
     elif journal["new_ingest"] and admission == "open":
