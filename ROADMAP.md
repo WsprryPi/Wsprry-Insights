@@ -60,6 +60,8 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 6. Qualify frequency diagnostics and numerical advice
 
+[Phase 6 implementation plan](engineering/plans/phase-6-frequency-advice.md)
+
 - Publish diagnostics from independently attributable station frames. Verify the decoder’s frequency convention and reporting precision before interpreting apparent offsets.
 - For the first selected backend and profile, establish the frozen transmitter setting, execution timing, synthesis uncertainty, two independent receiver references, and a corroborating receiver. Qualify the method on both 20 m and 40 m. [Frequency qualification record](engineering/development/slice-e-frequency.md)
 - Verify the sign, units, starting value, and bounds of a suggested change. If the operator applies it through the existing station workflow, evaluate it using a fresh, independent observation window.
