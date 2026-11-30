@@ -50,6 +50,8 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 5. Qualify sustained Pico collection
 
+[Phase 5 implementation plan](engineering/plans/phase-5-sustained-pico-collection.md)
+
 - Commission one Pico and trace a known completion through its enrolled Pi’s receipt store, station queue, collector, and timeline. Verify the physical frame identity across replay.
 - The trial store holds 2,048 completion and gap receipts per Pico. At one completion every two minutes, an empty store fills in about 68 hours. Reads and forwarding leave those receipts in place. Use the paired Pi and Insights verification results from the [WsprryPi rolling SQLite History plan](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/rolling-sqlite-retention-plan.md) to qualify catch-up and explicit loss accounting after expiry. Update both documents when the retention policy, coverage behavior, or qualification results change. Exercise a full store, an outage during delivery, replay after recovery, and reassignment to another Pi. [Measured capacity and lifecycle dependency](engineering/development/slice-c-transmission.md)
 - Extend the operator guide with commissioning, monitoring remaining capacity, recovery, and moving a Pico between Pis.
