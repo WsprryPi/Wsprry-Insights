@@ -167,6 +167,23 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mode"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect receiver reports",
+                    "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -231,6 +248,23 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mode"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect receiver reports",
+                    "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -261,12 +295,42 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT t.frame_key AS \"Physical key\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\",wspr_frame::text AS \"Accepted WSPR fields\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
+          "rawSql": "SELECT t.frame_key AS \"Physical key\",encode(sha256(convert_to(t.frame_key,'UTF8')),'hex') AS \"Frame ID\",mode AS \"Mode\",cleanup AS \"Cleanup\",payload50 AS \"WSPR payload\",selector::text AS \"Selector\",start_monotonic_ns AS \"Start (ns)\",end_monotonic_ns AS \"End (ns)\",observed_ns::text AS \"Start clock (UTC ns)\",planned_ns::text AS \"Scheduled (UTC ns)\",o.pi AS \"Collecting Pi\",o.position AS \"Publication\",wspr_frame::text AS \"Accepted WSPR fields\" FROM wsprry_history.transmission_timeline t LEFT JOIN wsprry_history.transmission_origin o USING(frame_key) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND encode(sha256(convert_to(frame_key,'UTF8')),'hex')=ANY(ARRAY[${frame:sqlstring}]::text[])"
         }
       ],
       "fieldConfig": {
         "defaults": {},
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Physical key"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect receiver reports",
+                    "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frame ID"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
       },
       "options": {}
     },

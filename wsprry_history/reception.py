@@ -303,7 +303,8 @@ def retain(db, source, rows, scan_id):
     if source == "live":
         stmt = """INSERT INTO wsprry_history.spot_revision(id,body,observed_at,digest,parser,first_scan)
            SELECT (b->>'id')::numeric,b,statement_timestamp(),sha256(convert_to(b::text,'UTF8')),'wspr-rx-v1',%s
-           FROM jsonb_array_elements(%s) b ON CONFLICT DO NOTHING"""
+           FROM jsonb_array_elements(%s) b ON CONFLICT (id,digest) DO UPDATE SET first_scan=excluded.first_scan
+           WHERE spot_revision.first_scan IS NULL"""
     else:
         stmt = """INSERT INTO wsprry_history.extended_revision(id,site,receiver,digest,body,observed_at,first_scan)
           SELECT (b->>'id')::numeric,b->>'rx_sign',b->>'receiver',sha256(convert_to(b::text,'UTF8')),b,statement_timestamp(),%s
@@ -419,6 +420,8 @@ def work(db, source, lane, transport=download, page_size=PAGE):
 
 
 def poll(db, once=False):
+    from .association import reconcile
+
     last = None
     while True:
         now = time.time()
@@ -428,6 +431,7 @@ def poll(db, once=False):
         for lane in LANES:
             for source in ENDPOINTS:
                 work(db, source, lane)
+        reconcile(db)
         if once:
             return
         time.sleep(5)

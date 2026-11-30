@@ -7,6 +7,7 @@ Wsprry History answers two questions about a WSPR slot. Which frames did your tr
 3. [Collection coverage](collection-coverage.md) explains how to resume a capture, recognize gaps, and refresh corrected spots.
 4. [Reception history](reception.md) covers scheduled spot collection, bounded backfill, and the Grafana reception dashboard.
 5. [Transmission collection and timeline](transmission.md) covers station enrollment, durable delivery, recovery, and completed-executor lanes.
+6. [Link a transmission to receiver reports](combined.md) connects a physical frame to attributed reports and coverage.
 
 ```{toctree}
 :maxdepth: 2
@@ -18,4 +19,5 @@ read-the-report
 collection-coverage
 reception
 transmission
+combined
 ```

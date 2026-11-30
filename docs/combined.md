@@ -1,0 +1,51 @@
+# Link a transmission to receiver reports
+
+Open the transmission timeline, select a physical executor, then follow **Mode** on a completed row to inspect its receptions. On the combined dashboard, select **UTC** on another dated row to inspect that frame. The UTC range, executor selection, and PostgreSQL data source travel with the link. The **Reports** selector switches between wspr.live, SigMonD, and both. The station reception panels at the bottom cover all station-relevant reports in the UTC range. They include reports for which no local frame exists.
+
+## Prepare and refresh the views
+
+Run the schema upgrade as the History database owner, using the libpq connection settings for the target database. Run the offline worker to publish existing windows. Each call processes up to the specified number of windows. Repeat while work remains. The scheduled reception worker also reconciles up to 32 windows per pass.
+
+```sh
+python -m wsprry_history init
+python -m wsprry_history reconcile --limit 100
+```
+
+Import both the [transmission timeline](https://github.com/WsprryPi/Wsprry-History/blob/main/grafana/transmission.json) and [combined dashboard](https://github.com/WsprryPi/Wsprry-History/blob/main/grafana/combined.json). Use the same PostgreSQL data source for each. Add these grants to the [timeline viewer grants](transmission.md#read-the-timeline).
+
+```sql
+GRANT SELECT ON wsprry_history.linked_frame, wsprry_history.linked_report,
+    wsprry_history.linked_candidate, wsprry_history.match_current TO history_viewer;
+```
+
+To compare the CLI with the dashboard, select the same source, band, and cycle. The CLI reads the current evidence immediately. A changed window on the dashboard shows pending reconciliation until its next publication. The default slot report includes other calls heard in that band. The station filter uses dated enrollment, identity supported by a frame, and retained on-air spellings for that cycle.
+
+```sh
+python -m wsprry_history report --slot 2025-01-01T00:04:00Z --band 3 --sources both --station-only
+```
+
+## Read a selected frame
+
+**Completed transmissions** uses the same physical rows and UTC placements as the transmission timeline. Undated completions have their own count. **Selected frame** shows the accepted call, payload, selector, parent run or job, and physical key. A later change to station settings has no effect on those fields. **Receiver reports** shows one row for each source report supporting the selected frame before frequency screening. Scroll the table horizontally to inspect SNR, the signed offset, tolerance, source key, and revision. A report supporting two frames appears under both. The station totals count its source identity once.
+
+| Reception state | What the evidence supports |
+| --- | --- |
+| Matched | One physical frame has consistent identity, mode, cycle, band, and power, passes the receiver screen, and has no unresolved competing executor. A known match stays visible through a partial retrieval. |
+| Ambiguous | Multiple physical frames fit, or a collection gap could hide another executor. Inspect the candidate list and coverage blockers. |
+| Unassigned candidate reports | A report supports the frame before the receiver screen, but its offset, disputed revision, or decoder expansion prevents a confirmed assignment. |
+| No reports collected | The frame is eligible, every selected source completed an applicable traversal, and zero candidate reports were retained at publication. A callsign-filtered scan cannot enumerate all Type 3 hash expansions. |
+| Awaiting retrieval, pending, partial, unavailable, or fetch failure | At least one applicable window needs collection or refresh. Inspect **Retrieval coverage** for the attempt, last success, and scope. |
+| Pending reconciliation | Evidence has changed. The worker has yet to publish a replacement decision. |
+| Incomplete frame evidence or not applicable | The completed record lacks an eligible WSPR identity, slot, or band, or it used another mode. |
+
+The two-minute cycle uses the planned time for each individual frame. For example, a WSPR-2 frame planned at 00:06:01 UTC belongs to the 00:06:00 report cycle. wspr.live uses dated mode code 1 from January 17, 2023 UTC. SigMonD uses explicit packet mode 2. History preserves the receiver’s spelling, including a cached expansion of a Type 3 call, and checks the encoder identity at the precision carried on air.
+
+Source counts use the ordinary spot ID or the extended ID, site, and receiver. An independently documented replica identifies one physical reception across feeds. Unknown overlap, a disputed revision, or conflicting assignments on verified replicas withhold the combined distinct-match total. Inspect each source separately. Additional receiving stations can increase reception counts while the number of completed transmissions stays constant.
+
+## Inspect the evidence and receiver window
+
+Published decisions include the matcher version, report digest, frame digest, planned cycle, signed residual in nanohertz, candidates before and after the frequency screen, reasons for exclusion, and collection gaps. Current results appear in `wsprry_history.match_current`. Database owners can compare earlier publications in `wsprry_history.match_run` by slot, band, and run ID. Replaying unchanged evidence reuses the current publication. Preserve the run history and referenced inputs when retaining results for later analysis.
+
+The default ±5 Hz window is a software-fixture setting. Operational use requires independent, feed- and receiver-specific evidence for the band and date. Enter a qualified half-width in `wsprry_history.match_tolerance` with source, reporter, receiver, band, inclusive first cycle, exclusive end cycle, hertz, and the evidence reference. Use an empty receiver string for ordinary wspr.live reports. Overlapping qualifications withhold the assignment. The CLI’s `--tolerance-hz` changes the fallback for that invocation. Independently attributable out-of-window reports remain inspectable through `independent_key` and `support`.
+
+An unpositioned coverage loss can block attribution across cycles. If independent evidence encloses a specific incident, the database owner can record its executor, witness, inclusive first cycle, exclusive end cycle, and evidence reference in `match_gap_bounds`. A later loss needs its own enclosure. Repeated sticky health indications have uncertain extent and cannot receive an individual bound. The views describe reported reception and collection coverage. An empty result does not establish a transmitter or receiver failure.

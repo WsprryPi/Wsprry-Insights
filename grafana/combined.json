@@ -1,0 +1,618 @@
+{
+  "schemaVersion": 41,
+  "version": 1,
+  "timezone": "utc",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "2m",
+  "editable": true,
+  "uid": "wsprry-linked",
+  "title": "Transmission and reception",
+  "description": "Confirmed executions, receiver reports, and the evidence behind each association.",
+  "tags": [
+    "wspr",
+    "transmission",
+    "reception"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_HISTORY",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "hide": 0
+      },
+      {
+        "name": "executor",
+        "label": "Executor",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT CASE WHEN count(*) OVER (PARTITION BY label)=1 THEN label ELSE executor_key END AS __text,executor_key AS __value FROM (SELECT executor_key,split_part(executor_key,'.',1)||' '||left(executor,6)||'…'||right(executor,8) AS label FROM wsprry_history.transmission_executor) e ORDER BY executor_key",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "source",
+        "label": "Reports",
+        "type": "custom",
+        "query": "Both sources : both, wspr.live : live, SigMonD : wd",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "Both sources",
+          "value": "both"
+        },
+        "options": [
+          {
+            "text": "Both sources",
+            "value": "both",
+            "selected": true
+          },
+          {
+            "text": "wspr.live",
+            "value": "live",
+            "selected": false
+          },
+          {
+            "text": "SigMonD",
+            "value": "wd",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "frame",
+        "label": "Selected frame",
+        "type": "textbox",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Completed transmissions",
+      "description": "Select a UTC to inspect the physical frame. The count covers every dated completion in the selected executor and time range. Rows show the latest 500.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT event_time AS \"UTC\",CASE coalesce(unavailable,summary->${source:sqlstring}->>'status') WHEN 'no_collected_match' THEN 'No reports collected' WHEN 'incomplete_frame_evidence' THEN 'Incomplete frame evidence' WHEN 'not_fetched' THEN 'Awaiting retrieval' ELSE coalesce(unavailable,summary->${source:sqlstring}->>'status') END AS \"Reception\",mode AS \"Mode\",CASE WHEN unavailable IS NOT NULL THEN NULL ELSE coalesce(summary->${source:sqlstring}->>'distinct_matched','Overlap unresolved') END AS \"Distinct matches\",executor_key AS \"Executor\",placement AS \"Time basis\",count(*) OVER() AS \"Completed count\",frame_id AS \"Frame ID\" FROM wsprry_history.linked_frame WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(event_time) ORDER BY event_time DESC,frame_key LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UTC"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect receiver reports",
+                    "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}&${source:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frame ID"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UTC"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 157
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reception"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mode"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "title": "Selected frame",
+      "description": "Uses accepted transmitter fields. Source coverage and counts appear alongside the matcher revision.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT mode AS \"Mode\",CASE coalesce(unavailable,summary->${source:sqlstring}->>'status') WHEN 'no_collected_match' THEN 'No reports collected' WHEN 'incomplete_frame_evidence' THEN 'Incomplete frame evidence' WHEN 'not_fetched' THEN 'Awaiting retrieval' ELSE coalesce(unavailable,summary->${source:sqlstring}->>'status') END AS \"Reception\",callsign AS \"On-air call\",coverage AS \"Retrieval by source\",wspr_frame AS \"Accepted WSPR fields\",parent AS \"Parent run or job\",payload50 AS \"Payload\",selector AS \"Selector\",frame_key AS \"Physical key\",matcher AS \"Matcher\",run_id AS \"Revision\" FROM wsprry_history.linked_frame WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reception"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mode"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Receiver reports",
+      "description": "One row per report revision supporting the selected physical frame before frequency screening. Residual is reported RF minus nominal center. Independent support survives the frequency screen.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT c.report->>'receiver' AS \"Reporter\",c.report->>'status' AS \"Decision\",(c.report->>'snr_db')::int AS \"SNR (dB)\",c.report->>'reason' AS \"Reason\",c.report->>'source' AS \"Source\",c.report->>'device' AS \"Receiver\",c.report->>'call' AS \"Reported call\",(c.candidate->>'residual_nhz')::numeric/1000000000 AS \"Offset (Hz)\",(c.report->>'tolerance_hz')::numeric AS \"Window (Hz)\",c.report->>'pre_filter' AS \"Before\",c.report->>'post_filter' AS \"Inside\",c.report->>'overlap' AS \"Source overlap\",c.report->'report_key' AS \"Source key\",c.report->>'revision' AS \"Report revision\" FROM wsprry_history.linked_candidate c JOIN wsprry_history.linked_frame f USING(frame_id) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND (${source:sqlstring}='both' OR c.report->>'source'=${source:sqlstring}) ORDER BY 1,5,6,13"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reporter"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 99
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Decision"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SNR (dB)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 285
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Retrieval coverage",
+      "description": "Every applicable scan retained at reconciliation. Source, lane, scope, attempt state, and prior success qualify the report counts.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT s->>'source' AS \"Source\",s->>'state' AS \"State\",s->>'lane' AS \"Lane\",s->>'attempted_at' AS \"Attempt UTC\",s->>'last_success' AS \"Last success\",s->>'detail' AS \"Detail\",s->'scope' AS \"Query scope\" FROM wsprry_history.linked_frame f JOIN wsprry_history.match_current r USING(run_id) CROSS JOIN LATERAL jsonb_array_elements(r.evidence->'coverage') s WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND (${source:sqlstring}='both' OR s->>'source'=${source:sqlstring}) ORDER BY 1,3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "Undated completions",
+      "description": "Independent of the UTC picker. Select an executor to inspect its undated completion.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT executor_key AS \"Executor\",mode AS \"Mode\",CASE coalesce(unavailable,summary->${source:sqlstring}->>'status') WHEN 'no_collected_match' THEN 'No reports collected' WHEN 'incomplete_frame_evidence' THEN 'Incomplete frame evidence' WHEN 'not_fetched' THEN 'Awaiting retrieval' ELSE coalesce(unavailable,summary->${source:sqlstring}->>'status') END AS \"Reception\",count(*) OVER() AS \"Undated count\",frame_id AS \"Frame ID\" FROM wsprry_history.linked_frame WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND event_time IS NULL ORDER BY frame_key LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Executor"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect undated frame",
+                    "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}&${source:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frame ID"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reception"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mode"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Station reception decisions",
+      "description": "Station-relevant source identities across the selected report cycles. These totals include receptions with no attributable executor. A disputed identity counts once per source and cycle.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT report->>'source' AS \"Source\",report->>'status' AS \"Decision\",count(DISTINCT report->'report_key') AS \"Source reports\" FROM wsprry_history.linked_report WHERE $__timeFilter(event_time) AND (${source:sqlstring}='both' OR report->>'source'=${source:sqlstring}) GROUP BY 1,2 ORDER BY 1,2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Decision"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Unassigned station reports",
+      "description": "Station-wide unmatched and ambiguous evidence in the selected report cycles. Receiver text is preserved. The executor filter applies only to physical-frame panels.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT to_timestamp(slot) AS \"Cycle UTC\",report->>'call' AS \"Reported call\",report->>'receiver' AS \"Reporter\",report->>'status' AS \"Decision\",report->>'reason' AS \"Reason\",report->>'source' AS \"Source\",report->'support' AS \"Candidate evidence\",report->'coverage_blockers' AS \"Coverage gaps\",report->'report_key' AS \"Report key\" FROM wsprry_history.linked_report WHERE $__timeFilter(event_time) AND report->>'status'<>'matched' AND (${source:sqlstring}='both' OR report->>'source'=${source:sqlstring}) ORDER BY slot DESC,report->'report_key' LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reporter"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 99
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Decision"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 285
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    }
+  ]
+}

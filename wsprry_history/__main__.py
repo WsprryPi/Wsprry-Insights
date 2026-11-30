@@ -28,10 +28,19 @@ def utc_slot(value):
         raise argparse.ArgumentTypeError("expected an even UTC minute, e.g. 2025-01-01T00:04:00Z") from None
 
 
+def print_report(db, args):
+    from .storage import report
+
+    result = report(db, args.slot, args.band, args.tolerance_hz, args.sources, args.station_only)
+    print(json.dumps(result, indent=2))
+
+
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="initialize the collector schema in the selected PostgreSQL database")
+    worker = commands.add_parser("reconcile", help="publish pending frame/reception windows without network access")
+    worker.add_argument("--limit", type=int, default=32)
     poll = commands.add_parser("poll", help="schedule recent reception windows and process queued work")
     poll.add_argument("--once", action="store_true", help="run one scheduling pass")
     backfill = commands.add_parser("backfill", help="queue a bounded historical UTC interval")
@@ -50,6 +59,8 @@ def main(argv=None):
             p.add_argument("--slot", type=utc_slot, required=True)
             p.add_argument("--band", type=int, required=True, choices=sorted(feed.BANDS))
         if name in ("collect", "report"):
+            p.add_argument("--sources", choices=("live", "wd", "both"), default="live")
+            p.add_argument("--station-only", action="store_true", help="use the dashboard's station-relevant report scope")
             p.add_argument("--tolerance-hz", type=int, choices=range(1001), metavar="0..1000", default=5)
     args = cli.parse_args(argv)
     if args.command == "capture":
@@ -62,6 +73,11 @@ def main(argv=None):
 
     try:
         with psycopg.connect(autocommit=True) as db:
+            if args.command == "reconcile":
+                from .association import reconcile
+
+                print(json.dumps({"windows": reconcile(db, args.limit)}))
+                return
             if args.command == "poll":
                 return reception.poll(db, args.once)
             if args.command == "backfill":
@@ -81,14 +97,10 @@ def main(argv=None):
                     storage.refresh(db, args.slot, args.band)
                 except ValueError:
                     if args.command == "collect":
-                        print(
-                            json.dumps(
-                                storage.report(db, args.slot, args.band, args.tolerance_hz), indent=2
-                            )
-                        )
+                        print_report(db, args)
                     raise
             if args.command in ("report", "collect"):
-                print(json.dumps(storage.report(db, args.slot, args.band, args.tolerance_hz), indent=2))
+                print_report(db, args)
     except psycopg.Error as exc:
         raise ValueError(str(exc)) from exc
 

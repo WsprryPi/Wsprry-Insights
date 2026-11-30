@@ -61,3 +61,7 @@ pg_dump -Fc --exclude-table-data=wsprry_history.ingestion_fence transmission_cap
 ```
 
 The [Slice C acceptance report](engineering/development/slice-c-transmission.md) records the measured limits, recovery checks, and deployment gates.
+
+## Verify the combined view
+
+The PostgreSQL suite includes the populated version 3 upgrade, revision replay, concurrent late inputs, conflicting replicas, and signed receiver offsets. Run both verification commands above. For Grafana, use the [viewer grants](docs/combined.md#prepare-and-refresh-the-views) and compare the linked physical count and station report totals at desktop and phone widths. The [Slice D acceptance record](engineering/development/slice-d-combined-view.md) gives the fixture expectations.

@@ -13,15 +13,10 @@ from psycopg.types.json import Jsonb
 from . import feed, reception
 from .matching import (
     NS,
-    Frame,
-    agrees_with_station,
     band,
-    decide,
-    identifiable,
     known,
     pi_frames,
     pico_frames,
-    wspr_hash,
 )
 from .observation import check_page, validate
 
@@ -56,7 +51,11 @@ def initialize(db):
         if versions == [(1,), (2,)]:
             db.execute(Path(__file__).with_name("transmission.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (3)")
-        elif versions != [(1,), (2,), (3,)]:
+            versions = [(1,), (2,), (3,)]
+        if versions == [(1,), (2,), (3,)]:
+            db.execute(Path(__file__).with_name("association.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (4)")
+        elif versions != [(1,), (2,), (3,), (4,)]:
             raise ValueError("unsupported History database version")
 
 
@@ -301,88 +300,9 @@ def refresh_locked(db, slot, channel, retrieve):
         raise ValueError(f"wspr.live fetch failed: {error}")
 
 
-def report(db, slot, channel, tolerance):
-    feed.validate_window(slot, channel)
-    if not 0 <= tolerance <= 1000:
-        raise ValueError("tolerance must be 0–1000 Hz")
+def report(db, slot, channel, tolerance, sources="live", station_only=False):
+    from .association import analyze
+
     with db.transaction():
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        args = (slot, channel)
-        health = db.execute(
-            """SELECT last_success, error FROM wsprry_history.fetch_window
-                               WHERE slot=%s AND band=%s""",
-            args,
-        ).fetchone()
-        coverage = "not_fetched" if not health else "fetch_failed" if health[1] else "fetched"
-        frames = {}
-        eligible = []
-        for key, projection, body in db.execute(
-            """SELECT frame_key, projection, body FROM wsprry_history.completed
-                WHERE slot=%s AND band=%s AND coalesce(body#>>'{context,mode}', body->>'mode')='wspr'
-                ORDER BY frame_key""",
-            args,
-        ):
-            k = tuple(json.loads(key))
-            selector = body.get("frame", body).get("selector", {"state": "unknown"})
-            frames[k] = {"key": k, "selector": selector, "matched": [], "ambiguous": []}
-            frames[k]["frame"] = None
-            if projection:
-                projection.update(key=k, calls=frozenset(projection["calls"]))
-                frame = Frame(**projection)
-                frames[k]["frame"] = {
-                    "planned_start_utc_ns": str(frame.time),
-                    "center_nhz": str(frame.center),
-                    "type": frame.kind,
-                    "encoded_calls": sorted(frame.calls),
-                    "encoded_grid": frame.grid,
-                    "call_hash": frame.hash,
-                    "advertised_dbm": frame.power,
-                    "payload50": frame.bits,
-                }
-                if identifiable(frame, wspr_hash) and agrees_with_station(frame, body):
-                    eligible.append(frame)
-        counts = dict.fromkeys(("matched", "ambiguous", "unmatched"), 0)
-        spots = []
-        for (r,) in db.execute(
-            "SELECT body FROM wsprry_history.spot WHERE slot=%s AND band=%s ORDER BY id", args
-        ):
-            status, keys = decide(eligible, feed.normalized(r), tolerance * NS, wspr_hash)
-            counts[status] += 1
-            for key in keys:
-                frames[key][status].append(str(r["id"]))
-            spots.append(
-                {
-                    "id": str(r["id"]),
-                    "receiver": r["rx_sign"],
-                    "call": r["tx_sign"],
-                    "hz": r["frequency"],
-                    "snr_db": r["snr"],
-                    "receiver_locator": r["rx_loc"],
-                    "status": status,
-                    "candidates": sorted(keys),
-                }
-            )
-        eligible_keys = {f.key for f in eligible}
-        for f in frames.values():
-            if f["key"] not in eligible_keys:
-                f["status"] = "incomplete_frame_evidence"
-            elif f["matched"]:
-                f["status"] = "matched"
-            elif f["ambiguous"]:
-                f["status"] = "ambiguous"
-            elif coverage == "fetched":
-                f["status"] = "no_collected_match"
-            else:
-                f["status"] = coverage
-        return {
-            "utc_slot_epoch": slot,
-            "wspr_live_band": channel,
-            "tolerance_hz": tolerance,
-            "fetch": coverage,
-            "last_success": health[0].isoformat() if health and health[0] else None,
-            "fetch_error": health[1] if health else None,
-            "completed_frames": len(frames),
-            "spot_counts": counts,
-            "frames": list(frames.values()),
-            "spots": spots,
-        }
+        return analyze(db, slot, channel, tolerance, sources, station_only=station_only)

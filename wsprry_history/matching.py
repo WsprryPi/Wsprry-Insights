@@ -320,64 +320,159 @@ def identifiable(frame, call_hash):
         return False
     base = _base_call(next(iter(frame.calls)))
     locator = (
-        (179 - 10 * (ord(grid[0]) - 65) - int(grid[2])) * 180 + 10 * (ord(grid[1]) - 65) + int(grid[3])
+        (179 - 10 * (ord(grid[0]) - 65) - int(grid[2])) * 180
+        + 10 * (ord(grid[1]) - 65)
+        + int(grid[3])
     )
     return base is not None and bits == (base << 22) + (locator << 7) + frame.power + 64
 
 
-def candidate(frame, spot, width, call_hash):
+def exclusion(frame, spot, width, call_hash, frequency_nhz=None):
     if any(type(x) is not int for x in (spot.code, spot.slot, spot.freq, spot.band)):
-        return False
+        return "unqualified report fields or mode"
     if spot.power is not None and type(spot.power) is not int:
-        return False
+        return "invalid power"
     if spot.grid is not None and not isinstance(spot.grid, str):
-        return False
+        return "invalid locator"
     if spot.code != 1 or spot.slot % PERIOD or frame.time != spot.slot + NS:
-        return False
-    if band(frame.center) is None or band(frame.center) != spot.band or band(spot.freq * NS) != spot.band:
-        return False
-    if abs(frame.center - spot.freq * NS) > width or frame.power not in POWERS:
-        return False
+        return "incompatible cycle or mode"
+    frequency = spot.freq * NS if frequency_nhz is None else frequency_nhz
+    if (
+        band(frame.center) is None
+        or band(frame.center) != spot.band
+        or band(frequency) != spot.band
+    ):
+        return "incompatible band"
+    if (
+        width is not None and abs(frame.center - frequency) > width
+    ) or frame.power not in POWERS:
+        return "outside receiver window or unsupported power"
     if spot.power is not None and spot.power != frame.power:
-        return False
+        return "advertised power differs"
     if not identifiable(frame, call_hash):
-        return False
-    if spot.grid is not None and not (spot.grid.isascii() and GRID.fullmatch(spot.grid.upper())):
-        return False
+        return "incomplete or inconsistent frame identity"
+    if spot.grid is not None and not (
+        spot.grid.isascii() and GRID.fullmatch(spot.grid.upper())
+    ):
+        return "invalid reported locator"
     if frame.kind in (1, 3):
         precision = 4 if frame.kind == 1 else 6
-        if not frame.grid or len(frame.grid) != precision or not GRID.fullmatch(frame.grid):
-            return False
+        if (
+            not frame.grid
+            or len(frame.grid) != precision
+            or not GRID.fullmatch(frame.grid)
+        ):
+            return "invalid encoded locator"
         if spot.grid:
             n = min(len(spot.grid), precision)
             if frame.grid[:n] != spot.grid[:n].upper():
-                return False
+                return "encoded locator differs"
     name = receiver_call(spot.call)
     if name is None:
-        return False
+        return "invalid receiver callsign"
     if frame.kind == 3:
         if not name and spot.raw_hash is None:
-            return False
-        if spot.raw_hash is not None and (type(spot.raw_hash) is not int or spot.raw_hash != frame.hash):
-            return False
-        return not name or call_hash(name) == frame.hash
-    return frame.kind in (1, 2) and spot.raw_hash is None and spot.call.upper() in frame.calls
+            return "missing hash evidence"
+        if spot.raw_hash is not None and (
+            type(spot.raw_hash) is not int or spot.raw_hash != frame.hash
+        ):
+            return "conflicting hash evidence"
+        return (
+            None
+            if not name or call_hash(name) == frame.hash
+            else "reported hash differs"
+        )
+    if (
+        frame.kind in (1, 2)
+        and spot.raw_hash is None
+        and spot.call.upper() in frame.calls
+    ):
+        return None
+    return "encoded callsign differs"
 
 
-def decide(frames, spot, width, call_hash):
+def candidate(frame, spot, width, call_hash):
+    return exclusion(frame, spot, width, call_hash) is None
+
+
+def assess(
+    frames, spot, width, call_hash, *, frequency_nhz=None, gaps=(), disputed=False
+):
+    """Keep identity support independent of the final receiver frequency screen."""
+    frequency = spot.freq * NS if frequency_nhz is None else frequency_nhz
     groups = defaultdict(set)
     for frame in frames:
         groups[frame.key].add(frame)
-    candidates = []
-    for copies in groups.values():
+    support = []
+    excluded = defaultdict(int)
+    for key, copies in sorted(groups.items()):
         if len(copies) == 1:
             frame = next(iter(copies))
-            if candidate(frame, spot, width, call_hash):
-                candidates.append(frame)
-    if len(candidates) > 1:
-        return "ambiguous", {f.key for f in candidates}
-    if candidates:
-        f = candidates[0]
-        if f.kind != 3 or receiver_call(spot.call) in ("", f.hash_input):
-            return "matched", {f.key}
-    return "unmatched", set()
+            reason = exclusion(frame, spot, None, call_hash, frequency)
+            if reason:
+                excluded[reason] += 1
+            else:
+                delta = frequency - frame.center
+                support.append(
+                    {
+                        "key": key,
+                        "residual_nhz": str(delta),
+                        "within": abs(delta) <= width,
+                    }
+                )
+        else:
+            excluded["contradictory observer copies"] += 1
+    passed = sum(c["within"] for c in support)
+    blockers = []
+    if len(support) == 1:
+        key = support[0]["key"]
+        blockers = [g for g in gaps if g["executor"] != ".".join(key[:2])]
+    independent = None
+    status, reason = "unmatched", "no compatible frame identity, cycle, band, and power"
+    keys = []
+    if disputed:
+        reason = "contradictory source revisions"
+    elif spot.code != 1:
+        reason = "unqualified report mode"
+    elif len(support) > 1:
+        status, reason = "ambiguous", "multiple compatible physical frames"
+        keys = [c["key"] for c in support]
+    elif support:
+        frame = next(iter(groups[support[0]["key"]]))
+        if frame.kind == 3 and receiver_call(spot.call) not in ("", frame.hash_input):
+            reason = "receiver expansion disagrees with accepted hash input"
+        elif blockers:
+            status, reason, keys = (
+                "ambiguous",
+                "competing executor coverage gap",
+                [frame.key],
+            )
+        else:
+            independent = frame.key
+            if passed:
+                status, reason, keys = (
+                    "matched",
+                    "unique identity within receiver window",
+                    [frame.key],
+                )
+            else:
+                reason = "independent identity outside receiver window"
+    return {
+        "status": status,
+        "reason": reason,
+        "candidates": keys,
+        "support": support,
+        "pre_filter": len(support),
+        "post_filter": passed,
+        "independent_key": independent,
+        "frequency_dependent": independent is not None and passed == 0,
+        "screen_changed_support": passed != len(support),
+        "frequency_only_choice_refused": len(support) > 1 and passed == 1,
+        "exclusions": dict(excluded),
+        "coverage_blockers": blockers,
+    }
+
+
+def decide(frames, spot, width, call_hash):
+    result = assess(frames, spot, width, call_hash)
+    return result["status"], set(result["candidates"])
