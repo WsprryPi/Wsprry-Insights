@@ -228,14 +228,16 @@ def upload_once():
     sys.stdout.buffer.write(wire.encode(reply))
 
 
-def send_batch(spool, cfg, now):
+def send_batch(spool, cfg, now, lease_fd):
     batch = spool.batch(now)
     if not batch["records"] or (not spool.batch_limited and len(batch["records"]) < wire.MAX_ITEMS
             and min(r["sample"] for r in batch["records"]) > now - 2):
         return 0.2
     data = wire.encode(batch)
+    # The network helper must hold the same file description if its parent dies mid-upload.
+    inherited = (lease_fd,) if lease_fd is not None else ()
     result = subprocess.run([sys.executable, "-m", "wsprry_history.station", "upload"],
-                            input=data, capture_output=True, check=True, timeout=16)
+                            input=data, capture_output=True, check=True, timeout=16, pass_fds=inherited)
     reply = obs.load(result.stdout)
     if "ack" in reply:
         spool.acknowledge(batch, reply["ack"], now, cfg["origin"], cfg["revision"])
@@ -260,7 +262,7 @@ def delivery_loop(pi, path):
             now = int(time.time())
             spool.expire(now)
             # Hold the shared lease through dispatch AND the SQLite acknowledgment transaction.
-            with destination.barrier():
+            with destination.barrier() as lease_fd:
                 state = destination.current()
                 revision = state["revision"] if state else None
                 if cfg["revision"] != revision:
@@ -269,7 +271,7 @@ def delivery_loop(pi, path):
                     spool.select_destination(revision)
                     backoff = spool.remote_backoff()
                     if not backoff or backoff[0] <= now:
-                        delay = send_batch(spool, cfg, now)
+                        delay = send_batch(spool, cfg, now, lease_fd)
                     else:
                         delay = backoff[0] - now
                 failures = 0

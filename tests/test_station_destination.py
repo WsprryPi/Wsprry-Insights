@@ -1,6 +1,9 @@
 """Destination transaction and provenance regressions on disposable local files."""
+import fcntl
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import ExitStack, closing
@@ -124,6 +127,27 @@ class Destination(unittest.TestCase):
         self.assertNotIn("token",dest.bundle(state))
         with dest.connection() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM profiles").fetchone()[0],1)
+
+    def test_orphaned_upload_retains_delivery_barrier(self):
+        from wsprry_history import handoff
+
+        batch = {"records": [{"sample": 1}]}
+        queue = self.stack.enter_context(patch("wsprry_history.station.Spool")).return_value
+        queue.batch.return_value = batch
+        done = subprocess.CompletedProcess([], 0, stdout=handoff.encode({"ack": {}}))
+        with dest.barrier() as fd, patch.object(subprocess, "run", return_value=done) as run:
+            station.send_batch(queue, {"origin": self.old, "revision": None}, 8, fd)
+            inherited = run.call_args.kwargs["pass_fds"]
+            child = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.buffer.read()"],
+                                     pass_fds=inherited, stdin=subprocess.PIPE)
+        try:
+            with (self.root / "station-delivery.lock").open("rb") as lock:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        finally:
+            child.communicate(timeout=5)
+        with dest.barrier(True):
+            pass
 
     def test_scoped_ack_and_backoff(self):
         queue=spool.Spool(self.root/"queue.sqlite",self.pi)

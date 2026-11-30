@@ -64,7 +64,7 @@ def barrier(exclusive=False):
     install_status.safe(path)
     with path.open("rb") as fd:
         fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
-        yield
+        yield fd.fileno()
 
 
 def database():
