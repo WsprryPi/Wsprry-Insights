@@ -17,6 +17,8 @@ Implementation slices A through E established the collector, station forwarding,
 
 ### 2. Prove one native Pi and one UTC slot
 
+[Phase 2 implementation plan](engineering/plans/phase-2-first-station.md)
+
 - Install the collector and enable forwarding on one Pi. Enroll the verified executor identity, provision the credential and certificate trust, and confirm the first durable delivery centrally.
 - Use one known native WSPR completion on one band. With permission for a bounded wspr.live query, retrieve its slot and inspect the frame, candidate decodes, and retrieval status. Independently import a trusted capture of the same slot and replay it.
 - Use the pilot to write a **First station** quickstart. Show what the operator sees at enrollment, first delivery, and first report, including how to distinguish a successful search with zero reports from a failed or incomplete search. [Run one slot](docs/run-one-slot.md) · [Read the report](docs/read-the-report.md)
