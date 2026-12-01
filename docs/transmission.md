@@ -148,6 +148,8 @@ Each lane shows confirmed completions for one physical executor. A point uses ob
 
 Delivery status shows the last central acceptance and flags a ten-minute lapse. Collection health aligns samples by the station clock and also displays central arrival time. A delayed upload can populate an earlier interval. A missing sample, uncertain clock, unknown loss extent, and a confirmed zero remaining in a bounded Pico Gap have different meanings. Historical Pico gaps retain their source scope and disputed flag. Optional wiring, journal, PC reporter, and sensor enrichment are outside the core service.
 
+A Pico WSPR frame records the selected GPIO filter ID or the logical I²C expander byte (0–255). A zero byte is a verified selection. Use the wiring record for that station and date to identify the connected filter. An unused or unknown selector carries no hardware position.
+
 Follow **Mode** in a completion table to inspect the receiver reports, attribution, and retrieval coverage in the [combined dashboard](combined.md).
 
 ## Verify an interruption and a restart

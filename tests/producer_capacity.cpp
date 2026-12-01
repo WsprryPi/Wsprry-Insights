@@ -47,6 +47,8 @@ int main(int argc, char** argv) {
             char occurrence[17];
             std::snprintf(occurrence,sizeof(occurrence),"%016x",index);
             sample[9][1] = occurrence;
+            if (index == 35)
+                sample[9][14] = 256 + 165; // I²C selection with logical byte 0xa5.
             assert(store.receive(signed_data(sample,key),route));
         }
         wsprrypi::history::Store native(grant.pi,journal);
