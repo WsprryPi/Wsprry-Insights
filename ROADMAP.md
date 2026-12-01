@@ -44,9 +44,9 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 **Status** ⏳ In progress until 3B is complete. [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
 
-#### 3A. Verify unattended collection and recovery
+#### 3A. Verify unattended collection and recovery — ✅ Complete
 
-**Status** ✅ Complete. During the closed-system pilot, all 14 wspr.live scans completed with zero reports. Separate dashboard fixtures verified how Grafana displays a match, an ambiguous match, a failed retrieval, and a successful search with zero reports. Direct SigMonD collection remains deferred pending access and a dated receiver roster. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
+During the closed-system pilot, all 14 wspr.live scans completed with zero reports. Separate dashboard fixtures verified how Grafana displays a match, an ambiguous match, a failed retrieval, and a successful search with zero reports. Direct SigMonD collection remains deferred pending access and a dated receiver roster. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
 
 **Completion evidence.** Both hosts resumed service after reboot, all 13 queued deliveries replayed exactly once after the outage, credential rotation succeeded, and two isolated restores from off-host backups reproduced the saved evidence. The operator guides cover polling, tracing a frame in Grafana, identifying coverage gaps, and recovering from backup. [Reception operations](docs/reception.md) · [Transmission and recovery](docs/transmission.md) · [Combined dashboard](docs/combined.md)
 
