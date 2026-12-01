@@ -141,8 +141,19 @@ GRANT USAGE ON SCHEMA wsprry_history TO history_viewer;
 GRANT SELECT ON wsprry_history.transmission_timeline, wsprry_history.transmission_executor,
     wsprry_history.transmission_origin, wsprry_history.health_executor,
     wsprry_history.collection_health, wsprry_history.station_delivery_health,
-    wsprry_history.pico_gap_coverage TO history_viewer;
+    wsprry_history.pico_gap_coverage, wsprry_history.linked_frame, wsprry_history.linked_candidate,
+    wsprry_history.frequency_evidence TO history_viewer;
+GRANT SELECT (frame_key,digest,epoch) ON wsprry_history.frequency_binding TO history_viewer;
+GRANT SELECT (epoch,executor_key,boot,first_slot,until_slot,reference_mode,manual_ppb) ON wsprry_history.frequency_epoch TO history_viewer;
 ```
+
+**Frequency recommendation by period** opens with the selected UTC range. Within that range, each row covers a stretch of frames from one physical transmitter at one planned RF frequency with consistent recorded calibration settings. A WSPR-2 transmission is one 110.592-second frame in a two-minute slot. Completed frames and reported cycles are separate counts.
+
+The panel uses independently attributed ordinary wspr.live reports, including reports outside the receiver frequency screen. It first takes the median report per callsign and cycle, then the median across reporting callsigns for each cycle. The trial RF shift is the opposite of the median of the earlier half of those cycle offsets, rounded to a whole Hz. The extra cycle in an odd sample goes in the earlier half. A positive shift means raise the emitted RF frequency. A backend-specific ppm control may use a different sign.
+
+The later half tests the proposed shift using only returning reporters. For each later cycle the panel measures the median reduction in absolute offset that the trial shift would have produced. It recommends trying a nonzero shift when more than half of the tested cycles improve and at least two earlier and two later cycles contribute. A zero estimate in both halves supports keeping the target. A single frame can indicate a direction but supplies no evidence about repeatability. The counts are empirical feedback from the available receivers. Shared receiver biases, changing propagation, and correlated consecutive frames limit any inference about absolute frequency or future performance.
+
+The panel starts a new period on an observed boot, profile, bound calibration epoch, correction mode, or manual setting change, including a return to a previous setting. Routine automatic estimate updates stay in the same period. A known epoch can identify a reference source. Some native records supply only the correction mode, and cannot reveal a same-mode reference switch within a boot. Missing calibration evidence withholds an actionable shift. For adjacent periods, each shared reporter contributes one median absolute error per period. The panel counts how many improved and shows the median reduction in Hz. No station setting is applied.
 
 Each lane shows confirmed completions for one physical executor. A point uses observed start UTC only when independently qualified for that Pi and boot in `clock_qualification`. Otherwise a known scheduled UTC places it at the labeled scheduled slot. The undated list includes completions with neither timestamp, across all dates for the selected executors. Select a dated UTC or an undated source to inspect its physical key, retained WSPR state, monotonic timestamps, and publication bindings. Overlapping points can represent multiple frames. Counts in the table include all selected rows before the display limit. Failed, simulated, skipped, or contradicted executions contribute no points.
 

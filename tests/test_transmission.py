@@ -505,6 +505,34 @@ class Transmission(unittest.TestCase):
             sql = re.sub(r"\$__timeFilter\([\w.]+\)", "true", sql)
             self.db.execute(sql).fetchall()
 
+    def test_period_feedback_keeps_manual_changes_and_returning_reporters_separate(self):
+        dashboard = json.loads((Path(__file__).resolve().parents[1] / "grafana/transmission.json").read_text())
+        query = next(p for p in dashboard["panels"] if p["id"] == 8)["targets"][0]["rawSql"]
+        # Supply frame-bound input rows directly. The adjacent test exercises the real views.
+        frames = """WITH frames AS (
+          SELECT 'pi.test' AS executor_key,'boot' AS boot,i::text AS frame_id,120*i AS cycle,
+            14 AS band,14097100000000000::numeric AS nominal_nhz,'gpio' AS backend,'rp1' AS profile,
+            jsonb_build_object('mode','fixed_manual','selected_component_ppm',CASE WHEN i BETWEEN 5 AND 8 THEN 1 ELSE 0 END) AS gpio,
+            NULL::text AS epoch,NULL::text AS reference_mode,NULL::int AS manual_ppb FROM generate_series(1,12) i
+        ), mock_candidates AS (
+          SELECT i::text AS frame_id,i*120 AS slot,14 AS band,
+            jsonb_build_object('receiver','A','source','live','independent_key',i) AS report,
+            jsonb_build_object('key',i,'residual_nhz',1000000000::bigint *
+              CASE WHEN i<=4 THEN -20 WHEN i<=10 THEN 0 ELSE 15 END) AS candidate
+          FROM generate_series(1,12) i
+        ), settings AS ("""
+        query = frames + query.split("), settings AS (", 1)[1]
+        query = query.replace("wsprry_history.linked_candidate", "mock_candidates")
+        with self.db.cursor(row_factory=psycopg.rows.dict_row) as cur:
+            first, second, third = cur.execute(query).fetchall()
+        self.assertEqual(first["Recommendation"], "Try shifting RF 20 Hz higher")
+        self.assertEqual(first["Later cycles closer"], 2)
+        self.assertEqual(second["Period begins"], "Manual setting or trim changed")
+        self.assertEqual(second["Recommendation"], "Keep RF target unchanged")
+        self.assertEqual(second["Median improvement vs prior (Hz)"], 20)
+        self.assertEqual(third["Completed frames"], 4)
+        self.assertEqual(third["Recommendation"], "Later reports shifted — review a newer period")
+
     def test_grants_rotation_and_revocation(self):
         first = self.send()
         with tempfile.TemporaryDirectory() as folder:
