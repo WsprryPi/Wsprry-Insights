@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: WsprryPi/WsprryPi
-          ref: 26a851c957d7d9f1f98d1af451bd5db2cb8ace19
+          ref: d1fd2e2754167b166566a2ac517a7a3b231867b3
           path: WsprryPi
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -101,7 +101,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: WsprryPi/WsprryPi
-          ref: 26a851c957d7d9f1f98d1af451bd5db2cb8ace19
+          ref: d1fd2e2754167b166566a2ac517a7a3b231867b3
           path: WsprryPi
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
