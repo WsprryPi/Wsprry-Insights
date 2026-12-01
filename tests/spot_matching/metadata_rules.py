@@ -27,6 +27,8 @@ class Execution:
             return None
         if self.key[0] == "pi":
             return f"GPIO{selected['gpio']}", "high" if selected["high"] else "low"
+        if "i2c_pattern" in selected:
+            return "i2c_pattern", str(selected["i2c_pattern"])
         return "filter_id", str(selected["filter_id"])
 
 

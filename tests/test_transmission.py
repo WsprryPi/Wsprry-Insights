@@ -305,6 +305,30 @@ class Transmission(unittest.TestCase):
             self.db, batch or self.batch, bearer or self.bearer, FENCE
         )
 
+    def test_i2c_pattern_survives_station_queue_and_central_replay(self):
+        rows = self.docs["read_pico"]["pico"]["records"]
+        frame = rows[1]["completion"]["frame"]
+        for invalid in ({"i2c_pattern": -1}, {"i2c_pattern": 256}, {"i2c_pattern": True},
+                        {"i2c_pattern": 0, "filter_id": 1}):
+            frame["selector"] = {"state": "selected", **invalid}
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                read(self.config, self.docs, "pico")
+
+        frame["selector"] = {"state": "selected", "i2c_pattern": 0}
+        station = spool.Spool(self.q.path.parent / "i2c", PI, floor=0)
+        self.addCleanup(station.db.close)
+        station.save(read(self.config, self.docs, "pico"), 1234)
+        batch = station.batch(1236)
+        ack = self.send(batch)
+        self.assertTrue(all(r["status"] == "accepted" for r in ack["results"]))
+        self.assertEqual(self.send(batch), ack)
+        selectors = self.db.execute(
+            "SELECT selector FROM wsprry_history.transmission_timeline WHERE family='pico'"
+        ).fetchall()
+        self.assertEqual(selectors.count((frame["selector"],)), 1)
+        station.acknowledge(batch, ack, 1237)
+        self.assertEqual(station.status()["queued"], 0)
+
     def test_source_window_checkpoint_rollback_restart_and_collector(self):
         import sqlite3
         from wsprry_history import observation, storage

@@ -120,6 +120,10 @@ class MetadataCases:
             b = with_selector(b, {"state": "selected", "gpio": 17, "high": True})
         # The Pico examples come straight from durable receipt and read_pico replay.
         self.assertEqual([f.selector_position() for f in (a, b)], [(channel, level) for level, _ in levels])
+        if not pi:
+            for pattern in (0, 2, 255):
+                i2c = with_selector(a, {"state": "selected", "i2c_pattern": pattern})
+                self.assertEqual(i2c.selector_position(), ("i2c_pattern", str(pattern)))
         first = a.admitted_mono if pi else a.start_mono
         route = replace(self.s.route, selector=channel, levels=levels, clock=a.boot, first=first, until=b.end_mono+1)
         ledger = self.s.replay((a, b, a))
