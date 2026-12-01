@@ -78,7 +78,7 @@ The repeat interruption lasted 217 seconds. The physical queue peaked at 69,632 
 
 Part A met the closed-system field criteria. The pilot ingest service, native producer, reader, and forwarder returned to service with forwarding enabled, the pilot queue drained, and RF output off. Live polling ended early within the approved window. The temporary poll units and Grafana login were removed. The original poller was disabled and inactive. Final station readback found zero pending records. The station retained the confirmed replacement credential. Both rehearsal databases remained fenced and isolated.
 
-Part B is open by operator decision. For the next on-air run, retain the UTC interval, station settings, and physical completions. Insights can align eligible provider observations for each frame and select independent training and validation observations under the [receiver qualification procedure](../plans/phase-3-unattended-native-pi.md#2-qualify-the-pilot-receivers-matching-tolerance). The closed pilot supports no receiver-specific operational half-width.
+Part B is open by operator decision. For the next on-air run, retain the UTC interval, station settings, and physical completions. Insights can align eligible provider observations for each frame and select independent training and validation observations under the [receiver qualification procedure](../plans/phase-3b-on-air-receiver-matching.md). The closed pilot supports no receiver-specific operational half-width.
 
 ## December 1, 2026 — First on-air Phase 3B frame
 
@@ -106,3 +106,52 @@ Thirty reporter callsigns appeared in both lookups. Their median paired change w
 **Qualification remains open.** These two spot lookups document the effect of changing transmitter calibration. Each configuration contributed one physical cycle, and the offsets were examined for that comparison. The one-time comparisons did not freeze a receiver-specific spot revision inventory or produce a held-out validation group. No receiver profile was published.
 
 To qualify one receiver, follow the [Phase 3B selection, validation, and publication procedure](../plans/phase-3b-on-air-receiver-matching.md). Use distinct cycles under one stable transmitter configuration. Document one reporter’s physical receive path, decoder, frequency convention, and precision across the proposed interval. Before inspecting offsets, freeze the eligible frame keys and spot revisions, exclusions, minimum cycle counts and time spans, chronological split, reporting increment, uncertainty allowance, and justified maximum half-width. Derive the width from the earlier group and test it once on the later group. After every eligible held-out observation passes, recheck the evidence and overlap, publish the dated profile, reconcile, and verify the held-out decisions and profile boundaries in the offline report and Grafana.
+
+### December 1, 2026 — K9TRV-2 frame attribution and frozen split
+
+The two bounded wspr.live lookups covered 18:18–20:18 and 20:36–21:36 UTC (exclusive ends) for AA0NT, K9TRV-2, 20 m, and WSPR-2. They returned 46 and 29 distinct spot IDs respectively, one per reported cycle. Across 90 scheduled slots, Insights recorded 89 completed frames with qualified direct PPS. The 19:02 slot stopped before RF. Fourteen completed cycles had no K9TRV-2 report in the retained snapshots. The operator accepted George’s documented receive configuration for this test. All 75 reports carried uploader version `WD_3.4.6-2`.
+
+At 21:57 UTC a read-only snapshot of `wsprry_phase2` checked all executors for each reported cycle using matcher `wspr-2/1` frame reconstruction and encoded-payload validation. Each cycle had exactly one completed WSPR frame on the band. Its planned start, Type 1 AA0NT EM18 identity, and 30 dBm power agreed with the report scope and fields. Each physical key and terminal digest matched the original native delivery inventory. All recorded coverage gaps belonged to the same Pi as the supported frame. No competing executor blocked attribution.
+
+| Frozen group | Distinct cycles | First UTC cycle | Last UTC cycle |
+| --- | ---: | --- | --- |
+| Selection | 38 | 18:18 | 19:58 |
+| Held-out validation | 37 | 20:00 | 21:34 |
+
+The private membership manifest binds each group to its spot ID, count-only fields, physical key, and terminal digest. Its SHA-256 is `ef1d1a35de4bc3b17b8fdb7e225659ee732ee97a217a078f6854c6c22c7362bf`. The split used UTC order before inspection of either group’s frequencies. The historical 17:22 and 18:00 comparison is outside both groups. The collector held zero full ordinary spot revisions for these 75 IDs at the check. Before measuring offsets, bind the full source revisions to the frozen IDs, verify that the attribution fields still agree, and record the width-selection criteria. Preserve any discrepancy against the frozen membership.
+
+### December 1, 2026 — K9TRV-2 tolerance criteria frozen before measurement
+
+These criteria apply to ordinary wspr.live reports from K9TRV-2 in the frozen 20 m split above. George described a GNSS-disciplined receive installation using a TAPR MVR GPSDO and 27 MHz external references for three RX888s. The operator accepted that installation for this interval. The profile applies to the reporter as observed across that installation. The ordinary reports do not identify an individual RX888.
+
+| Decision | Frozen criterion and basis |
+| --- | --- |
+| Adequacy | Require at least 30 distinct physical cycles spanning at least 58 minutes from first to last planned start in **each** group. This gives each group the equivalent of an hour of two-minute WSPR opportunities and implements the 60-cycle target. Selection has 38 across 100 minutes. Validation has 37 across 94 minutes. This is an empirical check for this installation and interval. |
+| Measurement | Use ordinary wspr.live reported frequency minus the accepted native frame center, in Hz, preserving sign. The ordinary source supplies whole Hz. Use a 1 Hz reporting increment and 0 Hz additional uncertainty allowance. Both selection and validation use the same reported quantity. No independently measured receiver error or decoder rounding correction is available to add. |
+| Operational ceiling | Withdrawn before opening either group. The earlier host-clock discrepancy supplied no measured tolerance for K9TRV-2. |
+| Chronological comparison | Summarize the first 38 signed offsets and freeze their observed range. Then open the later 37 once and count observations outside that range. Include every attributed report. This analysis describes the two stations over the observed interval. Production tolerance remains a separate decision. |
+
+One shared-budget wspr.live request at 22:32:30 UTC captured the full ordinary source fields for the 75 frozen IDs. The query was restricted to the frozen cycles, band 14, WSPR-2, AA0NT, and K9TRV-2. All 75 IDs appeared exactly once and all frozen attribution fields agreed. The private revision manifest binds each canonical PostgreSQL-compatible source revision digest to its physical key, terminal digest, cycle, and frozen group. Manifest SHA-256: `dc583742deeca7e3abcbb7b8212e0578286a666e882cc7537b150936e5602bf1`. Raw response SHA-256: `734ca7a122105ff37a7d20b3908e95edf1f87ab1eb4a246a90afd9fd45fdda15`. The capture was retained privately without computing or displaying residuals.
+
+### December 1, 2026 — K9TRV-2 signed offsets with direct PPS
+
+Before opening the later group, the first 38 reports established a signed range of **0 through +3 Hz** relative to the 14,097,100 Hz frame center. Their median was 0 Hz. Of these, 36 reported the planned center, one was 1 Hz high, and one was 3 Hz high.
+
+The later 37 reports also had a median of 0 Hz. Their signed range was −1 through +1 Hz. The 21:02 UTC report was 1 Hz low, the sole later observation outside the earlier signed range. Across both groups, 70 reports were exactly at center, three were 1 Hz high, one was 1 Hz low, and one was 3 Hz high (18:18 UTC). All 75 contribute to the result. The median gives no evidence for a local frequency adjustment on this 20 m path during the trial. This comparison establishes neither an absolute calibration nor a production matching tolerance.
+
+### Standard dashboard workflow
+
+On December 1, 2026, the operator replaced the earlier receiver-width publication criterion with station-history navigation, descriptive frequency feedback, and a paired comparison. The earlier tolerance discussion above records the historical trial. The resulting standard Grafana definitions use the selected executor, frames, band, source, and UTC range.
+
+Verification used a private snapshot of the pilot station history, a read-only Grafana login, and offline reconciliation. The 39 and 107 ordinary observations came from the original attributed field extracts, including source IDs, receiver identities, received frequencies, grids, and SNR. They are identified as archived extracts. Their hashes describe the retained fields. The later 75 have complete, digest-verified ordinary revisions. The replay did not create successful full-band scan records. The two longer runs had one pre-RF cancellation and 89 completed frames. RF and provider polling remained off.
+
+| Operator check | Observed result |
+| --- | --- |
+| Open the 17:22 completion and inspect each candidate | 39 individual reports, including all 39 outside the fixture screen. Of 39 distinct reporters, 37 heard it low and two high. Median −32 Hz. |
+| Open the 18:00 completion | 107 individual reports. Of 107 distinct reporters, 53 heard it low, seven at center, and 47 high. Median 0 Hz. |
+| Compare 17:22 with 18:00 using the same reporter callsigns | 30 pairs. Absolute offset decreased for 28 and increased for two. Median improvement was 31 Hz and median signed movement was +32 Hz. Reversing the frame order produced no comparison. |
+| Select the two longer runs from 18:18 through 21:36 UTC | 89 completions. K9TRV-2 appeared in 75, with one low, 70 at center, and four high. Median 0 Hz, range −1 to +3 Hz. |
+
+A browser walkthrough opened the station reception overview from the timeline callsign, followed **View reports** on the earlier completion, selected it as the baseline, and opened the later UTC row. Grafana rendered the paired result using the standard JSON definitions. Both frame detail row counts and the period statistics were independently checked through Grafana’s read-only datasource.
+
+The comparison describes two transmissions sharing 30 reporters, and the longer series describes one reporter hearing 75 transmissions. Neither establishes absolute RF accuracy or a probability of reception. Phase 3B used no direct receiver feed and published no tolerance or numerical setting recommendation.

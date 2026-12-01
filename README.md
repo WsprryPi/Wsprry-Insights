@@ -12,7 +12,7 @@ For spot collection without station frames, follow [Reception history](docs/rece
 
 For automatic native Pi and Pico collection, see [Transmission collection and timeline](docs/transmission.md) for station enrollment, queue recovery, credential rotation, and the completed-only Grafana dashboard.
 
-For linked transmission and reception, see [Link a transmission to receiver reports](docs/combined.md) to reconcile stored evidence and inspect the receivers for one completed frame.
+For linked transmission and reception, see [Link a transmission to receiver reports](docs/combined.md) to inspect individual reports for a completed frame, see how consistently reporters heard the station high or low, and compare the same reporters across a settings change.
 
 For read-only apparent frequency diagnostics, see [Frequency consensus and manual settings](docs/frequency.md). The standard installation has no approved operating method for numerical suggestions.
 

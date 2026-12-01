@@ -1,6 +1,6 @@
 # Link a transmission to receiver reports
 
-Open the transmission timeline, select a physical executor, then follow **Mode** on a completed row to inspect its receptions. On the combined dashboard, select **UTC** on another dated row to inspect that frame. The UTC range, executor selection, and PostgreSQL data source travel with the link. The **Reports** selector switches between wspr.live, SigMonD, and both. The station reception panels at the bottom cover all station-relevant reports in the UTC range. They include reports for which no local frame exists.
+Open the transmission timeline, select a physical executor, then follow **View reports** on a completed row to inspect its receptions. On the combined dashboard, select **UTC** on another dated row to inspect that frame. The UTC range, executor selection, and PostgreSQL data source travel with the link. The **Reports** selector switches between wspr.live, SigMonD, and both. The station reception panels at the bottom cover all station-relevant reports in the UTC range. They include reports for which no local frame exists.
 
 ## Prepare and refresh the views
 
@@ -41,6 +41,14 @@ python -m wsprry_history report --slot 2025-01-01T00:04:00Z --band 3 --sources b
 The two-minute cycle uses the planned time for each individual frame. For example, a WSPR-2 frame planned at 00:06:01 UTC belongs to the 00:06:00 report cycle. wspr.live uses dated mode code 1 from January 17, 2023 UTC. SigMonD uses explicit packet mode 2. Insights preserves the receiver’s spelling, including a cached expansion of a Type 3 call, and checks the encoder identity at the precision carried on air.
 
 Source counts use the ordinary spot ID or the extended ID, site, and receiver. An independently documented replica identifies one physical reception across feeds. Unknown overlap, a disputed revision, or conflicting assignments on verified replicas withhold the combined distinct-match total. Inspect each source separately. Additional receiving stations can increase reception counts while the number of completed transmissions stays constant.
+
+## Compare what receivers heard
+
+Select a WSPR completion in **Transmission timeline → Dated completions → View reports**. **Receiver reports** shows signed Hz relative to the planned center. A negative value means the reporter heard the signal low. Check **Retrieval coverage** for evidence about which searches ran. **Receiver agreement for selected frame** counts distinct ordinary wspr.live reporter callsigns heard low, at center, or high. Each callsign contributes its median offset for that frame. **Other reports for this callsign and slot** lists reports with the same callsign, band, and cycle that lack support for the selected physical frame. The statistical panels require independently attributed ordinary reports and include observations outside the frequency screen.
+
+Choose **Set baseline** beside the earlier completion. When the row reads **Baseline selected**, click the **UTC** of a later frame on the same executor and band. **Did the change help?** counts the reporters that heard both frames. Closer means a smaller absolute offset. **Before and after by reporter** shows which receivers drove the result. A positive median shift means reports moved higher. A positive median improvement means reports moved closer to center. With no shared reporters or an incompatible frame selection the comparison has no result.
+
+Set the Grafana time range to the operating period of interest. **Reporter consistency in selected time range** shows each ordinary reporter’s observed frames and their signed distribution alongside the completed-frame count for that executor and band. The percentage at center uses the reporter’s observed frames. A missing report supplies no frequency measurement. Select **wspr.live** or **Both sources** to see these statistics.
 
 ## Inspect the evidence and receiver window
 

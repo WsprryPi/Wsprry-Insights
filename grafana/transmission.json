@@ -1,6 +1,6 @@
 {
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "time": {
     "from": "now-24h",
@@ -133,7 +133,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) OVER() AS \"Selected count\",event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",callsign AS \"Callsign\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key LIMIT 500"
+          "rawSql": "SELECT count(*) OVER() AS \"Selected count\",event_time AS \"UTC\",placement AS \"Placement\",family AS \"Source\",executor AS \"Executor\",mode AS \"Mode\",'View reports' AS \"Receptions\",callsign AS \"Callsign\",band AS \"Band\",encode(sha256(convert_to(frame_key,'UTF8')),'hex') AS \"Frame ID\" FROM wsprry_history.transmission_timeline WHERE $__timeFilter(event_time) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY event_time DESC,frame_key LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -180,6 +180,40 @@
                   {
                     "title": "Inspect receiver reports",
                     "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Receptions"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect receiver reports",
+                    "url": "/d/wsprry-linked/transmission-and-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${executor:queryparam}&var-frame=${__data.fields[\"Frame ID\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Callsign"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Explore station reception paths",
+                    "url": "/d/wsprry-reception/wspr-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&var-call=${__data.fields[\"Callsign\"]:percentencode}&var-band=${__data.fields[\"Band\"]}&var-provider=live"
                   }
                 ]
               }

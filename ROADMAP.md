@@ -42,7 +42,7 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 3. Run native Pi history unattended
 
-**Status** ⏳ In progress until 3B is complete. [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
+**Status** ✅ Unattended collection and the on-air operator workflow verified. [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
 
 #### 3A. Verify unattended collection and recovery — ✅ Complete
 
@@ -50,13 +50,11 @@ During the closed-system pilot, all 14 wspr.live scans completed with zero repor
 
 **Completion evidence.** Both hosts resumed service after reboot, all 13 queued deliveries replayed exactly once after the outage, credential rotation succeeded, and two isolated restores from off-host backups reproduced the saved evidence. The operator guides cover polling, tracing a frame in Grafana, identifying coverage gaps, and recovering from backup. [Reception operations](docs/reception.md) · [Transmission and recovery](docs/transmission.md) · [Combined dashboard](docs/combined.md)
 
-#### 3B. Qualify receiver matching with on-air reports
+#### 3B. Explore station history and compare reception
 
-**Status** ▧ Deferred until the operator’s on-air run. [Phase 3B implementation plan](engineering/plans/phase-3b-on-air-receiver-matching.md)
+**Status** ✅ Verified on native 20 m field reports. [Phase 3B acceptance plan](engineering/plans/phase-3b-on-air-receiver-matching.md) · [Field verification](engineering/development/phase-3-unattended-native-pi.md#standard-dashboard-workflow)
 
-Transmit with WsprryPi while Insights records the completed frames. Keep the callsign, band, approximate UTC start and stop times, and station settings. Insights will use those details to retrieve wspr.live reports and align them with the Pi’s recorded frames.
-
-**Completion criterion.** For one receiver configuration, band, and dated interval, identify reports independently of frequency. Use one set to choose the matching tolerance and a separate set to validate it. Record the supported tolerance and verify that Insights applies it to that interval. If too few independently attributable reports are available, 3B stays open and the default ±5 Hz retains its fixture-only status. [Receiver qualification procedure](engineering/plans/phase-3-unattended-native-pi.md#2-qualify-the-pilot-receivers-matching-tolerance)
+**Completion criterion.** An operator can select a completed frame on the standard transmission timeline, inspect individual reports including apparent frequency outliers, see agreement and repeatability, and compare the same reporters before and after a settings change. Retain coverage gaps and unresolved identities. Use the observed frames and reports as denominators. No receiver tolerance publication is required.
 
 ### 4. Verify the handbook and publish the native Pi alpha
 

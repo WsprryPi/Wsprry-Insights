@@ -445,6 +445,8 @@ class Associations(unittest.TestCase):
                 q.replace("${source:sqlstring}", "'both'")
                 .replace("${executor:sqlstring}", "'pi." + PI + "'")
                 .replace("${frame:sqlstring}", "''")
+                .replace("${baseline:sqlstring}", "''")
+                .replace("$__timeFilter(f.event_time)", "true")
             )
             q = q.replace("$__timeFilter(event_time)", "true").replace(
                 "$__timeFilter(to_timestamp(slot))", "true"
