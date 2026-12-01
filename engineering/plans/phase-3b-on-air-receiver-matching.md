@@ -1,5 +1,7 @@
 # Phase 3B implementation plan — Qualify one receiver’s matching tolerance
 
+[Phase 3B implementation prompt](../prompts/phase-3b-on-air-receiver-matching.md)
+
 Use one operator-run native Pi transmission interval to answer a specific question. For a completed WSPR-2 frame that Insights can identify independently of frequency, how far can this receiver’s reported frequency differ from the frame center and still pass the matching screen? Deliver one dated evidence record and, if validation passes, one receiver profile for the observed interval. Phase 3A established unattended collection and recovery. Its 14 successful scans returned zero reports and supplied no frequency measurements. [Phase 3A field record](../development/phase-3-unattended-native-pi.md) · [Phase 3 roadmap](../../ROADMAP.md#3-run-native-pi-history-unattended)
 
 ## Operator handoff and trial limits
