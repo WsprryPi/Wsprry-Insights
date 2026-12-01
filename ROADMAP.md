@@ -52,7 +52,9 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 #### 3B. Qualify receiver matching with on-air reports
 
-**Status** ▧ Deferred until the operator’s on-air run. Transmit with WsprryPi while Insights records the completed frames. Keep the callsign, band, approximate UTC start and stop times, and station settings. Insights will use those details to retrieve wspr.live reports and align them with the Pi’s recorded frames.
+**Status** ▧ Deferred until the operator’s on-air run. [Phase 3B implementation plan](engineering/plans/phase-3b-on-air-receiver-matching.md)
+
+Transmit with WsprryPi while Insights records the completed frames. Keep the callsign, band, approximate UTC start and stop times, and station settings. Insights will use those details to retrieve wspr.live reports and align them with the Pi’s recorded frames.
 
 **Completion criterion.** For one receiver configuration, band, and dated interval, identify reports independently of frequency. Use one set to choose the matching tolerance and a separate set to validate it. Record the supported tolerance and verify that Insights applies it to that interval. If too few independently attributable reports are available, 3B stays open and the default ±5 Hz retains its fixture-only status. [Receiver qualification procedure](engineering/plans/phase-3-unattended-native-pi.md#2-qualify-the-pilot-receivers-matching-tolerance)
 

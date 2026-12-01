@@ -6,6 +6,8 @@ Qualify unattended collection on the native Pi and collector used for the [Phase
 
 ## Field trial parts
 
+[Phase 3B implementation plan — operator handoff, on-air receiver qualification, and acceptance](phase-3b-on-air-receiver-matching.md)
+
 Part A uses the closed RF pilot for unattended collection, the Grafana walkthrough, outage and reboot, credential rotation, and off-host recovery. Use a separate fixture database for dashboard outcomes absent from the pilot. Part B uses the operator’s subsequent on-air transmissions and independently attributed receiver reports for the scoped tolerance and its held-out validation. For Part B the operator will transmit for a period and supply the UTC bounds and station configuration. Use the forwarded physical frame keys to enumerate those cycles and bands, retrieve or revisit their authorized report scopes, and align receiver revisions by the independent identity rules in section 2. The operator does not need to preselect spot IDs. Record each part separately. The full milestone closes after both parts pass.
 
 ## Establish the trial boundary
