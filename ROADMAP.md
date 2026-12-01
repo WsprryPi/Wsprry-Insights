@@ -42,16 +42,19 @@ The deferred collector platforms can be revisited independently of the native Pi
 
 ### 3. Run native Pi history unattended
 
-**Status** ⏳ In progress. **Part A ✅ Complete.** The closed pilot verified unattended polling and dashboards, replay of all 13 queued deliveries, automatic restart on both hosts, credential rotation, and two isolated off-host restores. **Part B ▧ Deferred until the operator’s on-air run.** Align those Pi completions with receiver reports, then select and independently validate the receiver-specific matching tolerance. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
+**Status** ⏳ In progress until 3B is complete. [Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
 
-[Phase 3 implementation plan](engineering/plans/phase-3-unattended-native-pi.md)
+#### 3A. Verify unattended collection and recovery
 
-- Confirm provider permission, intended dashboard audience, shared request quota, and live field conventions. Enroll dated callsigns and bands, enable polling and reconciliation, and connect the reception, transmission, and combined dashboards. Add direct SigMonD collection when access and its dated receiver roster are confirmed.
-- Qualify the matching tolerance for the feed, receiver, band, and date used in the pilot. The default ±5 Hz window has fixture evidence. Verify the dashboard distinguishes a match, ambiguity, incomplete retrieval, and a completed search with zero candidates.
-- Interrupt the collector, queue station observations, restore connectivity, and verify replay. Exercise reboot, credential rotation, and restoration of an off-host backup into an isolated database. Use observed database and queue growth to set storage and recovery targets.
-- Document routine polling, following a frame to its receivers in Grafana, diagnosing missing frames or delayed reports, rotating credentials, and recovering from backup. [Reception operations](docs/reception.md) · [Transmission and recovery](docs/transmission.md) · [Combined dashboard](docs/combined.md)
+**Status** ✅ Complete. During the closed-system pilot, all 14 wspr.live scans completed with zero reports. Separate dashboard fixtures verified how Grafana displays a match, an ambiguous match, a failed retrieval, and a successful search with zero reports. Direct SigMonD collection remains deferred pending access and a dated receiver roster. [Pilot trial record](engineering/development/phase-3-unattended-native-pi.md)
 
-**Completion criterion.** The station collects unattended after reboot, the backlog drains after an outage, and the operator can verify restored evidence and identify any interval with incomplete coverage.
+**Completion evidence.** Both hosts resumed service after reboot, all 13 queued deliveries replayed exactly once after the outage, credential rotation succeeded, and two isolated restores from off-host backups reproduced the saved evidence. The operator guides cover polling, tracing a frame in Grafana, identifying coverage gaps, and recovering from backup. [Reception operations](docs/reception.md) · [Transmission and recovery](docs/transmission.md) · [Combined dashboard](docs/combined.md)
+
+#### 3B. Qualify receiver matching with on-air reports
+
+**Status** ▧ Deferred until the operator’s on-air run. Transmit with WsprryPi while Insights records the completed frames. Keep the callsign, band, approximate UTC start and stop times, and station settings. Insights will use those details to retrieve wspr.live reports and align them with the Pi’s recorded frames.
+
+**Completion criterion.** For one receiver configuration, band, and dated interval, identify reports independently of frequency. Use one set to choose the matching tolerance and a separate set to validate it. Record the supported tolerance and verify that Insights applies it to that interval. If too few independently attributable reports are available, 3B stays open and the default ±5 Hz retains its fixture-only status. [Receiver qualification procedure](engineering/plans/phase-3-unattended-native-pi.md#2-qualify-the-pilot-receivers-matching-tolerance)
 
 ### 4. Verify the handbook and publish the native Pi alpha
 
