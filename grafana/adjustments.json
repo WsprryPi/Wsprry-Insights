@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 41,
+  "timezone": "utc",
+  "uid": "wsprry-adjustments",
+  "title": "Frequency adjustment recommendations",
+  "version": 1,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "tags": [
+    "wspr",
+    "station"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_HISTORY",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "hide": 0
+      },
+      {
+        "name": "executor",
+        "label": "Executor",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_HISTORY}"
+        },
+        "query": "SELECT CASE WHEN count(*) OVER (PARTITION BY label)=1 THEN label ELSE executor_key END AS __text,executor_key AS __value FROM (SELECT executor_key,split_part(executor_key,'.',1)||' '||left(executor,6)||'…'||right(executor,8) AS label FROM wsprry_history.transmission_executor) e ORDER BY executor_key",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 8,
+      "title": "Frequency recommendation by period",
+      "description": "Choose a UTC range. Each row covers one transmitter and planned frequency with consistent recorded settings. Earlier reported cycles estimate a trial RF shift. Later cycles test whether it would move returning reporters closer to center. Positive Hz raises RF. The comparison with the prior period uses only shared reporter callsigns.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH frames AS (\n SELECT f.executor_key, f.boot, f.frame_id, f.cycle, f.band, e.nominal_nhz, e.backend,\n        e.profile->>'value' AS profile, e.correction#>'{value,committed_gpio,value}' AS gpio,\n        ep.epoch, ep.reference_mode, ep.manual_ppb\n FROM wsprry_history.linked_frame f\n JOIN wsprry_history.frequency_evidence e USING(frame_key,digest)\n LEFT JOIN wsprry_history.frequency_binding b USING(frame_key,digest)\n LEFT JOIN wsprry_history.frequency_epoch ep ON ep.epoch=b.epoch AND ep.executor_key=f.executor_key\n      AND ep.boot=f.boot AND f.cycle>=ep.first_slot AND f.cycle+120<=ep.until_slot\n WHERE $__timeFilter(f.event_time) AND f.executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])\n   AND f.mode='wspr' AND f.cycle IS NOT NULL AND e.nominal_nhz IS NOT NULL\n), settings AS (\n SELECT *, gpio->>'mode' AS mode,\n        CASE WHEN gpio->>'mode'='fixed_manual' THEN gpio->>'selected_component_ppm'\n             ELSE gpio->>'residual_ppm' END AS trim,\n        jsonb_build_array(boot,backend,profile,epoch,reference_mode,manual_ppb,gpio->'mode',\n          gpio->'residual_ppm',gpio->'intrinsic_ppm',gpio->'parent',gpio->'nominal_parent_hz',\n          CASE WHEN gpio->>'mode'='fixed_manual' THEN gpio->'selected_component_ppm' END) AS signature\n FROM frames\n), boundaries AS (\n SELECT *, signature IS DISTINCT FROM lag(signature) OVER w AS changed,\n        CASE WHEN lag(cycle) OVER w IS NULL THEN 'Start of selection'\n             WHEN manual_ppb IS DISTINCT FROM lag(manual_ppb) OVER w OR trim IS DISTINCT FROM lag(trim) OVER w THEN 'Manual setting or trim changed'\n             WHEN reference_mode IS DISTINCT FROM lag(reference_mode) OVER w THEN 'Recorded reference changed'\n             WHEN mode IS DISTINCT FROM lag(mode) OVER w THEN 'Correction mode changed'\n             WHEN boot IS DISTINCT FROM lag(boot) OVER w THEN 'New execution boot'\n             ELSE 'Recorded configuration changed' END AS boundary\n FROM settings WINDOW w AS (PARTITION BY executor_key,band,nominal_nhz ORDER BY cycle,frame_id)\n), periods AS (\n SELECT *, sum(changed::int) OVER (PARTITION BY executor_key,band,nominal_nhz ORDER BY cycle,frame_id) AS period\n FROM boundaries\n), inventory AS (\n SELECT executor_key,band,nominal_nhz,period,min(cycle) AS first_slot,max(cycle) AS last_slot,\n        count(*) AS completed,min(mode) AS mode,min(trim) AS trim,min(epoch) AS epoch,\n        min(boundary) FILTER (WHERE changed) AS boundary,min(reference_mode) AS reference_mode,min(manual_ppb) AS manual_ppb\n FROM periods GROUP BY executor_key,band,nominal_nhz,period\n), heard AS (\n SELECT f.executor_key,f.band,f.nominal_nhz,f.period,f.cycle,c.report->>'receiver' AS reporter,\n        percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1e9) AS hz\n FROM periods f JOIN wsprry_history.linked_candidate c ON c.frame_id=f.frame_id AND c.slot=f.cycle AND c.band=f.band\n WHERE c.report->>'source'='live' AND c.report->'independent_key'=c.candidate->'key'\n GROUP BY f.executor_key,f.band,f.nominal_nhz,f.period,f.cycle,c.report->>'receiver'\n), cycles AS (\n SELECT executor_key,band,nominal_nhz,period,cycle,percentile_cont(0.5) WITHIN GROUP (ORDER BY hz) AS hz\n FROM heard GROUP BY executor_key,band,nominal_nhz,period,cycle\n), ordered AS (\n SELECT *,row_number() OVER (PARTITION BY executor_key,band,nominal_nhz,period ORDER BY cycle) AS seq,\n        count(*) OVER (PARTITION BY executor_key,band,nominal_nhz,period) AS n FROM cycles\n), estimate AS (\n SELECT executor_key,band,nominal_nhz,period,max(n) AS n,\n        -round((percentile_cont(0.5) WITHIN GROUP (ORDER BY hz) FILTER (WHERE seq<=(n+1)/2))::numeric) AS shift\n FROM ordered GROUP BY executor_key,band,nominal_nhz,period\n), training_reporters AS (\n SELECT DISTINCT executor_key,band,nominal_nhz,period,reporter FROM heard JOIN ordered\n USING(executor_key,band,nominal_nhz,period,cycle) WHERE seq<=(n+1)/2\n), validation AS (\n SELECT executor_key,band,nominal_nhz,period,cycle,percentile_cont(0.5) WITHIN GROUP\n        (ORDER BY abs(h.hz)-abs(h.hz+e.shift)) AS gain,percentile_cont(0.5) WITHIN GROUP (ORDER BY h.hz) AS later_offset\n FROM heard h JOIN ordered o USING(executor_key,band,nominal_nhz,period,cycle)\n JOIN training_reporters USING(executor_key,band,nominal_nhz,period,reporter)\n JOIN estimate e USING(executor_key,band,nominal_nhz,period)\n WHERE o.seq>(o.n+1)/2 GROUP BY executor_key,band,nominal_nhz,period,cycle\n), checked AS (\n SELECT executor_key,band,nominal_nhz,period,count(*) AS tested,round((percentile_cont(0.5) WITHIN GROUP (ORDER BY later_offset))::numeric) AS later_center,count(*) FILTER (WHERE gain>0) AS improved\n FROM validation GROUP BY executor_key,band,nominal_nhz,period\n), paths AS (\n SELECT executor_key,band,nominal_nhz,period,reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(hz)) AS distance\n FROM heard GROUP BY executor_key,band,nominal_nhz,period,reporter\n), comparison AS (\n SELECT a.executor_key,a.band,a.nominal_nhz,a.period,count(*) AS reporters,count(b.reporter) AS paired,\n        count(*) FILTER (WHERE a.distance<b.distance) AS closer,\n        percentile_cont(0.5) WITHIN GROUP (ORDER BY b.distance-a.distance) AS improvement\n FROM paths a LEFT JOIN paths b ON (b.executor_key,b.band,b.nominal_nhz,b.reporter,b.period)=\n        (a.executor_key,a.band,a.nominal_nhz,a.reporter,a.period-1)\n GROUP BY a.executor_key,a.band,a.nominal_nhz,a.period\n)\nSELECT to_timestamp(first_slot) AS \"First cycle (UTC)\",to_timestamp(last_slot) AS \"Last cycle (UTC)\",\n CASE WHEN n IS NULL THEN 'No attributed reports'\n      WHEN mode IS NULL AND epoch IS NULL THEN 'Calibration unknown — inspect observations'\n      WHEN n=1 THEN CASE WHEN shift=0 THEN '0 Hz indicated' ELSE abs(shift)||' Hz '||CASE WHEN shift>0 THEN 'higher' ELSE 'lower' END||' indicated' END||' — one cycle only'\n      WHEN coalesce(tested,0)<2 OR (n+1)/2<2 THEN 'Insufficient repeated observations'\n      WHEN shift=0 AND later_center=0 THEN 'Keep RF target unchanged'\n      WHEN shift=0 THEN 'Later reports shifted — review a newer period'\n      WHEN improved*2>tested THEN 'Try shifting RF '||abs(shift)||' Hz '||CASE WHEN shift>0 THEN 'higher' ELSE 'lower' END\n      ELSE 'Keep setting — trial shift lacked support' END AS \"Recommendation\",\n CASE WHEN paired>0 THEN closer||' of '||paired||' shared reporters closer' END AS \"Compared with prior period\",\n boundary AS \"Period begins\",i.nominal_nhz/1e9 AS \"Planned Hz\", completed AS \"Completed frames\",coalesce(n,0) AS \"Reported cycles\",\n coalesce(reporters,0) AS \"Reporters\",shift AS \"Trial RF shift (Hz)\",coalesce(tested,0) AS \"Later cycles tested\",later_center AS \"Later median offset (rounded Hz)\",\n improved AS \"Later cycles closer\",coalesce(reference_mode,mode,'Unknown') AS \"Recorded calibration\",\n coalesce(manual_ppb::numeric/1000,trim::numeric) AS \"Manual setting or trim (ppm)\",\n coalesce(paired,0) AS \"Reporters shared with prior period\",closer AS \"Closer than prior period\",\n improvement AS \"Median improvement vs prior (Hz)\",i.executor_key AS \"Transmitter\"\nFROM inventory i LEFT JOIN estimate USING(executor_key,band,nominal_nhz,period)\nLEFT JOIN checked USING(executor_key,band,nominal_nhz,period)\nLEFT JOIN comparison USING(executor_key,band,nominal_nhz,period)\nORDER BY first_slot,i.executor_key,i.nominal_nhz"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

@@ -23,7 +23,7 @@ install_role
 systemctl is-active --quiet wsprry-history-ingest
 [[ $(systemctl show -P ExecStart wsprry-history-ingest) == *--no-control-socket* ]]
 [[ $(systemctl is-enabled wsprry-history-poll) == disabled ]]
-for dashboard in station reception transmission combined frequency; do
+for dashboard in station adjustments reception transmission combined frequency; do
     test -s "/usr/share/wsprry-history/grafana/$dashboard.json"
 done
 digest(){ sha256sum /etc/wsprry-history/credentials/{fence,server-key} /etc/wsprry-history/server-chain.pem; }

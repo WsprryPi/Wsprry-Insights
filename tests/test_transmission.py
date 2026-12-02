@@ -508,6 +508,8 @@ class Transmission(unittest.TestCase):
     def test_period_feedback_keeps_manual_changes_and_returning_reporters_separate(self):
         dashboard = json.loads((Path(__file__).resolve().parents[1] / "grafana/transmission.json").read_text())
         query = next(p for p in dashboard["panels"] if p["id"] == 8)["targets"][0]["rawSql"]
+        adjustments = json.loads((Path(__file__).resolve().parents[1] / "grafana/adjustments.json").read_text())
+        self.assertEqual(adjustments["panels"][0]["targets"][0]["rawSql"], query)
         # Supply frame-bound input rows directly. The adjacent test exercises the real views.
         frames = """WITH frames AS (
           SELECT 'pi.test' AS executor_key,'boot' AS boot,i::text AS frame_id,120*i AS cycle,
