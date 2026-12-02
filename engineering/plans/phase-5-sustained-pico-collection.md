@@ -8,7 +8,7 @@ The production Pi producer at `4f88caa8` migrated a full trial store and accepte
 
 ## 1. Establish which versions can be qualified
 
-Review the [current producer contract](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/consumer-handoff.md) before execution. The Pi shares 256 MiB across both streams and retains seven days of trusted commit age when space permits. Disk pressure can shorten that window. The predecessor stopped at 2,048 receipts per Pico even while a reader drained the store. Measure producer capacity on the Pi separately from the Insights queue. [Slice C measurements](../development/slice-c-transmission.md#measured-storage-and-loss-boundaries)
+Review the [current producer contract](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/consumer-contract.md) before execution. The Pi shares 256 MiB across both streams and retains seven days of trusted commit age when space permits. Disk pressure can shorten that window. The predecessor stopped at 2,048 receipts per Pico even while a reader drained the store. Measure producer capacity on the Pi separately from the Insights queue. [Slice C measurements](../development/slice-c-transmission.md#measured-storage-and-loss-boundaries)
 
 The earlier producer bench traced physical completions as far as the Pi observation socket. Reuse that evidence for the specific producer behavior it covers. Phase 5 must trace an occurrence through the deployed Insights path. [Producer closeout](https://github.com/WsprryPi/WsprryPi/blob/e2b6959b12c8c34d667d6a9c55fc1fda5719f548/docs/development/history-observation/validation.md#slice-4-producer-closeout)
 

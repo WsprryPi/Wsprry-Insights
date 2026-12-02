@@ -27,7 +27,7 @@ class ProducerFixtures(unittest.TestCase):
         data = (handoff / "fixtures.json").read_bytes()
         if (
             hashlib.sha256(data).hexdigest()
-            != "5cd8928c15fe6183758eb0efa589d6670decb2dc96f34090d32f2a9afa692b28"
+            != "f32bf9a1179b8cdecd8107cadded2387e897109bbec983f5950b33671ad4c57a"
         ):
             raise AssertionError("use the fixture corpus at the reviewed WsprryPi pin")
         cls.fixtures = json.loads(data)
