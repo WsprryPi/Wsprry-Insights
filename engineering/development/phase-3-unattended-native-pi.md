@@ -159,3 +159,9 @@ The comparison describes two transmissions sharing 30 reporters, and the longer 
 ### Station reception map verification
 
 The local Grafana home opens the packaged station map against the read-only pilot snapshot. The 17:20–21:36 UTC selection on December 1 contains 91 confirmed 20 m frames and 221 retained ordinary reports from 116 reporting callsigns. Selecting the 17:22 frame yields 39 distinct spot IDs, 39 reporting callsigns, 39 mapped reports and zero unmapped. All 39 IDs, callsigns, frequencies, and SNRs agreed with the archived field extract. All 39 retained independent attribution. The receiver drill-down for K9TRV-2 showed one report at −4 dB SNR and −33 Hz relative to the frame center. The map used one station origin for that frame. A hardware-free fixture separately exercises missing receiver locators and contradictory revisions. Verification used retained inputs with RF and polling off.
+
+### Clock reference in the pilot recommendations dashboard
+
+The [field comparison panel](phase-3b-clock-reference-panel.json) joins the two clock-source observations above to retained frames by UTC cycle and terminal digest. Effective correction and residual trim come from the matched frame evidence. The ordinary period summary recorded a new execution boot at the second period boundary. Both frames recorded the same correction mode and zero residual trim. The host-clock and direct PPS labels come from the December 1 field checks.
+
+To reproduce the pilot view, append the panel to the local copy of the [recommendations dashboard](../../grafana/adjustments.json), set the first panel’s height to eight grid units, and select the wspr5 executor and a UTC range covering both frames. The comparison belongs to the pilot engineering record.

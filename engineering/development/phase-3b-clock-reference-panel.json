@@ -1,0 +1,36 @@
+{
+  "id": 9,
+  "type": "table",
+  "title": "Clock reference at the two field checks",
+  "description": "Clock sources documented in the December 1 Phase 3B field record. Effective correction and residual trim come from each completed frame.",
+  "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 24,
+    "h": 5
+  },
+  "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_HISTORY}"
+  },
+  "targets": [
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "refId": "A",
+      "format": "table",
+      "rawQuery": true,
+      "editorMode": "code",
+      "rawSql": "WITH field_record(cycle,terminal_digest,source) AS (\n VALUES (1796145720,'c325af3a3010e39456a36a84693e252a37d18781f5de83c679848f0c43763f82','Host-clock estimate'),\n        (1796148000,'2bcd1b893f393faa9fd0845d3e1aeb0a5b7f0f0e9329603971cf259f08841c19','Qualified direct RP1 PPS on GPIO17')\n)\nSELECT to_timestamp(f.cycle) AS \"Frame UTC\", source AS \"Clock reference (field record)\",\n round((e.correction#>>'{value,committed_gpio,value,effective_ppm}')::numeric,4) AS \"Effective correction (ppm)\",\n (e.correction#>>'{value,committed_gpio,value,residual_ppm}')::numeric AS \"Residual trim (ppm)\"\nFROM field_record r JOIN wsprry_history.linked_frame f ON f.cycle=r.cycle AND f.digest=r.terminal_digest\nJOIN wsprry_history.frequency_evidence e USING(frame_key,digest)\nWHERE $__timeFilter(f.event_time) AND f.executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) ORDER BY f.cycle"
+    }
+  ],
+  "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+  },
+  "options": {
+    "showHeader": true
+  }
+}
