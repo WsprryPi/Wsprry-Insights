@@ -69,3 +69,5 @@ The PostgreSQL suite includes the populated version 3 upgrade, revision replay, 
 ## Verify advisory frequency analysis
 
 Run the standard PostgreSQL and pinned encoder suites. The frequency fixtures include two-band source revisions, synthetic reference and execution bindings, positive and negative offsets, refusal boundaries, independent later observations, and archive replay. The [acceptance record](engineering/development/slice-e-frequency.md) distinguishes verified analytical behavior from operational RF qualification.
+
+For changes to [RF correction evidence or period summaries](engineering/development/applied-rf-periods.md), use the pinned Pi `correction-examples.json` and run both station cutover checks from the [collector workflow](.github/workflows/ci.yml). The `--rf` case takes the Insights checkout immediately before the RF extension and uses the same disposable PostgreSQL settings and `HISTORY_PI_SOURCE` as the main suite. It exercises predecessor validators, outstanding deliveries, populated frame evidence, and reception links. The transmission tests execute both shipped period queries with the same selections.

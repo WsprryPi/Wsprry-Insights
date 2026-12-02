@@ -522,11 +522,11 @@ class Transmission(unittest.TestCase):
             gpio = ctx["correction"]["value"]["committed_gpio"]["value"]
             if i == 0:
                 gpio["mode"] = "stale_estimate_plus_residual"
-            if i == 1:
                 ctx["correction"]["value"]["input_ppm"] += 0.125
-                gpio["reference_observed_utc_s"] = {"state":"known","value":str(base)}
                 for field in ("selected_component_ppm", "additional_ppm", "effective_ppm"):
                     gpio[field] += 0.125
+            if i == 1:
+                gpio["reference_observed_utc_s"] = {"state":"known","value":str(base)}
             if i == 6:
                 gpio.pop("source")
             records.append(row)
@@ -599,17 +599,17 @@ class Transmission(unittest.TestCase):
         self.db.execute("INSERT INTO wsprry_history.call_period VALUES ('AA0NT','AA0NT',14,%s,%s)", (base, base+120*8))
         association.reconcile(self.db, 100)
         executors = "'pi."+PI+"','pico."+grant["pico"]+"'"
-        def dashboard_rows(file, title, *, first=base, frame="", baseline=""):
+        def dashboard_rows(file, title, *, first=base, until=base+120*8, frame="", baseline=""):
             panels = json.loads((fixtures.ROOT/"grafana"/file).read_bytes())["panels"]
             query = next(p for p in panels if p["title"] == title)["targets"][0]["rawSql"]
             query = query.replace("${executor:sqlstring}", executors).replace("${source:sqlstring}", "'both'")
             query = query.replace("${frame:sqlstring}", "'"+frame+"'").replace("${baseline:sqlstring}", "'"+baseline+"'")
-            query = query.replace("$__timeFilter(f.event_time)", f"f.event_time >= to_timestamp({first})")
+            query = query.replace("$__timeFilter(f.event_time)", f"f.event_time >= to_timestamp({first}) AND f.event_time < to_timestamp({until})")
             with self.db.cursor(row_factory=psycopg.rows.dict_row) as cur:
                 return cur.execute(query).fetchall()
 
-        def periods(first=base):
-            results = [dashboard_rows(file, "Frequency recommendation by period", first=first)
+        def periods(first=base, until=base+120*8):
+            results = [dashboard_rows(file, "Frequency recommendation by period", first=first, until=until)
                        for file in ("adjustments.json","transmission.json")]
             self.assertEqual(*results)
             return results[0]
@@ -634,10 +634,17 @@ class Transmission(unittest.TestCase):
         self.assertIn("Manual correction -0.125 ppm → Residual trim 0 ppm", pico[1]["Period begins"])
         self.assertEqual(pico[2]["Period begins"], "Residual trim 0 ppm → Residual trim 0.25 ppm")
         self.assertEqual(pico[-1]["Applied RF source"], "unrecorded")
+        middle = [r for r in periods(base+120, base+3*120) if r["Transmitter"]=="pi."+PI]
+        self.assertEqual([(r["Period begins"],r["Completed frames"]) for r in middle],
+                         [("Start of selection",1),(pi[1]["Period begins"],1)])
         last, = periods(base+7*120)
         self.assertEqual((last["Period begins"],last["Completed frames"]), ("Start of selection",1))
-        frames = self.db.execute("SELECT cycle,frame_id FROM wsprry_history.linked_frame WHERE executor_key=%s ORDER BY cycle", ("pi."+PI,)).fetchall()
-        selected = dict(frame=frames[2][1], baseline=frames[0][1])
+        from wsprry_history.storage import canonical
+        import hashlib
+        def frame_id(run):
+            key = ["pi", PI, "a"*32, str(run), 1]
+            return hashlib.sha256(canonical(key).encode()).hexdigest()
+        selected = dict(frame=frame_id(3), baseline=frame_id(1))
         agreement, = dashboard_rows("combined.json","Receiver agreement for selected frame", **selected)
         self.assertEqual((agreement["Reporters"],agreement["High"],agreement["Median Hz"]), (2,2,5))
         comparison, = dashboard_rows("combined.json","Did the change help?", **selected)
