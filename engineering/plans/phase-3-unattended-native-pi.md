@@ -2,11 +2,11 @@
 
 Qualify unattended collection on the native Pi and collector used for the [Phase 2 pilot](../development/phase-2-first-station.md). The operator must be able to follow a completed frame to its receiver reports, verify collection resumed after reboot, account for queued evidence after an outage, and identify what an off-host backup can recover. Deliver updated operator procedures and one dated engineering record. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
-[Phase 3 implementation prompt](../prompts/phase-3-unattended-native-pi.md)
+[Phase 3 field results](../development/phase-3-unattended-native-pi.md)
 
 ## Field trial parts
 
-[Phase 3B implementation plan — operator handoff, station history and reporter comparison, and acceptance](phase-3b-on-air-receiver-matching.md) · [Phase 3B implementation prompt](../prompts/phase-3b-on-air-receiver-matching.md)
+[Phase 3B implementation plan — operator handoff, station history and reporter comparison, and acceptance](phase-3b-on-air-receiver-matching.md) · [Phase 3B verification](../development/phase-3-unattended-native-pi.md#standard-dashboard-workflow)
 
 Part A uses the closed RF pilot for unattended collection, the Grafana walkthrough, outage and reboot, credential rotation, and off-host recovery. Use a separate fixture database for dashboard outcomes absent from the pilot. Part B uses the operator’s subsequent on-air transmissions and independently attributed receiver reports for reporter agreement and paired settings comparison. For Part B the operator will transmit for a period and supply the UTC bounds and station configuration. Use the forwarded physical frame keys to enumerate those cycles and bands, retrieve or revisit their authorized report scopes, and align receiver revisions by the independent frame attribution rules. The operator does not need to preselect spot IDs. Record each part separately. The full milestone closes after both parts pass.
 

@@ -1,3 +1,0 @@
-# Phase 3B implementation prompt — Station history and reception feedback
-
-Follow the [Phase 3B acceptance plan](../plans/phase-3b-on-air-receiver-matching.md). Use the standard transmission and combined dashboards and verify a real history-to-report navigation, reporter agreement, repeated observations, and a same-reporter before/after comparison. Check all observations against the retained evidence and preserve coverage limitations. Record verification in the [Phase 3 field record](../development/phase-3-unattended-native-pi.md). The operator guide belongs in the [combined dashboard manual](../../docs/combined.md).
