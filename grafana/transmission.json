@@ -1,6 +1,6 @@
 {
   "schemaVersion": 41,
-  "version": 3,
+  "version": 4,
   "timezone": "utc",
   "time": {
     "from": "now-24h",
@@ -246,8 +246,8 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "Explore station reception paths",
-                    "url": "/d/wsprry-reception/wspr-reception?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&var-call=${__data.fields[\"Callsign\"]:percentencode}&var-band=${__data.fields[\"Band\"]}&var-provider=live"
+                    "title": "Map reception for this frame",
+                    "url": "/d/wsprry-station/station-reception-map?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&var-call=${__data.fields[\"Callsign\"]:percentencode}&var-band=${__data.fields[\"Band\"]}&var-frame=${__data.fields[\"Frame ID\"]}&var-receiver=*"
                   }
                 ]
               }

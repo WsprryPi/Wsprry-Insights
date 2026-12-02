@@ -2,6 +2,14 @@
 
 Use the reception dashboard to see which UTC cycles and paths produced reports for an enrolled callsign. It works with an empty local frame history. A report establishes that a receiving station reported a decode. Reception counts supply no denominator for attempted transmissions or decode success.
 
+## Station reception map
+
+Open **Station reception map** and choose the station, band, and UTC range. **Entire timespan** includes retained ordinary wspr.live reports even when station completions are missing. Choose a dated **Frame** to restrict the map and report table to that completion’s callsign, band, and two-minute slot. The report table shows which observations have independent frame attribution and includes frequency outliers.
+
+Blue markers locate reporting receivers and orange markers locate transmitting grids. Click a blue marker, expand the callsign if multiple receivers share the location, then choose **View reports from** that receiver. The receiver selector and **Receiver paths** table provide the same drill-down for crowded or shared locations. The map highlights the selected receiver and draws a great-circle arc when there is one unambiguous pair of endpoints. Distance and initial bearing are approximate and use Maidenhead grid centers. Choose **All receivers** to clear the receiver filter.
+
+**Report coverage** counts distinct spot IDs across the selected frame or timespan. A missing receiver locator or a disputed revision keeps a spot off the map and in **Individual reports**. That table shows source IDs, revisions, SNR, reported Hz, signed offset when supported, and attribution. The coverage totals remain visible while inspecting a single receiver. They describe captured reports, without asserting receiver availability or full-band search coverage.
+
 ## Enroll callsigns and receivers
 
 Use an Insights database initialized with `python -m wsprry_history init`. This command also upgrades an existing database. Run the following kind of enrollment as its administrator. The example uses invented identities for January 1, 2025 UTC on band code 14 (20 m). Replace them with authorized identities, periods, bands, and evidence before collection. Bounds are Unix seconds on even UTC minutes, inclusive at the start and exclusive at the end.

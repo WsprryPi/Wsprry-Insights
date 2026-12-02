@@ -4,6 +4,14 @@ Implementation slices A through E established the collector, station forwarding,
 
 Track implementation status in the [short-form TODO list](TODO.md).
 
+## Operator experience
+
+### Where was I heard?
+
+The station reception map is the pilot landing page. It shows transmitting and receiving grid centers for a station, band, and UTC range. A receiver marker opens its individual reports, including SNR. Shared locations retain separate callsigns. The paths table preserves distinct transmitter and receiver grids. A single selected path shows a great-circle arc, distance, and initial bearing. Grid centers give approximate endpoints. Missing receiver locators and disputed source revisions remain inspectable and count toward the unmapped total.
+
+Use the same map for a single frame. Selecting a completion filters the map and report list together. Selecting a reporter takes the operator back to the frames it heard. A compatible callsign, band, and cycle makes a report visible even if its offset is large. Show uncertain attribution explicitly. Keep the completed-frame timeline directly accessible as the raw record. The 17:22 UTC pilot frame accounted for 39 distinct source IDs from 39 reporting callsigns, all mapped. The longer pilot selection included 221 captured ordinary reports. [Station map guide](docs/reception.md#station-reception-map)
+
 ## Collector platforms
 
 Ubuntu is the current development and qualification target. A collector can run on a separate host from the WsprryPi controller. Each enrolled station forwards observations directly to the collector over HTTPS.

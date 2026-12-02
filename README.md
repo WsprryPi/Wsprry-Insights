@@ -4,6 +4,8 @@ Wsprry Insights collects completed WSPR frames from native Pi and Pico transmitt
 
 Wsprry Insights uses the `wsprry-history` Python distribution, the `wsprry_history` module and PostgreSQL schema, and the `wsprry-history-*` service names. The project rename requires no database or service migration.
 
+In Grafana, start with the [station reception map](docs/reception.md#station-reception-map). Choose a timespan or one completed frame and select a receiver to inspect its individual reports.
+
 ## Run one slot
 
 Start with the [operator manual](docs/index.md). Follow [Run one slot](docs/run-one-slot.md) to install the collector, capture station frames, and retrieve reception reports. [Read the report](docs/read-the-report.md) explains how to interpret the results, and [Collection coverage](docs/collection-coverage.md) covers replay, gaps, and corrected spots.

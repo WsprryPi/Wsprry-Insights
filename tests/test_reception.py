@@ -237,6 +237,26 @@ class Reception(unittest.TestCase):
                     elif panel["title"] == "Receiver locations":
                         self.assertAlmostEqual(rows[0][2], 32.0625)
 
+    def test_station_map_accounts_for_unmapped_and_disputed_spots(self):
+        self.enroll()
+        self.scan("live", [[raw(1), raw(2, rx_loc=""), raw(3)], [raw(3)]])
+        self.scan("live", [[raw(3, snr=-12)]])
+        board = json.loads((Path(__file__).resolve().parents[1] / "grafana/station.json").read_text())
+        def execute(panel, target=0):
+            sql = next(p for p in board["panels"] if p["id"] == panel)["targets"][target]["rawSql"]
+            for key, value in {"call": "K1ABC", "band": "3", "frame": "range", "receiver": "*"}.items():
+                sql = sql.replace("${" + key + ":sqlstring}", repr(value))
+            return self.db.execute(re.sub(r"\$__timeFilter\([\w.]+\)", "true", sql)).fetchall()
+
+        self.assertEqual(execute(2), [(0, 3, 1, 2, 1)])
+        self.assertEqual(len(execute(1)), 1)
+        self.assertEqual(len(execute(1, 1)), 1)
+        self.assertEqual(execute(1, 2), [])
+        details = execute(3)
+        self.assertEqual(len(details), 4)  # Both disputed revisions remain inspectable.
+        self.assertEqual({row[2] for row in details}, {str(BIG + i) for i in (1, 2, 3)})
+        self.assertEqual({row[10] for row in details}, {"Mapped", "Missing receiver locator", "Disputed revision"})
+
     def test_aggregate_limits_and_dense_partial(self):
         self.enroll()
         rows = [raw(i) for i in range(5)]

@@ -2,6 +2,8 @@
 
 Wsprry Insights answers two questions about a WSPR slot. Which frames did your transmitters complete, and which receiving stations reported a decode that can be attributed to one of those frames? The command-line collector combines observations from your Pi and its enrolled Picos with public reception reports from wspr.live. It stores the results in PostgreSQL so you can review a slot later.
 
+From Grafana Home, [open the station reception map](reception.md#station-reception-map) to see where your station was heard.
+
 Start with [Install the collector](install-collector.md) for the supervised services. To add Insights to a working Pi and follow its first completed frame, use [First station](first-station.md).
 
 1. [Run one slot](run-one-slot.md) walks through installation, station capture, and collection.
