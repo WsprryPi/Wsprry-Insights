@@ -6,11 +6,31 @@ Track implementation status in the [short-form TODO list](TODO.md).
 
 ## Operator experience
 
+The intended entry point is a station, band, and selected UTC timespan. Keep that selection when moving between reception geography, performance, frequency analysis, and raw frame history. Phase 3B verified the frame-to-report workflow and a paired comparison. The work below describes the remaining operator experience.
+
 ### Where was I heard?
 
 The station reception map is the pilot landing page. It shows transmitting and receiving grid centers for a station, band, and UTC range. A receiver marker opens its individual reports, including SNR. Shared locations retain separate callsigns. The paths table preserves distinct transmitter and receiver grids. A single selected path shows a great-circle arc, distance, and initial bearing. Grid centers give approximate endpoints. Missing receiver locators and disputed source revisions remain inspectable and count toward the unmapped total.
 
 Use the same map for a single frame. Selecting a completion filters the map and report list together. Selecting a reporter takes the operator back to the frames it heard. A compatible callsign, band, and cycle makes a report visible even if its offset is large. Show uncertain attribution explicitly. Keep the completed-frame timeline directly accessible as the raw record. The 17:22 UTC pilot frame accounted for 39 distinct source IDs from 39 reporting callsigns, all mapped. The longer pilot selection included 221 captured ordinary reports. [Station map guide](docs/reception.md#station-reception-map)
+
+### What changed over time?
+
+Use one physical transmitter, planned frequency, and selected timespan as the starting point for performance comparisons. Mark observed calibration and configuration boundaries and summarize consistent stretches separately. Compare frames completed, cycles with a report, distinct reporters, reach, and SNR. Show both the overall reception footprint and changes among the same reporters, with sample counts. Receiver turnover can explain an apparent change in reach or signal strength. UTC-hour and band breakdowns remain available for exploration. Ranking or prescribing operating windows is outside the operator goals.
+
+### How is my reported frequency changing, and what should I do?
+
+Give frequency feedback a dedicated dashboard accessible from the station view. Lead with the recommendation for the selected timespan, its signed RF shift in Hz, the number of reporters and cycles behind it, and how it performed on later observations. Show adjustments and their before/after results on the same time axis. Ordinary reports support an empirical adjustment. A qualified backend-specific setting remains a separate level of advice.
+
+Plot signed offset against UTC for each reporter and a summary for returning reporters. Keep isolated points, breaks in coverage, and setting changes visible. Offer short spans for changes over consecutive frames and longer spans for recurring time-of-day behavior. Compare individual receiver paths with peers. For a selected path, station and receiver sunrise/sunset markers can help investigate a recurring shift if the date and locators are known. Treat clock behavior, propagation, and Doppler as possible explanations. Establishing a cause requires independent evidence. Label the between-frame offset trend separately from a decoder's within-frame drift field.
+
+### How complete is this picture?
+
+Put coverage in the same view as the result. Show confirmed completed frames, distinct cycles with a captured report, distinct cycles searched within the stated source scope, and cycles with incomplete or unknown retrieval. Label the last station delivery and last successful reception search separately. Make missing geometry, ambiguous identities, and late or disputed reports inspectable. The longer pilot interval provides an acceptance example: 89 completions and 75 cycles with a captured K9TRV-2 report. The remaining 14 have no observation from that reporter at the lookup cutoff. Receiver availability and decode probability remain unknown.
+
+### How do I return to my station?
+
+Collection services run independently of Grafana or an open browser. Phase 3A verified outage replay, reboot, and isolated restore. A durable portal still needs an agreed always-on host, stable URL, access policy, polling scope, and backup ownership. Decide whether access is LAN-only or authenticated remotely before deployment. Verify that a desktop and a phone can open the same bookmarked station view after a host restart, see the latest delivery and search status, and drill into a report without horizontal scrolling for the essential fields. The Mac loopback viewer and static pilot snapshot are development tools.
 
 ## Collector platforms
 
