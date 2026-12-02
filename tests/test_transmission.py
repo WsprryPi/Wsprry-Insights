@@ -505,6 +505,144 @@ class Transmission(unittest.TestCase):
             sql = re.sub(r"\$__timeFilter\([\w.]+\)", "true", sql)
             self.db.execute(sql).fetchall()
 
+    def test_applied_rf_periods_through_station_and_central(self):
+        from wsprry_history import association, feed, storage
+
+        source = Path(os.environ.get("HISTORY_PI_SOURCE", fixtures.ROOT.parent / "WsprryPi"))
+        examples = json.loads((source / "docs/development/history-observation/correction-examples.json").read_bytes())
+        base = 1796145720  # First pilot cycle, with unrelated synthetic identities and digests.
+        native = self.docs["read"]
+        records = []
+        for i, template in enumerate([0, 0, 1, 1, 0, 2, 2, 2]):
+            row = copy.deepcopy(examples["read"][template])
+            row.update(seq=str(i+1), process_boot=("a" if i < 4 else "b") * 32)
+            ctx = row["terminal"]["context"]
+            ctx.update(executor_id=PI, key={"run": str(i+1), "frame": 1})
+            ctx["planned_start_utc_ns"]["value"] = str((base+120*i+1)*10**9)
+            gpio = ctx["correction"]["value"]["committed_gpio"]["value"]
+            if i == 0:
+                gpio["mode"] = "stale_estimate_plus_residual"
+            if i == 1:
+                ctx["correction"]["value"]["input_ppm"] += 0.125
+                gpio["reference_observed_utc_s"] = {"state":"known","value":str(base)}
+                for field in ("selected_component_ppm", "additional_ppm", "effective_ppm"):
+                    gpio[field] += 0.125
+            if i == 6:
+                gpio.pop("source")
+            records.append(row)
+        # Interleave the same transmitter at another planned frequency in this
+        # band and in another band. Source comparisons stay with each carrier.
+        for i, center in enumerate((14097000, 7038600), start=len(records)+1):
+            extra = copy.deepcopy(records[-1])
+            extra["seq"] = str(i)
+            ctx = extra["terminal"]["context"]
+            ctx["key"]["run"] = str(i)
+            ctx["planned_start_utc_ns"]["value"] = str((base+6*120+1)*10**9)
+            ctx["frequency"]["value"]["nhz"] = str(center*10**9)
+            ctx["wspr"]["value"]["nominal_dial_nhz"]["value"] = str((center-1500)*10**9)
+            records.append(extra)
+        native["records"] = records
+        head = native["next"].rsplit(".", 1)[0] + f".{len(records):016x}"
+        native["next"] = head
+        for doc in (native, self.docs["describe"], self.docs["snapshot"]):
+            doc["window"]["head"] = head
+        part = self.docs["read_pico"]["pico"]
+        grant = self.grant
+        rows = []
+        for i, (source_name, manual, effective) in enumerate((
+            ("manual", -125, -125), ("pps", 0, 20000), ("pps", 0, 20015), ("pps", 250, 265), (None, None, None)
+        )):
+            row = copy.deepcopy(examples["read_pico"][0 if source_name else 1])
+            row.update(pi=PI, **grant, position=part["origin"][:-1]+str(i+1), sequence=str(i+1))
+            completion = row["completion"]
+            completion["occurrence"] = str(i+1)
+            when = str((base+120*i+1)*10**9)
+            completion["planned_start_utc_ns"] = completion["frame"]["first_planned_utc_ns"] = when
+            # Same planned RF frequency and band as the native transmitter.
+            completion["frame"].update(dial_hz=14095600, nominal_center_nhz="14097100000000000")
+            if source_name:
+                completion["frame"]["rf_correction"].update(source=source_name, manual_ppb=manual, effective_ppb=effective)
+            rows.append(row)
+        part.update(records=rows, next=rows[-1]["position"], head=rows[-1]["position"])
+        fixtures.receipt_page(part)
+        self.docs["describe"]["pico"].update(head=part["head"], head_ordinal=part["head_ordinal"])
+        station = spool.Spool(self.q.path.parent / "periods", PI, floor=0)
+        self.addCleanup(station.db.close)
+        for lane in wire.LANES:
+            station.save(read(self.config, self.docs, lane), 1234)
+        batch = station.batch(1236)
+        invalid = copy.deepcopy(self.docs)
+        invalid["read_pico"]["pico"]["records"][0]["completion"]["frame"]["rf_correction"]["effective_ppb"] += 1
+        checkpoint = station.checkpoint("pico")
+        with self.assertRaisesRegex(ValueError, "inconsistent manual"):
+            station.save(read(self.config, invalid, "pico"), 1235)
+        self.assertEqual(checkpoint, station.checkpoint("pico"))
+        bad_batch = copy.deepcopy(batch)
+        bad_event = next(r for r in bad_batch["records"] if r["lane"]=="pico" and r["kind"]=="event" and r["body"]["sequence"]=="1")
+        bad_event["body"]["completion"]["frame"]["rf_correction"]["effective_ppb"] += 1
+        with self.assertRaisesRegex(ValueError, "inconsistent manual"):
+            self.send(bad_batch)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM wsprry_history.delivery").fetchone(), (0,))
+        ack = self.send(batch)
+        self.assertTrue(all(r["status"] == "accepted" for r in ack["results"]))
+        self.assertEqual(self.send(batch), ack)
+        station.acknowledge(batch, ack, 1237)
+        # Only one receiver returns across the first two native periods.
+        for i, offset in enumerate((-20,-20,5,5,70)):
+            slot = base+i*120
+            reports = []
+            for j, receiver in enumerate(("W1AAA", "W2BBB" if i<2 else "W3CCC")):
+                raw = fixtures.raw_spot(10*i+j, "AA0NT", "EM18")
+                raw.update(slot=slot, band=14, rx_sign=receiver, hz=str(14097100+offset))
+                reports.append(feed.parse_row(raw, slot, 14))
+            storage.refresh(self.db, slot, 14, lambda *_: reports)
+        self.db.execute("INSERT INTO wsprry_history.call_period VALUES ('AA0NT','AA0NT',14,%s,%s)", (base, base+120*8))
+        association.reconcile(self.db, 100)
+        executors = "'pi."+PI+"','pico."+grant["pico"]+"'"
+        def dashboard_rows(file, title, *, first=base, frame="", baseline=""):
+            panels = json.loads((fixtures.ROOT/"grafana"/file).read_bytes())["panels"]
+            query = next(p for p in panels if p["title"] == title)["targets"][0]["rawSql"]
+            query = query.replace("${executor:sqlstring}", executors).replace("${source:sqlstring}", "'both'")
+            query = query.replace("${frame:sqlstring}", "'"+frame+"'").replace("${baseline:sqlstring}", "'"+baseline+"'")
+            query = query.replace("$__timeFilter(f.event_time)", f"f.event_time >= to_timestamp({first})")
+            with self.db.cursor(row_factory=psycopg.rows.dict_row) as cur:
+                return cur.execute(query).fetchall()
+
+        def periods(first=base):
+            results = [dashboard_rows(file, "Frequency recommendation by period", first=first)
+                       for file in ("adjustments.json","transmission.json")]
+            self.assertEqual(*results)
+            return results[0]
+
+        result = periods()
+        native_periods = [r for r in result if r["Transmitter"] == "pi."+PI]
+        pi = [r for r in native_periods if r["Planned Hz"] == 14097100]
+        other = [(r["Band"],r["Planned Hz"],r["Period begins"]) for r in native_periods if r not in pi]
+        self.assertCountEqual(other, [(14,14097000,"Start of selection"),(7,7038600,"Start of selection")])
+        pilot = json.loads((fixtures.ROOT/"engineering/development/phase-3b-clock-reference-panel.json").read_bytes())
+        field_sql = pilot["targets"][0]["rawSql"].replace("$__timeFilter(f.event_time)", "true")
+        self.assertEqual(self.db.execute(field_sql.replace("${executor:sqlstring}", executors)).fetchall(), [])
+        self.assertEqual([r["Completed frames"] for r in pi], [2,2,1,1,1,1])
+        self.assertEqual(pi[1]["Period begins"], "Recorded RF source: Host-clock estimate → Direct RP1 PPS")
+        self.assertEqual(pi[2]["Period begins"], "New execution boot · Recorded RF source: Direct RP1 PPS → Host-clock estimate")
+        self.assertEqual(pi[4]["Applied RF source"], "unrecorded")
+        self.assertEqual(pi[1]["Reporters shared with prior period"], 1)
+        self.assertEqual(pi[1]["Median improvement vs prior (Hz)"], 15)
+        pico = [r for r in result if r["Transmitter"].startswith("pico.")]
+        self.assertEqual([r["Completed frames"] for r in pico], [1,2,1,1])
+        self.assertIn("Manual → PPS-derived", pico[1]["Period begins"])
+        self.assertIn("Manual correction -0.125 ppm → Residual trim 0 ppm", pico[1]["Period begins"])
+        self.assertEqual(pico[2]["Period begins"], "Residual trim 0 ppm → Residual trim 0.25 ppm")
+        self.assertEqual(pico[-1]["Applied RF source"], "unrecorded")
+        last, = periods(base+7*120)
+        self.assertEqual((last["Period begins"],last["Completed frames"]), ("Start of selection",1))
+        frames = self.db.execute("SELECT cycle,frame_id FROM wsprry_history.linked_frame WHERE executor_key=%s ORDER BY cycle", ("pi."+PI,)).fetchall()
+        selected = dict(frame=frames[2][1], baseline=frames[0][1])
+        agreement, = dashboard_rows("combined.json","Receiver agreement for selected frame", **selected)
+        self.assertEqual((agreement["Reporters"],agreement["High"],agreement["Median Hz"]), (2,2,5))
+        comparison, = dashboard_rows("combined.json","Did the change help?", **selected)
+        self.assertEqual((comparison["Paired reporters"],comparison["Median improvement (Hz)"],comparison["Median shift (Hz)"]), (1,15,25))
+
     def test_period_feedback_keeps_manual_changes_and_returning_reporters_separate(self):
         dashboard = json.loads((Path(__file__).resolve().parents[1] / "grafana/transmission.json").read_text())
         query = next(p for p in dashboard["panels"] if p["id"] == 8)["targets"][0]["rawSql"]
@@ -515,7 +653,7 @@ class Transmission(unittest.TestCase):
           SELECT 'pi.test' AS executor_key,'boot' AS boot,i::text AS frame_id,120*i AS cycle,
             14 AS band,14097100000000000::numeric AS nominal_nhz,'gpio' AS backend,'rp1' AS profile,
             jsonb_build_object('mode','fixed_manual','selected_component_ppm',CASE WHEN i BETWEEN 5 AND 8 THEN 1 ELSE 0 END) AS gpio,
-            NULL::text AS epoch,NULL::text AS reference_mode,NULL::int AS manual_ppb FROM generate_series(1,12) i
+            NULL::jsonb AS pico_rf,NULL::text AS epoch,NULL::text AS reference_mode,NULL::int AS manual_ppb FROM generate_series(1,12) i
         ), mock_candidates AS (
           SELECT i::text AS frame_id,i*120 AS slot,14 AS band,
             jsonb_build_object('receiver','A','source','live','independent_key',i) AS report,
@@ -529,7 +667,7 @@ class Transmission(unittest.TestCase):
             first, second, third = cur.execute(query).fetchall()
         self.assertEqual(first["Recommendation"], "Try shifting RF 20 Hz higher")
         self.assertEqual(first["Later cycles closer"], 2)
-        self.assertEqual(second["Period begins"], "Manual setting or trim changed")
+        self.assertEqual(second["Period begins"], "Manual correction 0 ppm → Manual correction 1 ppm")
         self.assertEqual(second["Recommendation"], "Keep RF target unchanged")
         self.assertEqual(second["Median improvement vs prior (Hz)"], 20)
         self.assertEqual(third["Completed frames"], 4)
