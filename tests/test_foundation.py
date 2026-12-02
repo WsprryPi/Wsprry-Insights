@@ -27,7 +27,7 @@ class ProducerFixtures(unittest.TestCase):
         data = (handoff / "fixtures.json").read_bytes()
         if (
             hashlib.sha256(data).hexdigest()
-            != "07e35e111f32ec632a4bec78d05e59a62e57d9e58f4f008a64ce1674bcd3d0d6"
+            != "5cd8928c15fe6183758eb0efa589d6670decb2dc96f34090d32f2a9afa692b28"
         ):
             raise AssertionError("use the fixture corpus at the reviewed WsprryPi pin")
         cls.fixtures = json.loads(data)
@@ -61,6 +61,18 @@ class ProducerFixtures(unittest.TestCase):
                     else:
                         with self.assertRaises(ValueError):
                             self.check(example["document"])
+
+    def test_pico_manual_correction_consistency(self):
+        record = next(row["document"] for row in self.fixtures["valid_documents"]
+                      if row["case"] == "Pico Type 2 frame with unencoded locator")
+        # Copy the document so subsequent corpus tests see the published fixture.
+        page = json.loads(json.dumps(record))
+        correction = page["pico"]["records"][0]["completion"]["frame"]["rf_correction"]
+        correction["source"] = "manual"
+        with self.assertRaisesRegex(ValueError, "manual RF correction"):
+            self.check(page)
+        correction["manual_ppb"] = correction["effective_ppb"]
+        self.check(page)
 
     def test_request_framing(self):
         # These are request-side vectors. Exercise the envelope, consumer JSON

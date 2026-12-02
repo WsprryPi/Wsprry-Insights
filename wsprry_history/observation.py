@@ -261,6 +261,10 @@ def check_pico_terminal(completion):
         raise ValueError("Pico completion ends before its observed start")
     if completion["mode"] == "wspr":
         frame = completion["frame"]
+        correction = frame.get("rf_correction")
+        if (correction and correction["source"] == "manual"
+                and correction["manual_ppb"] != correction["effective_ppb"]):
+            raise ValueError("inconsistent manual RF correction")
         nominal = (frame["dial_hz"] + 1500) * 10**9 + int(frame["placement_nhz"] or 0)
         planned = int(frame["first_planned_utc_ns"]) + (frame["index"] - 1) * 120 * 10**9
         if (

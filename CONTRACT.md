@@ -4,7 +4,7 @@ Wsprry Insights is the sole initial consumer of the station observation interfac
 
 | Boundary | Owner and evidence |
 | --- | --- |
-| Transmission evidence | WsprryPi publishes its local executor’s observations through `read` and enrolled Pico receipts through `read_pico`. Each stream has its own checkpoint and identity rules. The pinned [producer handoff](https://github.com/WsprryPi/WsprryPi/blob/7e1ee49772b420e9eb1dbd02f52eb43cc529fac1/docs/development/history-observation/consumer-handoff.md) defines both. |
+| Transmission evidence | WsprryPi publishes its local executor’s observations through `read` and enrolled Pico receipts through `read_pico`. Each stream has its own checkpoint and identity rules. The pinned [producer handoff](https://github.com/WsprryPi/WsprryPi/blob/243891549bac911fec6e805d00adf571c33f8995/docs/development/history-observation/consumer-handoff.md) defines both. |
 | Consumer storage | Insights owns its database and the relationship between a physical frame, its source observations, and its reception reports. Replayed evidence preserves physical identity. |
 | Reception | A public spot records a reported decode. Only supported transmitter evidence establishes a completion. An ambiguous match retains its candidates. The association record preserves pre-frequency support, source revisions, overlap, and reasons for withholding attribution. |
 | Station authority | The collector reads approved observations. Transmission, scheduling, hardware control, and Pico enrollment stay with their existing owners. |
