@@ -8,7 +8,7 @@
 2. ✅ Prove one native Pi and one UTC slot. The forwarded frame counted once before import and after each of two identical imports. [Pilot evidence](engineering/development/phase-2-first-station.md)
 3. ✅ [Run native Pi history unattended](engineering/plans/phase-3-unattended-native-pi.md). Unattended recovery and the field dashboard workflow verified. [Prompt](engineering/prompts/phase-3-unattended-native-pi.md)
    - 3A. ✅ [Verify unattended collection and recovery](engineering/development/phase-3-unattended-native-pi.md). Complete.
-   - 3B. ✅ [Explore station history and compare reception](engineering/plans/phase-3b-on-air-receiver-matching.md). Verified with retained on-air reports in the standard dashboards. [Prompt](engineering/prompts/phase-3b-on-air-receiver-matching.md)
+   - 3B. ✅ [Explore station history and compare reception](engineering/plans/phase-3b-on-air-receiver-matching.md). Closed December 1, 2026. [Dashboard verification](engineering/development/phase-3-unattended-native-pi.md#standard-dashboard-workflow) · [Prompt](engineering/prompts/phase-3b-on-air-receiver-matching.md)
 4. ▧ [Verify the handbook and publish the native Pi alpha](engineering/plans/phase-4-native-pi-alpha.md) after an unaided tester can identify a completion, its receivers, and collection coverage. [Prompt](engineering/prompts/phase-4-native-pi-alpha.md)
 
 ## Post-alpha

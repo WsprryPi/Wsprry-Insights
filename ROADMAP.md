@@ -60,7 +60,7 @@ During the closed-system pilot, all 14 wspr.live scans completed with zero repor
 
 #### 3B. Explore station history and compare reception
 
-**Status** ✅ Verified on native 20 m field reports. [Phase 3B acceptance plan](engineering/plans/phase-3b-on-air-receiver-matching.md) · [Field verification](engineering/development/phase-3-unattended-native-pi.md#standard-dashboard-workflow)
+**Status** ✅ Closed December 1, 2026. The standard dashboards accounted for all 39 reports from the 17:22 UTC frame. Of the 30 receivers that also heard the 18:00 UTC frame, 28 reported it closer to the planned frequency. [Phase 3B acceptance plan](engineering/plans/phase-3b-on-air-receiver-matching.md) · [Field verification](engineering/development/phase-3-unattended-native-pi.md#standard-dashboard-workflow)
 
 **Completion criterion.** An operator can select a completed frame on the standard transmission timeline, inspect individual reports including apparent frequency outliers, see agreement and repeatability, and compare the same reporters before and after a settings change. Retain coverage gaps and unresolved identities. Use the observed frames and reports as denominators. No receiver tolerance publication is required.
 
