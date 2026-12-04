@@ -38,3 +38,9 @@ The production WD10 worker replayed the saved body into disposable PostgreSQL 17
 | KX4AZ/T | 1 | 5 | 5 | 5 |
 
 At KX4AZ/T, KA9Q_0, KA9Q_1, and KA9Q_2 reported 14,097,099 Hz, and KIWI_1 and KIWI_2 reported 14,097,101 Hz. Both counts and the 2 Hz difference between integer reports match Rob’s account. The dashboard uses the higher-precision frequency field for spread. It showed 1.8 Hz at KX4AZ/T (14,097,099.7 through 14,097,101.5 Hz) and 34.8 Hz across all reporting stations.
+
+### KX4AZ/T dashboard screenshot
+
+![Grafana showing AA0NT on 20 m at 20:00 UTC on December 1, 2026, with three KA9Q and two KiwiSDR decode rows for KX4AZ/T](reception-evidence/wd10-aa0nt-20261201/dashboard.png)
+
+The **Reported Hz** column shows the integer frequency for each of the five receivers. The screenshot uses the saved live response from [WsprDaemon](http://wsprdaemon.org) and receiving station KX4AZ/T.
