@@ -22,7 +22,7 @@ Rob Robinett (AI6VN) approved use of the public `wsprdaemon.spots` table to show
 2. Send queries to [http://wd10.wsprdaemon.org](http://wd10.wsprdaemon.org). Leave wd1 and wd2 out of the endpoint configuration so the WsprDaemon team can manage load on its volunteer-run servers.
 3. Credit “WsprDaemon ([http://wsprdaemon.org](http://wsprdaemon.org))” and the receiving stations when presenting their reports.
 
-The collector and dashboard have passed local fixture verification. The live comparison remains open. [Fixture verification](engineering/development/wd10-reception.md)
+The collector and dashboard passed fixture verification and the live AA0NT comparison. The selected frame showed all 43 WD10 receiver decodes, including five at KX4AZ/T. [Acceptance record](engineering/development/wd10-reception.md#live-aa0nt-acceptance)
 
 The [WD10 collector requirements](engineering/plans/wd10-reception.md) cover scheduling, storage, attribution, dashboard counts, and acceptance.
 

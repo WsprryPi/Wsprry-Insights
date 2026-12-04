@@ -1,4 +1,4 @@
-# WD10 per-receiver fixture verification
+# WD10 per-receiver verification
 
 The collector queries one enrolled transmitter spelling across all bands and receivers. The station dashboard pairs the ordinary report table with the locally cached WD10 decode table. The [handbook](../../docs/reception.md#collect-wd10-receiver-decodes) describes enrollment, polling, repair, and coverage.
 
@@ -18,4 +18,23 @@ An isolated ClickHouse 25.8.33.6 instance served a synthetic `wsprdaemon.spots` 
 
 The full collector suite passed 104 tests on disposable PostgreSQL. The pinned Pi/Pico encoder suite passed 59 checks, and the strict Sphinx handbook build passed.
 
-The public WD10 server, RF hardware, and station services were outside this verification. The remaining field check is the single-frame comparison described in the [requirements](../plans/wd10-reception.md#acceptance).
+## Live AA0NT acceptance
+
+On December 4, 2026 at 12:42:46 UTC (HTTP response date), one GET to [WD10](http://wd10.wsprdaemon.org) returned the AA0NT 20 m slot for December 1 at 20:00 UTC. WD10 returned HTTP 200 and 43 JSONEachRow records. Each record carried a window count of 43. The [complete response body](reception-evidence/wd10-aa0nt-20261201/response.ndjson) is 29,806 bytes with SHA-256 `c51e3e7ab3f47489302e4e6eb8a3b842a3ca698a660021c0101970ad694313c6`. The [response headers](reception-evidence/wd10-aa0nt-20261201/headers.txt) include the server date and query ID. Data courtesy of [WsprDaemon](http://wsprdaemon.org) and the receiving stations identified in each record.
+
+```sql
+SELECT *, count() OVER () AS insights_total, toUnixTimestamp(time) AS insights_slot,
+       toString(frequency_mhz) AS insights_mhz
+FROM wsprdaemon.spots
+WHERE tx_sign = 'AA0NT' AND time = toDateTime('2026-12-01 20:00:00','UTC') AND band = 20
+FORMAT JSONEachRow
+```
+
+The production WD10 worker replayed the saved body into disposable PostgreSQL 17. A synthetic completion derived from the pinned Pi fixture supplied the frame selector for this slot. Only the reception rows came from the live service. Grafana 12.3.0 imported the shipped station dashboard and ran its selectors and seven panels using the viewer grants. In the selected frame, the WD10 detail panel matched the full response row for row on reporting callsign (normalized to uppercase), receiver designator, integer Hz, and SNR. Each row had one copy. The raw response preserves the original spelling, including `w7wkr-k1`.
+
+| Selected frame | Reporting callsigns | Distinct callsign/receiver pairs | WD10 decodes | Rob’s receiver count |
+| --- | ---: | ---: | ---: | ---: |
+| All stations | 35 | 43 | 43 | 43 |
+| KX4AZ/T | 1 | 5 | 5 | 5 |
+
+At KX4AZ/T, KA9Q_0, KA9Q_1, and KA9Q_2 reported 14,097,099 Hz, and KIWI_1 and KIWI_2 reported 14,097,101 Hz. Both counts and the 2 Hz difference between integer reports match Rob’s account. The dashboard uses the higher-precision frequency field for spread. It showed 1.8 Hz at KX4AZ/T (14,097,099.7 through 14,097,101.5 Hz) and 34.8 Hz across all reporting stations.

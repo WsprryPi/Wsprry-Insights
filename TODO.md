@@ -18,4 +18,4 @@
 
 ## Reception sources
 
-- WD10 per-receiver collection and dashboard inspection are implemented and verified with local fixtures. The separately scoped AA0NT live comparison remains open. [Requirements](engineering/plans/wd10-reception.md) · [Fixture verification](engineering/development/wd10-reception.md)
+- WD10 per-receiver collection and dashboard inspection are implemented and verified with local fixtures. The [live AA0NT comparison](engineering/development/wd10-reception.md#live-aa0nt-acceptance) matched Rob’s counts of 43 receivers overall and five at KX4AZ/T. [Requirements](engineering/plans/wd10-reception.md) · [Fixture verification](engineering/development/wd10-reception.md)
