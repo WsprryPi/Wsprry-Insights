@@ -19,3 +19,4 @@
 ## Reception sources
 
 - WD10 per-receiver collection and dashboard inspection are implemented and verified with local fixtures. The [live AA0NT comparison](engineering/development/wd10-reception.md#live-aa0nt-acceptance) matched Rob’s counts of 43 receivers overall and five at KX4AZ/T. [Requirements](engineering/plans/wd10-reception.md) · [Fixture verification](engineering/development/wd10-reception.md)
+- ▧ When Rob Robinett (AI6VN) sends Nathaniel Frissell’s (W2NAF) `wsprdaemon_extended_spots_access.md`, review its schema notes and data-quality caveats against how Insights interprets the WD10 receiver and frequency fields.
