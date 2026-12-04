@@ -73,20 +73,20 @@
       },
       {
         "name": "receiver",
-        "label": "Receiver",
+        "label": "Reporting callsign",
         "type": "query",
         "datasource": {
           "type": "grafana-postgresql-datasource",
           "uid": "${DS_HISTORY}"
         },
-        "query": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All receivers' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports) q ORDER BY priority,label",
-        "definition": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All receivers' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports) q ORDER BY priority,label",
+        "query": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All reporting callsigns' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports) q ORDER BY priority,label",
+        "definition": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All reporting callsigns' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports) q ORDER BY priority,label",
         "refresh": 2,
         "multi": false,
         "includeAll": false,
         "options": [],
         "current": {
-          "text": "All receivers",
+          "text": "All reporting callsigns",
           "value": "*"
         }
       }
@@ -96,7 +96,7 @@
     {
       "id": 1,
       "title": "Where was I heard?",
-      "description": "Blue markers are reporting receivers. Orange markers are transmitting grid centers. Click a receiver marker, then View reports. Co-located receivers are also selectable in the receiver list.",
+      "description": "Blue markers locate reporting callsigns. Orange markers are transmitting grid centers. Click a receiver marker, then View reports. Use the reporting callsign selector when several callsigns share a grid.",
       "type": "geomap",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -118,7 +118,7 @@
           "format": "table",
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT reporter AS \"Receiver\",upper(rx_grid) AS \"Locator\",latitude,longitude,count(DISTINCT id) AS \"Reports\",count(DISTINCT cycle) AS \"Heard cycles\" FROM reports WHERE NOT disputed AND latitude IS NOT NULL AND longitude IS NOT NULL AND (${receiver:sqlstring}='*' OR reporter=${receiver:sqlstring}) GROUP BY reporter,upper(rx_grid),latitude,longitude ORDER BY reporter"
+          "rawSql": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT reporter AS \"Reporting callsign\",upper(rx_grid) AS \"Locator\",latitude,longitude,count(DISTINCT id) AS \"Reports\",count(DISTINCT cycle) AS \"Heard cycles\" FROM reports WHERE NOT disputed AND latitude IS NOT NULL AND longitude IS NOT NULL AND (${receiver:sqlstring}='*' OR reporter=${receiver:sqlstring}) GROUP BY reporter,upper(rx_grid),latitude,longitude ORDER BY reporter"
         },
         {
           "refId": "B",
@@ -152,15 +152,15 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Receiver"
+              "options": "Reporting callsign"
             },
             "properties": [
               {
                 "id": "links",
                 "value": [
                   {
-                    "title": "View reports from ${__data.fields[\"Receiver\"]}",
-                    "url": "/d/wsprry-station/station-reception-map?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${call:queryparam}&${band:queryparam}&${frame:queryparam}&var-receiver=${__data.fields[\"Receiver\"]:percentencode}"
+                    "title": "View reports from ${__data.fields[\"Reporting callsign\"]}",
+                    "url": "/d/wsprry-station/station-reception-map?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${call:queryparam}&${band:queryparam}&${frame:queryparam}&var-receiver=${__data.fields[\"Reporting callsign\"]:percentencode}"
                   }
                 ]
               }
@@ -242,7 +242,7 @@
           },
           {
             "type": "markers",
-            "name": "Receivers",
+            "name": "Reporting callsigns",
             "location": {
               "mode": "coords",
               "latitude": "latitude",
@@ -299,7 +299,7 @@
           "format": "table",
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\n , located AS (SELECT reports.*,wsprry_history.grid_center(origin_grid,true) AS a_lat,\n wsprry_history.grid_center(origin_grid,false) AS a_lon FROM reports), paths AS (\n SELECT located.*, CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL THEN\n 6371.0088*2*asin(sqrt(least(1,power(sin(radians(latitude-a_lat)/2),2)+cos(radians(latitude))*cos(radians(a_lat))*power(sin(radians(longitude-a_lon)/2),2)))) END AS km,\n CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL AND (latitude,longitude)<>(a_lat,a_lon)\n AND NOT (abs(latitude+a_lat)<1e-10 AND abs(abs(longitude-a_lon)-180)<1e-10)\n THEN mod((360+degrees(atan2(sin(radians(longitude-a_lon))*cos(radians(latitude)),cos(radians(a_lat))*sin(radians(latitude))-sin(radians(a_lat))*cos(radians(latitude))*cos(radians(longitude-a_lon)))))::numeric,360) END AS bearing FROM located)\nSELECT r.event_time AS \"Cycle UTC\",r.reporter AS \"Receiver\",r.id::text AS \"Spot ID\",r.rx_grid AS \"RX locator\",r.origin_grid AS \"TX locator\",r.snr_db AS \"SNR (dB)\",(r.body->>'frequency')::bigint AS \"Reported Hz\", (s.item->>'residual_nhz')::numeric/1e9 AS \"Offset (Hz)\",round(r.km::numeric) AS \"Distance (km)\",round(r.bearing::numeric) AS \"Bearing (°)\",CASE WHEN r.disputed THEN 'Disputed revision' WHEN r.latitude IS NULL THEN 'Missing receiver locator' ELSE 'Mapped' END AS \"Map status\",\n CASE WHEN r.disputed THEN 'Disputed revision' WHEN r.selected_id IS NOT NULL AND s.item IS NULL THEN 'Same slot; no support for selected frame' WHEN j.report->'independent_key'=s.item->'key' THEN 'Independently attributed' ELSE coalesce(j.report->>'reason','Association unavailable') END AS \"Attribution\",encode(r.digest,'hex') AS \"Revision\"\n FROM paths r LEFT JOIN wsprry_history.linked_report j ON j.slot=r.cycle AND j.band=r.band AND j.report->>'source'='live' AND j.report->>'id'=r.id::text AND j.report->>'revision'=encode(r.digest,'hex')\n LEFT JOIN LATERAL (SELECT item FROM jsonb_array_elements(j.report->'support') item WHERE item->>'frame_id'=r.selected_id OR (r.selected_id IS NULL AND item->'key'=j.report->'independent_key')) s ON true\n WHERE (${receiver:sqlstring}='*' OR reporter=${receiver:sqlstring}) ORDER BY r.cycle DESC,r.reporter,r.id,r.digest"
+          "rawSql": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\n , located AS (SELECT reports.*,wsprry_history.grid_center(origin_grid,true) AS a_lat,\n wsprry_history.grid_center(origin_grid,false) AS a_lon FROM reports), paths AS (\n SELECT located.*, CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL THEN\n 6371.0088*2*asin(sqrt(least(1,power(sin(radians(latitude-a_lat)/2),2)+cos(radians(latitude))*cos(radians(a_lat))*power(sin(radians(longitude-a_lon)/2),2)))) END AS km,\n CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL AND (latitude,longitude)<>(a_lat,a_lon)\n AND NOT (abs(latitude+a_lat)<1e-10 AND abs(abs(longitude-a_lon)-180)<1e-10)\n THEN mod((360+degrees(atan2(sin(radians(longitude-a_lon))*cos(radians(latitude)),cos(radians(a_lat))*sin(radians(latitude))-sin(radians(a_lat))*cos(radians(latitude))*cos(radians(longitude-a_lon)))))::numeric,360) END AS bearing FROM located)\nSELECT r.event_time AS \"Cycle UTC\",r.reporter AS \"Reporting callsign\",r.id::text AS \"Spot ID\",r.rx_grid AS \"RX locator\",r.origin_grid AS \"TX locator\",r.snr_db AS \"SNR (dB)\",(r.body->>'frequency')::bigint AS \"Reported Hz\", (s.item->>'residual_nhz')::numeric/1e9 AS \"Offset (Hz)\",round(r.km::numeric) AS \"Distance (km)\",round(r.bearing::numeric) AS \"Bearing (°)\",CASE WHEN r.disputed THEN 'Disputed revision' WHEN r.latitude IS NULL THEN 'Missing receiver locator' ELSE 'Mapped' END AS \"Map status\",\n CASE WHEN r.disputed THEN 'Disputed revision' WHEN r.selected_id IS NOT NULL AND s.item IS NULL THEN 'Same slot; no support for selected frame' WHEN j.report->'independent_key'=s.item->'key' THEN 'Independently attributed' ELSE coalesce(j.report->>'reason','Association unavailable') END AS \"Attribution\",encode(r.digest,'hex') AS \"Revision\"\n FROM paths r LEFT JOIN wsprry_history.linked_report j ON j.slot=r.cycle AND j.band=r.band AND j.report->>'source'='live' AND j.report->>'id'=r.id::text AND j.report->>'revision'=encode(r.digest,'hex')\n LEFT JOIN LATERAL (SELECT item FROM jsonb_array_elements(j.report->'support') item WHERE item->>'frame_id'=r.selected_id OR (r.selected_id IS NULL AND item->'key'=j.report->'independent_key')) s ON true\n WHERE (${receiver:sqlstring}='*' OR reporter=${receiver:sqlstring}) ORDER BY r.cycle DESC,r.reporter,r.id,r.digest"
         }
       ],
       "options": {
@@ -314,7 +314,7 @@
       "id": 2,
       "title": "Report coverage",
       "type": "table",
-      "description": "Counts cover the selected timespan or frame before a receiver is chosen. Reports without valid receiver coordinates and disputed revisions remain available. Counts describe retained reports only.",
+      "description": "Counts cover the selected timespan or frame before a reporting callsign is chosen. Reports without valid receiver coordinates and disputed revisions remain available. Counts describe retained reports only.",
       "gridPos": {
         "x": 0,
         "y": 15,
@@ -348,9 +348,9 @@
     },
     {
       "id": 4,
-      "title": "Receiver paths",
+      "title": "Reporting callsign paths",
       "type": "table",
-      "description": "Select any receiving callsign to inspect its reports, including receivers sharing a marker location. Distance and bearing use the station locator for the cycle when known, otherwise the reported transmitter grid.",
+      "description": "Select any receiving callsign to inspect its reports, including callsigns sharing a marker location. Distance and bearing use the station locator for the cycle when known, otherwise the reported transmitter grid.",
       "gridPos": {
         "x": 0,
         "y": 19,
@@ -371,7 +371,7 @@
           "format": "table",
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\n , located AS (SELECT reports.*,wsprry_history.grid_center(origin_grid,true) AS a_lat,\n wsprry_history.grid_center(origin_grid,false) AS a_lon FROM reports), paths AS (\n SELECT located.*, CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL THEN\n 6371.0088*2*asin(sqrt(least(1,power(sin(radians(latitude-a_lat)/2),2)+cos(radians(latitude))*cos(radians(a_lat))*power(sin(radians(longitude-a_lon)/2),2)))) END AS km,\n CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL AND (latitude,longitude)<>(a_lat,a_lon)\n AND NOT (abs(latitude+a_lat)<1e-10 AND abs(abs(longitude-a_lon)-180)<1e-10)\n THEN mod((360+degrees(atan2(sin(radians(longitude-a_lon))*cos(radians(latitude)),cos(radians(a_lat))*sin(radians(latitude))-sin(radians(a_lat))*cos(radians(latitude))*cos(radians(longitude-a_lon)))))::numeric,360) END AS bearing FROM located)\nSELECT reporter AS \"Receiver\",upper(rx_grid) AS \"RX locator\",upper(origin_grid) AS \"TX locator\",count(DISTINCT id) AS \"Reports\",count(DISTINCT cycle) AS \"Heard cycles\",round(max(km)::numeric) AS \"Distance (km)\",round(max(bearing)::numeric) AS \"Bearing (°)\" FROM paths WHERE NOT disputed GROUP BY reporter,upper(rx_grid),upper(origin_grid) ORDER BY reporter,\"RX locator\",\"TX locator\""
+          "rawSql": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\n , located AS (SELECT reports.*,wsprry_history.grid_center(origin_grid,true) AS a_lat,\n wsprry_history.grid_center(origin_grid,false) AS a_lon FROM reports), paths AS (\n SELECT located.*, CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL THEN\n 6371.0088*2*asin(sqrt(least(1,power(sin(radians(latitude-a_lat)/2),2)+cos(radians(latitude))*cos(radians(a_lat))*power(sin(radians(longitude-a_lon)/2),2)))) END AS km,\n CASE WHEN latitude IS NOT NULL AND a_lat IS NOT NULL AND (latitude,longitude)<>(a_lat,a_lon)\n AND NOT (abs(latitude+a_lat)<1e-10 AND abs(abs(longitude-a_lon)-180)<1e-10)\n THEN mod((360+degrees(atan2(sin(radians(longitude-a_lon))*cos(radians(latitude)),cos(radians(a_lat))*sin(radians(latitude))-sin(radians(a_lat))*cos(radians(latitude))*cos(radians(longitude-a_lon)))))::numeric,360) END AS bearing FROM located)\nSELECT reporter AS \"Reporting callsign\",upper(rx_grid) AS \"RX locator\",upper(origin_grid) AS \"TX locator\",count(DISTINCT id) AS \"Reports\",count(DISTINCT cycle) AS \"Heard cycles\",round(max(km)::numeric) AS \"Distance (km)\",round(max(bearing)::numeric) AS \"Bearing (°)\" FROM paths WHERE NOT disputed GROUP BY reporter,upper(rx_grid),upper(origin_grid) ORDER BY reporter,\"RX locator\",\"TX locator\""
         }
       ],
       "options": {
@@ -383,15 +383,15 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Receiver"
+              "options": "Reporting callsign"
             },
             "properties": [
               {
                 "id": "links",
                 "value": [
                   {
-                    "title": "View reports from ${__data.fields[\"Receiver\"]}",
-                    "url": "/d/wsprry-station/station-reception-map?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${call:queryparam}&${band:queryparam}&${frame:queryparam}&var-receiver=${__data.fields[\"Receiver\"]:percentencode}"
+                    "title": "View reports from ${__data.fields[\"Reporting callsign\"]}",
+                    "url": "/d/wsprry-station/station-reception-map?from=${__from}&to=${__to}&${DS_HISTORY:queryparam}&${call:queryparam}&${band:queryparam}&${frame:queryparam}&var-receiver=${__data.fields[\"Reporting callsign\"]:percentencode}"
                   }
                 ]
               }

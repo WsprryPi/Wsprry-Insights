@@ -86,7 +86,7 @@
       },
       {
         "name": "reporter",
-        "label": "Reporter",
+        "label": "Reporting callsign",
         "type": "query",
         "datasource": {
           "type": "grafana-postgresql-datasource",
@@ -130,7 +130,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT band AS \"Band\",count(DISTINCT reporter) AS \"Callsigns\",count(DISTINCT cycle) AS \"Cycles\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY band ORDER BY band",
+          "rawSql": "SELECT band AS \"Band\",count(DISTINCT reporter) AS \"Reporting callsigns\",count(DISTINCT cycle) AS \"Cycles\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY band ORDER BY band",
           "editorMode": "code"
         }
       ],
@@ -315,7 +315,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT reporter AS \"Reporter\",rx_grid AS \"Locator\",latitude,longitude,count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed AND latitude IS NOT NULL GROUP BY reporter,rx_grid,latitude,longitude ORDER BY count(*) DESC",
+          "rawSql": "SELECT reporter AS \"Reporting callsign\",rx_grid AS \"Locator\",latitude,longitude,count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed AND latitude IS NOT NULL GROUP BY reporter,rx_grid,latitude,longitude ORDER BY count(*) DESC",
           "editorMode": "code"
         }
       ],
@@ -495,7 +495,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT reporter AS \"Reporter\",device AS \"Receiver\",rx_grid AS \"RX locator\",tx_grid AS \"TX locator\",round(max(distance_km)::numeric) AS \"Max km\",round(bearing_deg) AS \"Bearing °\",reference_state AS \"Reference\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY reporter,device,rx_grid,tx_grid,bearing_deg,reference_state ORDER BY max(distance_km) DESC NULLS LAST",
+          "rawSql": "SELECT reporter AS \"Reporting callsign\",device AS \"Receiver\",rx_grid AS \"RX locator\",tx_grid AS \"TX locator\",round(max(distance_km)::numeric) AS \"Max km\",round(bearing_deg) AS \"Bearing °\",reference_state AS \"Reference\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY reporter,device,rx_grid,tx_grid,bearing_deg,reference_state ORDER BY max(distance_km) DESC NULLS LAST",
           "editorMode": "code"
         }
       ],

@@ -15,3 +15,7 @@
 
 5. ▧ [Qualify sustained Pico collection](engineering/plans/phase-5-sustained-pico-collection.md) beyond 2,048 receipts per Pico, with delivery or loss accounted for across outages, replay, and reassignment. [Prompt](engineering/prompts/phase-5-sustained-pico-collection.md)
 6. ▧ [Qualify frequency diagnostics and numerical advice](engineering/plans/phase-6-frequency-advice.md) for one profile on 20 m and 40 m. Explain withheld advice and independently evaluate an operator-applied change. [Prompt](engineering/prompts/phase-6-frequency-advice.md)
+
+## Reception sources
+
+- ▧ [Implement and verify WD10 per-receiver collection](engineering/plans/wd10-reception.md).

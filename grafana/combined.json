@@ -293,7 +293,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT c.report->>'receiver' AS \"Reporter\",(c.candidate->>'residual_nhz')::numeric/1000000000 AS \"Offset (Hz)\",c.report->>'status' AS \"Decision\",(c.report->>'snr_db')::int AS \"SNR (dB)\",c.report->>'reason' AS \"Reason\",c.report->>'source' AS \"Source\",c.report->>'device' AS \"Receiver\",c.report->>'call' AS \"Reported call\",(c.report->>'tolerance_hz')::numeric AS \"Window (Hz)\",c.report->>'pre_filter' AS \"Before\",c.report->>'post_filter' AS \"Inside\",c.report->>'overlap' AS \"Source overlap\",c.report->'report_key' AS \"Source key\",c.report->>'revision' AS \"Report revision\",c.report->>'parser' AS \"Capture format\" FROM wsprry_history.linked_candidate c JOIN wsprry_history.linked_frame f USING(frame_id) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND (${source:sqlstring}='both' OR c.report->>'source'=${source:sqlstring}) ORDER BY \"Reporter\",\"Source\",\"Receiver\",\"Source key\""
+          "rawSql": "SELECT c.report->>'receiver' AS \"Reporting callsign\",(c.candidate->>'residual_nhz')::numeric/1000000000 AS \"Offset (Hz)\",c.report->>'status' AS \"Decision\",(c.report->>'snr_db')::int AS \"SNR (dB)\",c.report->>'reason' AS \"Reason\",c.report->>'source' AS \"Source\",c.report->>'device' AS \"Receiver\",c.report->>'call' AS \"Reported call\",(c.report->>'tolerance_hz')::numeric AS \"Window (Hz)\",c.report->>'pre_filter' AS \"Before\",c.report->>'post_filter' AS \"Inside\",c.report->>'overlap' AS \"Source overlap\",c.report->'report_key' AS \"Source key\",c.report->>'revision' AS \"Report revision\",c.report->>'parser' AS \"Capture format\" FROM wsprry_history.linked_candidate c JOIN wsprry_history.linked_frame f USING(frame_id) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND (${source:sqlstring}='both' OR c.report->>'source'=${source:sqlstring}) ORDER BY \"Reporting callsign\",\"Source\",\"Receiver\",\"Source key\""
         }
       ],
       "fieldConfig": {
@@ -365,8 +365,8 @@
     },
     {
       "id": 8,
-      "title": "Receiver agreement for selected frame",
-      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporter callsign contributes one median offset per frame, including observations outside the frequency screen.",
+      "title": "Reporting callsign agreement for selected frame",
+      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporting callsign contributes one median offset per frame, including observations outside the frequency screen.",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -388,7 +388,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE $__timeFilter(f.event_time) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver') SELECT count(*) AS \"Reporters\",count(*) FILTER (WHERE hz<0) AS \"Low\", count(*) FILTER (WHERE hz=0) AS \"At center\", count(*) FILTER (WHERE hz>0) AS \"High\", percentile_cont(0.5) WITHIN GROUP (ORDER BY hz) AS \"Median Hz\" FROM observations JOIN selected USING(frame_id) HAVING count(*)>0"
+          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE $__timeFilter(f.event_time) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver') SELECT count(*) AS \"Reporting callsigns\",count(*) FILTER (WHERE hz<0) AS \"Low\", count(*) FILTER (WHERE hz=0) AS \"At center\", count(*) FILTER (WHERE hz>0) AS \"High\", percentile_cont(0.5) WITHIN GROUP (ORDER BY hz) AS \"Median Hz\" FROM observations JOIN selected USING(frame_id) HAVING count(*)>0"
         }
       ],
       "fieldConfig": {
@@ -400,7 +400,7 @@
     {
       "id": 9,
       "title": "Did the change help?",
-      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporter callsign contributes one median offset per frame, including observations outside the frequency screen. Choose Set baseline on the earlier row and then the UTC of a later frame on the same executor and band. Improvement means the absolute offset decreased.",
+      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporting callsign contributes one median offset per frame, including observations outside the frequency screen. Choose Set baseline on the earlier row and then the UTC of a later frame on the same executor and band. Improvement means the absolute offset decreased.",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -422,7 +422,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE (f.frame_id=s.frame_id OR f.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[])) AND (f.frame_id=s.frame_id OR f.cycle<s.cycle) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver'), pairs AS (SELECT a.reporter,a.hz AS before_hz,b.hz AS after_hz FROM observations a JOIN observations b USING(reporter) WHERE a.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[]) AND b.frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND a.frame_id<>b.frame_id) SELECT count(*) AS \"Paired reporters\",count(*) FILTER (WHERE abs(after_hz)<abs(before_hz)) AS \"Closer\",count(*) FILTER (WHERE abs(after_hz)=abs(before_hz)) AS \"Same distance\",count(*) FILTER (WHERE abs(after_hz)>abs(before_hz)) AS \"Farther\",percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(before_hz)-abs(after_hz)) AS \"Median improvement (Hz)\",percentile_cont(0.5) WITHIN GROUP (ORDER BY after_hz-before_hz) AS \"Median shift (Hz)\" FROM pairs HAVING count(*)>0"
+          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE (f.frame_id=s.frame_id OR f.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[])) AND (f.frame_id=s.frame_id OR f.cycle<s.cycle) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver'), pairs AS (SELECT a.reporter,a.hz AS before_hz,b.hz AS after_hz FROM observations a JOIN observations b USING(reporter) WHERE a.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[]) AND b.frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND a.frame_id<>b.frame_id) SELECT count(*) AS \"Paired reporting callsigns\",count(*) FILTER (WHERE abs(after_hz)<abs(before_hz)) AS \"Closer\",count(*) FILTER (WHERE abs(after_hz)=abs(before_hz)) AS \"Same distance\",count(*) FILTER (WHERE abs(after_hz)>abs(before_hz)) AS \"Farther\",percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(before_hz)-abs(after_hz)) AS \"Median improvement (Hz)\",percentile_cont(0.5) WITHIN GROUP (ORDER BY after_hz-before_hz) AS \"Median shift (Hz)\" FROM pairs HAVING count(*)>0"
         }
       ],
       "fieldConfig": {
@@ -433,8 +433,8 @@
     },
     {
       "id": 10,
-      "title": "Before and after by reporter",
-      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporter callsign contributes one median offset per frame, including observations outside the frequency screen.",
+      "title": "Before and after by reporting callsign",
+      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporting callsign contributes one median offset per frame, including observations outside the frequency screen.",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -456,7 +456,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE (f.frame_id=s.frame_id OR f.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[])) AND (f.frame_id=s.frame_id OR f.cycle<s.cycle) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver'), pairs AS (SELECT a.reporter,a.hz AS before_hz,b.hz AS after_hz FROM observations a JOIN observations b USING(reporter) WHERE a.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[]) AND b.frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND a.frame_id<>b.frame_id) SELECT reporter AS \"Reporter\",before_hz AS \"Before Hz\",after_hz AS \"After Hz\",abs(before_hz)-abs(after_hz) AS \"Improvement (Hz)\" FROM pairs ORDER BY reporter"
+          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE (f.frame_id=s.frame_id OR f.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[])) AND (f.frame_id=s.frame_id OR f.cycle<s.cycle) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver'), pairs AS (SELECT a.reporter,a.hz AS before_hz,b.hz AS after_hz FROM observations a JOIN observations b USING(reporter) WHERE a.frame_id=ANY(ARRAY[${baseline:sqlstring}]::text[]) AND b.frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND a.frame_id<>b.frame_id) SELECT reporter AS \"Reporting callsign\",before_hz AS \"Before Hz\",after_hz AS \"After Hz\",abs(before_hz)-abs(after_hz) AS \"Improvement (Hz)\" FROM pairs ORDER BY reporter"
         }
       ],
       "fieldConfig": {
@@ -467,8 +467,8 @@
     },
     {
       "id": 11,
-      "title": "Reporter consistency in selected time range",
-      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporter callsign contributes one median offset per frame, including observations outside the frequency screen. Uses the selected frame’s band and executor. Completed frames include cycles without a captured report. Percentages describe received observations.",
+      "title": "Reporting callsign consistency in selected time range",
+      "description": "Ordinary wspr.live reports with independent frame attribution. Each reporting callsign contributes one median offset per frame, including observations outside the frequency screen. Uses the selected frame’s band and executor. Completed frames include cycles without a captured report. Percentages describe received observations.",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -490,7 +490,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE $__timeFilter(f.event_time) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver') SELECT reporter AS \"Reporter\",(SELECT count(*) FROM frames) AS \"Completed frames\",count(*) AS \"Frames heard\",count(*) FILTER (WHERE hz<0) AS \"Low\", count(*) FILTER (WHERE hz=0) AS \"At center\", count(*) FILTER (WHERE hz>0) AS \"High\",round(100.0*count(*) FILTER(WHERE hz=0)/count(*),1) AS \"At center (%)\",min(hz) AS \"Min Hz\",percentile_cont(0.5) WITHIN GROUP (ORDER BY hz) AS \"Median Hz\",max(hz) AS \"Max Hz\" FROM observations GROUP BY reporter ORDER BY count(*) DESC,reporter"
+          "rawSql": "WITH selected AS (SELECT frame_id,executor_key,band,cycle FROM wsprry_history.linked_frame WHERE frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND executor_key=ANY(ARRAY[${executor:sqlstring}]::text[])), frames AS (SELECT f.* FROM wsprry_history.linked_frame f JOIN selected s USING(executor_key,band) WHERE $__timeFilter(f.event_time) AND f.mode='wspr'), observations AS (SELECT f.frame_id,c.report->>'receiver' AS reporter,percentile_cont(0.5) WITHIN GROUP (ORDER BY (c.candidate->>'residual_nhz')::numeric/1000000000) AS hz FROM frames f JOIN wsprry_history.linked_candidate c USING(frame_id) WHERE c.report->>'source'='live' AND ${source:sqlstring} IN ('both','live') AND c.report->'independent_key'=c.candidate->'key' GROUP BY f.frame_id,c.report->>'receiver') SELECT reporter AS \"Reporting callsign\",(SELECT count(*) FROM frames) AS \"Completed frames\",count(*) AS \"Frames heard\",count(*) FILTER (WHERE hz<0) AS \"Low\", count(*) FILTER (WHERE hz=0) AS \"At center\", count(*) FILTER (WHERE hz>0) AS \"High\",round(100.0*count(*) FILTER(WHERE hz=0)/count(*),1) AS \"At center (%)\",min(hz) AS \"Min Hz\",percentile_cont(0.5) WITHIN GROUP (ORDER BY hz) AS \"Median Hz\",max(hz) AS \"Max Hz\" FROM observations GROUP BY reporter ORDER BY count(*) DESC,reporter"
         }
       ],
       "fieldConfig": {
@@ -718,7 +718,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT to_timestamp(slot) AS \"Cycle UTC\",report->>'call' AS \"Reported call\",report->>'receiver' AS \"Reporter\",report->>'status' AS \"Decision\",report->>'reason' AS \"Reason\",report->>'source' AS \"Source\",report->'support' AS \"Candidate evidence\",report->'coverage_blockers' AS \"Coverage gaps\",report->'report_key' AS \"Report key\" FROM wsprry_history.linked_report WHERE $__timeFilter(event_time) AND report->>'status'<>'matched' AND (${source:sqlstring}='both' OR report->>'source'=${source:sqlstring}) ORDER BY slot DESC,report->'report_key' LIMIT 500"
+          "rawSql": "SELECT to_timestamp(slot) AS \"Cycle UTC\",report->>'call' AS \"Reported call\",report->>'receiver' AS \"Reporting callsign\",report->>'status' AS \"Decision\",report->>'reason' AS \"Reason\",report->>'source' AS \"Source\",report->'support' AS \"Candidate evidence\",report->'coverage_blockers' AS \"Coverage gaps\",report->'report_key' AS \"Report key\" FROM wsprry_history.linked_report WHERE $__timeFilter(event_time) AND report->>'status'<>'matched' AND (${source:sqlstring}='both' OR report->>'source'=${source:sqlstring}) ORDER BY slot DESC,report->'report_key' LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -801,7 +801,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT r.report->>'receiver' AS \"Reporter\",r.report->>'call' AS \"Reported call\",r.report->>'status' AS \"Decision\",r.report->>'reason' AS \"Reason\",r.report->>'source' AS \"Source\",r.report->'report_key' AS \"Report key\" FROM wsprry_history.linked_frame f JOIN wsprry_history.linked_report r ON (r.slot,r.band)=(f.cycle,f.band) WHERE f.frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND f.executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND upper(r.report->>'call')=upper(f.callsign) AND (${source:sqlstring}='both' OR r.report->>'source'=${source:sqlstring}) AND NOT EXISTS (SELECT FROM jsonb_array_elements(r.report->'support') s WHERE s->>'frame_id'=f.frame_id) ORDER BY \"Reporter\",\"Source\",\"Report key\""
+          "rawSql": "SELECT r.report->>'receiver' AS \"Reporting callsign\",r.report->>'call' AS \"Reported call\",r.report->>'status' AS \"Decision\",r.report->>'reason' AS \"Reason\",r.report->>'source' AS \"Source\",r.report->'report_key' AS \"Report key\" FROM wsprry_history.linked_frame f JOIN wsprry_history.linked_report r ON (r.slot,r.band)=(f.cycle,f.band) WHERE f.frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND f.executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND upper(r.report->>'call')=upper(f.callsign) AND (${source:sqlstring}='both' OR r.report->>'source'=${source:sqlstring}) AND NOT EXISTS (SELECT FROM jsonb_array_elements(r.report->'support') s WHERE s->>'frame_id'=f.frame_id) ORDER BY \"Reporting callsign\",\"Source\",\"Report key\""
         }
       ],
       "fieldConfig": {

@@ -22,6 +22,8 @@ Rob Robinett (AI6VN) approved use of the public `wsprdaemon.spots` table to show
 2. Send queries to [http://wd10.wsprdaemon.org](http://wd10.wsprdaemon.org). Leave wd1 and wd2 out of the endpoint configuration so the WsprDaemon team can manage load on its volunteer-run servers.
 3. Credit “WsprDaemon ([http://wsprdaemon.org](http://wsprdaemon.org))” and the receiving stations when presenting their reports.
 
+The [WD10 collector requirements](engineering/plans/wd10-reception.md) cover scheduling, storage, attribution, dashboard counts, and acceptance.
+
 Ask Rob for Nathaniel Frissell’s (W2NAF) research guide, `wsprdaemon_extended_spots_access.md`. HamSCI cites it as `polar-psws/docs/wsprdaemon_extended_spots_access.md`, dated July 28, 2026. It covers access to the extended spot data, worked queries, and data-quality caveats. [HamSCI’s citation to Frissell’s guide](https://github.com/HamSCI/wsprsonde.hamsci.org/blob/9802cb05794b25bd2bf259a7f0265a865e3bf26f/docs/requirements_wsprsonde_management_system.md#L1200) · [Station census background reading](https://github.com/HamSCI/madrigal_harc_2026/blob/1225cb0f6e6121092a515b6e661cc65276d072f6/maps/wspr-station-census/README.md#provenance)
 
 Two public HamSCI references also apply to the implementation:

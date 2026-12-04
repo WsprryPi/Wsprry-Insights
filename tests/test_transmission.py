@@ -626,7 +626,7 @@ class Transmission(unittest.TestCase):
         self.assertEqual(pi[1]["Period begins"], "Recorded RF source: Host-clock estimate → Direct RP1 PPS")
         self.assertEqual(pi[2]["Period begins"], "New execution boot · Recorded RF source: Direct RP1 PPS → Host-clock estimate")
         self.assertEqual(pi[4]["Applied RF source"], "unrecorded")
-        self.assertEqual(pi[1]["Reporters shared with prior period"], 1)
+        self.assertEqual(pi[1]["Reporting callsigns shared with prior period"], 1)
         self.assertEqual(pi[1]["Median improvement vs prior (Hz)"], 15)
         pico = [r for r in result if r["Transmitter"].startswith("pico.")]
         self.assertEqual([r["Completed frames"] for r in pico], [1,2,1,1])
@@ -645,10 +645,10 @@ class Transmission(unittest.TestCase):
             key = ["pi", PI, "a"*32, str(run), 1]
             return hashlib.sha256(canonical(key).encode()).hexdigest()
         selected = dict(frame=frame_id(3), baseline=frame_id(1))
-        agreement, = dashboard_rows("combined.json","Receiver agreement for selected frame", **selected)
-        self.assertEqual((agreement["Reporters"],agreement["High"],agreement["Median Hz"]), (2,2,5))
+        agreement, = dashboard_rows("combined.json","Reporting callsign agreement for selected frame", **selected)
+        self.assertEqual((agreement["Reporting callsigns"],agreement["High"],agreement["Median Hz"]), (2,2,5))
         comparison, = dashboard_rows("combined.json","Did the change help?", **selected)
-        self.assertEqual((comparison["Paired reporters"],comparison["Median improvement (Hz)"],comparison["Median shift (Hz)"]), (1,15,25))
+        self.assertEqual((comparison["Paired reporting callsigns"],comparison["Median improvement (Hz)"],comparison["Median shift (Hz)"]), (1,15,25))
 
     def test_period_feedback_keeps_manual_changes_and_returning_reporters_separate(self):
         dashboard = json.loads((Path(__file__).resolve().parents[1] / "grafana/transmission.json").read_text())
