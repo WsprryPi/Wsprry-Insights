@@ -43,4 +43,4 @@ At KX4AZ/T, KA9Q_0, KA9Q_1, and KA9Q_2 reported 14,097,099 Hz, and KIWI_1 and KI
 
 ![Grafana showing AA0NT on 20 m at 20:00 UTC on December 1, 2026, with three KA9Q and two KiwiSDR decode rows for KX4AZ/T](reception-evidence/wd10-aa0nt-20261201/dashboard.png)
 
-The **Reported Hz** column shows the integer frequency for each of the five receivers. The screenshot uses the saved live response from [WsprDaemon](http://wsprdaemon.org) and receiving station KX4AZ/T.
+The dashboard credits WsprDaemon and the receiving stations beside the filters and in the receiver panel heading. The retaken screenshot shows both credits and all five receiver rows in one view. The **Reported Hz** column shows the integer frequency for each receiver. The screenshot uses the saved live response from [WsprDaemon](http://wsprdaemon.org) and receiving station KX4AZ/T.

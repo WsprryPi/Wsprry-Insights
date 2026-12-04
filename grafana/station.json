@@ -13,6 +13,14 @@
     "station"
   ],
   "editable": true,
+  "links": [
+    {
+      "type": "link",
+      "title": "WD10 data courtesy of WsprDaemon and the receiving stations",
+      "url": "http://wsprdaemon.org",
+      "targetBlank": true
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -312,7 +320,7 @@
     },
     {
       "id": 5,
-      "title": "WD10 receiver decodes",
+      "title": "WD10 receiver decodes · WsprDaemon (http://wsprdaemon.org) and the receiving stations",
       "type": "table",
       "description": "WsprDaemon (http://wsprdaemon.org) and the receiving stations. Each row retains its reporting callsign and receiver designator. Copies is the number of identical rows returned in the latest successful search.",
       "gridPos": {
