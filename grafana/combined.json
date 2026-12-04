@@ -10,7 +10,7 @@
   "editable": true,
   "uid": "wsprry-linked",
   "title": "Transmission and reception",
-  "description": "Confirmed executions, receiver reports, and the evidence behind each association.",
+  "description": "Confirmed executions, receiver reports, and the evidence behind each association. Direct data courtesy of WsprDaemon (http://wsprdaemon.org) and the receiving stations.",
   "tags": [
     "wspr",
     "transmission",
@@ -293,7 +293,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT c.report->>'receiver' AS \"Reporting callsign\",(c.candidate->>'residual_nhz')::numeric/1000000000 AS \"Offset (Hz)\",c.report->>'status' AS \"Decision\",(c.report->>'snr_db')::int AS \"SNR (dB)\",c.report->>'reason' AS \"Reason\",c.report->>'source' AS \"Source\",c.report->>'device' AS \"Receiver\",c.report->>'call' AS \"Reported call\",(c.report->>'tolerance_hz')::numeric AS \"Window (Hz)\",c.report->>'pre_filter' AS \"Before\",c.report->>'post_filter' AS \"Inside\",c.report->>'overlap' AS \"Source overlap\",c.report->'report_key' AS \"Source key\",c.report->>'revision' AS \"Report revision\",c.report->>'parser' AS \"Capture format\" FROM wsprry_history.linked_candidate c JOIN wsprry_history.linked_frame f USING(frame_id) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND (${source:sqlstring}='both' OR c.report->>'source'=${source:sqlstring}) ORDER BY \"Reporting callsign\",\"Source\",\"Receiver\",\"Source key\""
+          "rawSql": "SELECT c.report->>'receiver' AS \"Reporting callsign\",(c.candidate->>'residual_nhz')::numeric/1000000000 AS \"Offset (Hz)\",c.report->>'status' AS \"Decision\",(c.report->>'snr_db')::int AS \"SNR (dB)\",c.report->>'reason' AS \"Reason\",coalesce(c.report->>'credit',c.report->>'source') AS \"Source\",c.report->>'device' AS \"Receiver\",c.report->>'call' AS \"Reported call\",(c.report->>'tolerance_hz')::numeric AS \"Window (Hz)\",c.report->>'pre_filter' AS \"Before\",c.report->>'post_filter' AS \"Inside\",c.report->>'overlap' AS \"Source overlap\",c.report->'report_key' AS \"Source key\",c.report->>'revision' AS \"Report revision\",c.report->>'parser' AS \"Capture format\" FROM wsprry_history.linked_candidate c JOIN wsprry_history.linked_frame f USING(frame_id) WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND frame_id=ANY(ARRAY[${frame:sqlstring}]::text[]) AND (${source:sqlstring}='both' OR c.report->>'source'=${source:sqlstring}) ORDER BY \"Reporting callsign\",\"Source\",\"Receiver\",\"Source key\""
         }
       ],
       "fieldConfig": {

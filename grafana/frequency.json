@@ -10,7 +10,7 @@
   "editable": false,
   "uid": "wsprry-frequency",
   "title": "Frequency consensus",
-  "description": "Read-only apparent frequency and reference-supported manual settings.",
+  "description": "Read-only apparent frequency and reference-supported manual settings. Direct data courtesy of WsprDaemon (http://wsprdaemon.org) and the receiving stations.",
   "tags": [
     "wspr",
     "frequency"
@@ -224,7 +224,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT p->>'reporter' AS \"Reporter\",p->>'hz' AS \"Offset (Hz)\",p->>'rejected' AS \"Exclusion\",p->>'band' AS \"Band (MHz)\",to_timestamp((p->>'slot')::bigint) AS \"Frame UTC\",p->>'inside' AS \"Inside matcher window\",p->>'ppm' AS \"Offset (ppm)\",p->>'basis' AS \"Frequency basis\",p->>'quantum' AS \"Reporting step (Hz)\",p->>'locator' AS \"Locator\",p->>'device' AS \"Device\",p->'blockers' AS \"Collection gaps\",p->'key' AS \"Source key\",p->>'revision' AS \"Revision\" FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'points') p ORDER BY (p->>'slot')::bigint DESC,1 LIMIT 500"
+          "rawSql": "WITH a AS (SELECT * FROM wsprry_history.frequency_advisory WHERE executor_key=ANY(ARRAY[${executor:sqlstring}]::text[]) AND $__timeFilter(generated_at) ORDER BY id DESC LIMIT 1) SELECT p->>'reporter' AS \"Reporter\",p->>'hz' AS \"Offset (Hz)\",p->>'rejected' AS \"Exclusion\",p->>'band' AS \"Band (MHz)\",to_timestamp((p->>'slot')::bigint) AS \"Frame UTC\",p->>'inside' AS \"Inside matcher window\",p->>'ppm' AS \"Offset (ppm)\",p->>'basis' AS \"Frequency basis\",p->>'quantum' AS \"Reporting step (Hz)\",p->>'locator' AS \"Locator\",p->>'device' AS \"Device\",p->'blockers' AS \"Collection gaps\",p->'key' AS \"Source key\",p->>'revision' AS \"Revision\",coalesce(p->>'credit',p->>'source') AS \"Reception source\" FROM a CROSS JOIN LATERAL jsonb_array_elements(analysis->'points') p ORDER BY (p->>'slot')::bigint DESC,1 LIMIT 500"
         }
       ],
       "fieldConfig": {

@@ -67,7 +67,11 @@ def initialize(db):
         if versions == [(1,), (2,), (3,), (4,), (5,), (6,)]:
             db.execute(Path(__file__).with_name("publication_gaps.sql").read_text())
             db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (7)")
-        elif versions != [(1,), (2,), (3,), (4,), (5,), (6,), (7,)]:
+            versions = [(i,) for i in range(1, 8)]
+        if versions == [(i,) for i in range(1, 8)]:
+            db.execute(Path(__file__).with_name("wd10.sql").read_text())
+            db.execute("INSERT INTO wsprry_history.schema_version (version) VALUES (8)")
+        elif versions != [(i,) for i in range(1, 9)]:
             raise ValueError("unsupported Insights database version")
 
 

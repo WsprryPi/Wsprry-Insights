@@ -92,9 +92,9 @@ def setup(db, args):
     if args.action == "prepare":
         if existing:
             versions = [r[0] for r in db.execute("SELECT version FROM wsprry_history.schema_version ORDER BY version")]
-            if not versions or versions != list(range(1, len(versions)+1)) or versions[-1] > 7:
+            if not versions or versions != list(range(1, len(versions)+1)) or versions[-1] > 8:
                 raise ValueError(f"unsupported Insights schema versions {versions}")
-            if versions[-1] == 7:
+            if versions[-1] == 8:
                 role_grants(db, args.assets)
         print("existing" if existing else "fresh")
         return

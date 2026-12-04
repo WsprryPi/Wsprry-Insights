@@ -14,7 +14,6 @@ from psycopg.types.json import Jsonb
 
 from . import feed, observation
 
-ENDPOINTS = {"live": feed.ENDPOINT, "wd": "https://wd1.wsprdaemon.org/"}
 RPM = {"live": 12, "wd": 6}
 PAGE = 500
 MAX_PAGES = 4
@@ -137,7 +136,9 @@ def query(source, slot, band, scope, cursor, limit):
 
 
 def download(source, sql, remaining, deadline):
-    url = ENDPOINTS[source] + "?" + urlencode({"query": sql})
+    if source != "live":
+        raise ValueError("use the WD10 per-callsign collector for direct reception")
+    url = feed.ENDPOINT + "?" + urlencode({"query": sql})
     if len(url) > 16000:
         raise Partial("enrollment exceeds bounded query size")
     timeout = deadline - time.monotonic()
@@ -261,7 +262,7 @@ def traverse(db, source, slot, band, scope, meter, transport, page_size):
     raise Partial("dense window exceeded total page budget")
 
 
-def plan(db, first, until, lane):
+def plan(db, first, until, lane, *, historical_direct=False):
     if (
         lane not in LANES
         or first % 120
@@ -277,11 +278,11 @@ def plan(db, first, until, lane):
         CASE WHEN source='wd' AND scope->'receivers'='[]' THEN 'no dated receiver roster' END FROM (
         SELECT DISTINCT s,c.band FROM generate_series(%s::bigint,%s::bigint-120,120) s
         JOIN wsprry_history.call_period c ON s>=valid_from AND s<valid_until) periods
-      CROSS JOIN (VALUES ('live'),('wd')) providers(source)
+      CROSS JOIN (SELECT 'live' AS source UNION ALL SELECT 'wd' WHERE %s) providers
       CROSS JOIN LATERAL (SELECT wsprry_history.rx_scope(s,band,source) AS scope) f
       ON CONFLICT (source,slot,band,scope_digest,lane) DO UPDATE SET state=excluded.state,detail=excluded.detail,retry_at=NULL,attempts=0
       WHERE rx_scan.state='obsolete' OR (rx_scan.lane='backfill' AND rx_scan.state<>'running')""",
-        (lane, first, until),
+        (lane, first, until, historical_direct),
     )
 
 
@@ -314,7 +315,7 @@ def retain(db, source, rows, scan_id):
 
 def work(db, source, lane, transport=download, page_size=PAGE):
     """One session lock per provider. A killed owner leaves a retryable running attempt."""
-    lock = (1465077843, list(ENDPOINTS).index(source))
+    lock = (1465077843, ("live", "wd").index(source))
     if not db.execute("SELECT pg_try_advisory_lock(%s,%s)", lock).fetchone()[0]:
         return False
     try:
@@ -419,7 +420,8 @@ def work(db, source, lane, transport=download, page_size=PAGE):
         db.execute("SELECT pg_advisory_unlock(%s,%s)", lock)
 
 
-def poll(db, once=False):
+def poll(db, once=False, wd10_call=None):
+    from . import wd10
     from .association import reconcile
 
     last = None
@@ -427,10 +429,14 @@ def poll(db, once=False):
         now = time.time()
         if int(now) // 120 != last:
             schedule(db, now)
+            if wd10_call:
+                cutoff = wd10.cutoff(now)
+                wd10.plan(db, wd10_call, cutoff - 86400, cutoff)
             last = int(now) // 120
         for lane in LANES:
-            for source in ENDPOINTS:
-                work(db, source, lane)
+            work(db, "live", lane)
+        if wd10_call:
+            wd10.work(db, wd10_call)
         reconcile(db)
         if once:
             return

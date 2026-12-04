@@ -57,7 +57,7 @@ class Reception(unittest.TestCase):
                 """INSERT INTO wsprry_history.receiver_period VALUES ('W1RX',%s,%s,3,%s,%s,'operator fixture')""",
                 (rx, "dev-" + rx, SLOT, SLOT + 120),
             )
-        reception.plan(db, SLOT, SLOT + 120, "backfill")
+        reception.plan(db, SLOT, SLOT + 120, "backfill", historical_direct=True)
 
     def scan(self, source, pages, size=2):
         self.db.execute(
@@ -188,7 +188,7 @@ class Reception(unittest.TestCase):
             "INSERT INTO wsprry_history.call_period VALUES ('K1ABC','K1ABC',14,%s,%s)",
             (later, later + 120),
         )
-        reception.plan(self.db, later, later + 120, "backfill")
+        reception.plan(self.db, later, later + 120, "backfill", historical_direct=True)
         self.db.execute(
             "UPDATE wsprry_history.rx_scan SET state='complete' WHERE band=3 AND source='live'"
         )
@@ -288,7 +288,7 @@ class Reception(unittest.TestCase):
             (SLOT, SLOT + 120, SLOT + 120, SLOT + 240),
         )
         self.scan("wd", [[raw(1, True)]])
-        reception.plan(self.db, SLOT + 120, SLOT + 240, "backfill")
+        reception.plan(self.db, SLOT + 120, SLOT + 240, "backfill", historical_direct=True)
         reception.work(
             self.db,
             "wd",
@@ -305,7 +305,7 @@ class Reception(unittest.TestCase):
             "INSERT INTO wsprry_history.call_period VALUES ('K1ABC','K1ABC',3,%s,%s)",
             (old, old + 120),
         )
-        reception.plan(self.db, old, old + 120, "backfill")
+        reception.plan(self.db, old, old + 120, "backfill", historical_direct=True)
         self.db.execute(
             "UPDATE wsprry_history.rx_scan SET state='complete' WHERE slot<>%s", (old,)
         )
@@ -372,7 +372,7 @@ class Reception(unittest.TestCase):
             ).fetchone()[0]
         )
         self.assertFalse(reception.work(self.db, "wd", "backfill"))
-        reception.plan(self.db, SLOT, SLOT + 120, "backfill")
+        reception.plan(self.db, SLOT, SLOT + 120, "backfill", historical_direct=True)
         self.scan("wd", [[raw(2, True)]])
         self.assertEqual(self.state("wd"), ("complete", True, 1))
 
@@ -411,9 +411,7 @@ class Reception(unittest.TestCase):
             ).fetchall(),
             [
                 ("live", "live", 1),
-                ("live", "wd", 1),
                 ("recent", "live", 720),
-                ("recent", "wd", 720),
             ],
         )
         for lane in ("live", "recent"):
@@ -429,7 +427,7 @@ class Reception(unittest.TestCase):
         )
         for until in (end, end + 60, end + 8 * 86400):
             with self.assertRaises(ValueError):
-                reception.plan(db, end, until, "backfill")
+                reception.plan(db, end, until, "backfill", historical_direct=True)
 
     def test_version_one_snapshot_survives_upgrade(self):
         db = self.db

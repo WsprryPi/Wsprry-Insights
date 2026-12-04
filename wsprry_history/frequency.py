@@ -30,6 +30,8 @@ def reject(row):
     report, raw = row["report"], row["raw_report"]
     if not report:
         return row["unavailable"] or "no candidate report"
+    if report["source"] == "wd" and report.get("frequency_mhz") is None:
+        return "fractional frequency unavailable"
     if not raw:
         return "raw revision unavailable"
     if report["independent_key"] != row["candidate"]["key"] or report["disputed"]:
@@ -76,6 +78,8 @@ def observation(row):
         "post_filter": report.get("post_filter"),
         "rejected": reject(row),
     }
+    if report.get("credit"):
+        point["credit"] = report["credit"]
     if point["rejected"]:
         return point
     (convention,) = row["conventions"]
@@ -101,6 +105,8 @@ def observation(row):
             row["raw_report"]["version"],
         )
     )
+    if not device and report["source"] == "wd":
+        path = ("reported receiver", report["receiver"], report.get("device"), report["receiver_locator"], row["raw_report"]["version"])
     binding, epoch = row["binding"], row["epoch_info"]
     stable_epoch = None
     if binding and epoch and not row["epoch_conflict"]:

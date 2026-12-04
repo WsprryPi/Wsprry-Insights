@@ -1,6 +1,6 @@
 # Wsprry Insights
 
-Wsprry Insights collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The PostgreSQL collector also polls enrolled callsigns and dated SigMonD receivers for a reception-only Grafana dashboard.
+Wsprry Insights collects completed WSPR frames from native Pi and Pico transmitters, retrieves wspr.live spots, and reports matched, ambiguous, and unmatched receptions. The PostgreSQL collector can also collect WD10 decodes for an enrolled transmitter and show each receiving station and receiver designator alongside ordinary spots. [WD10 collection and dashboard](docs/reception.md#collect-wd10-receiver-decodes)
 
 Wsprry Insights uses the `wsprry-history` Python distribution, the `wsprry_history` module and PostgreSQL schema, and the `wsprry-history-*` service names. The project rename requires no database or service migration.
 
@@ -24,6 +24,7 @@ The [project contract](CONTRACT.md) defines the collector’s scope. The enginee
 
 - [Unattended native Pi field trial and recovery](engineering/development/phase-3-unattended-native-pi.md)
 - [Data foundation and access verification](engineering/development/slice-a-data-foundation.md)
+- [WD10 per-receiver fixture verification](engineering/development/wd10-reception.md)
 - [Reception collection and dashboard](engineering/development/slice-b-reception.md)
 - [Station forwarding and transmission timeline](engineering/development/slice-c-transmission.md)
 - [Station installer, forwarding control, and upgrade verification](engineering/development/station-forwarding-control.md)

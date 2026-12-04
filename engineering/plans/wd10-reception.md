@@ -1,6 +1,6 @@
 # WD10 per-receiver collection requirements
 
-Insights will retain ordinary wspr.live spots and add WsprDaemon receiver decodes for the same completed frame. The collector schema may be redesigned and initialized in an empty database. Migration of existing pilot data is outside this work. Keep transmitter completion identity and Pi/Pico producer interfaces intact. [Provider agreement and HamSCI references](../../ROADMAP.md#planned-wsprdaemon-per-receiver-reports)
+Insights will retain ordinary wspr.live spots and add WsprDaemon receiver decodes for the same completed frame. The collector schema may be redesigned and initialized in an empty database. Migration of existing pilot data is outside this work. Keep transmitter completion identity and Pi/Pico producer interfaces intact. [Provider agreement and HamSCI references](../../ROADMAP.md#wsprdaemon-per-receiver-reports)
 
 ## Collection
 

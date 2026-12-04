@@ -16,3 +16,6 @@ GRANT UPDATE(matcher_version,generation) ON wsprry_history.match_epoch TO "wsprr
 GRANT UPDATE(dirty,run_id,generation) ON wsprry_history.match_window TO "wsprry-history-poll";
 -- PostgreSQL 17 permits SHARE locks for roster revalidation without granting roster writes.
 GRANT MAINTAIN ON wsprry_history.call_period, wsprry_history.receiver_period TO "wsprry-history-poll";
+GRANT SELECT,INSERT,UPDATE ON wsprry_history.wd10_slot, wsprry_history.wd10_group TO "wsprry-history-poll";
+GRANT SELECT,INSERT ON wsprry_history.wd10_capture, wsprry_history.wd10_member TO "wsprry-history-poll";
+GRANT SELECT ON wsprry_history.wd10_coverage TO "wsprry-history-poll";

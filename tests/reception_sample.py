@@ -42,7 +42,7 @@ def sample(db):
     for hour in range(24):
         for minute in (0, 2, 4):
             slot = START + hour * 3600 + minute * 60
-            reception.plan(db, slot, slot + 120, "backfill")
+            reception.plan(db, slot, slot + 120, "backfill", historical_direct=True)
     scheduled = sizes(db)
     print(
         "enrollment and checkpoints",

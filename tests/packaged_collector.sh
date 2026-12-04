@@ -19,7 +19,7 @@ runuser -u postgres -- psql -Xv ON_ERROR_STOP=1 -c 'CREATE ROLE fixture_reader; 
 membership(){ db -c "SELECT pg_has_role('fixture_reader','fixture_team','MEMBER')"; }
 [[ $(sentinel) == t && $(membership) == t ]]
 install_role
-[[ $(sentinel) == t && $(db -c 'SELECT max(version) FROM wsprry_history.schema_version') == 7 ]]
+[[ $(sentinel) == t && $(db -c 'SELECT max(version) FROM wsprry_history.schema_version') == 8 ]]
 systemctl is-active --quiet wsprry-history-ingest
 [[ $(systemctl show -P ExecStart wsprry-history-ingest) == *--no-control-socket* ]]
 [[ $(systemctl is-enabled wsprry-history-poll) == disabled ]]

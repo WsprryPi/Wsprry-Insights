@@ -85,6 +85,11 @@ def retrieval(db, slot, band):
         (slot, band),
     )
 
+    scans.extend(rows(db, """SELECT 'wd' AS source,NULL::bigint AS scan_id,'wd10' AS lane,state,
+                jsonb_build_object('calls',jsonb_build_array(tx),'all_receivers',true) AS scope,
+                tx AS digest,attempted_at,last_success,detail FROM wsprry_history.wd10_coverage
+                WHERE slot=%s ORDER BY tx""",(slot,)))
+
     def utc(value):
         return value.astimezone(timezone.utc).isoformat() if value else None
 
@@ -110,6 +115,9 @@ def retrieval(db, slot, band):
 
 def coverage_for(frame, scans, source):
     relevant = [s for s in scans if s["source"] == source]
+    if source == "wd" and frame["frame"]:
+        calls = set(frame["frame"]["encoded_calls"])
+        relevant = [s for s in relevant if s["lane"] != "wd10" or calls.intersection(s["scope"]["calls"])]
     if not relevant:
         return "not_fetched"
     # Simultaneous lanes can have a pending refresh while older evidence remains usable.
@@ -141,7 +149,7 @@ def coverage_for(frame, scans, source):
             or not set(fields["encoded_calls"]) <= set(scope["calls"])
         ):
             return "partial identity coverage"
-        if source == "wd" and not scope["receivers"]:
+        if source == "wd" and not scope.get("all_receivers") and not scope["receivers"]:
             return "unavailable"
     return "complete"
 
@@ -157,7 +165,7 @@ def classify_overlap(spots):
             ("call", r["call"].upper()),
             *(("frame", c["frame_id"]) for c in r["support"]),
         ]:
-            cohorts.setdefault((r["receiver"], name), []).append(r)
+            cohorts.setdefault((r["receiver"].upper(), name), []).append(r)
     for group in cohorts.values():
         if (
             any(r["overlap"] is None for r in group)
@@ -233,7 +241,8 @@ def analyze(
         frequency = Decimal(spot.freq) * NS
         if source == "wd":
             spot = replace(spot, code=1 if r["wd_pkt_mode"] == 2 else None)
-            frequency = Decimal(r["frequency_mhz"]) * 10**15
+            if r.get("frequency_mhz") is not None:
+                frequency = Decimal(r["frequency_mhz"]) * 10**15
         matched_profiles = [
             p
             for p in profiles
@@ -279,6 +288,8 @@ def analyze(
             "report_key": identity,
             "revision": data["digest"],
             "parser": data["parser"],
+            **({"credit": "WsprDaemon (http://wsprdaemon.org)", "receiving_station": r["rx_sign"]}
+               if data["parser"] == "wd10-v1" else {}),
             "in_slot_snapshot": data["in_snapshot"],
             "scan_id": data["scan_id"],
             "source": source,

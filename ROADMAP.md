@@ -14,13 +14,15 @@ The station reception map is the pilot landing page. It shows transmitting and r
 
 Use the same map for a single frame. Selecting a completion filters the map and report list together. Selecting a reporter takes the operator back to the frames it heard. A compatible callsign, band, and cycle makes a report visible even if its offset is large. Show uncertain attribution explicitly. Keep the completed-frame timeline directly accessible as the raw record. The 17:22 UTC pilot frame accounted for 39 distinct source IDs from 39 reporting callsigns, all mapped. The longer pilot selection included 221 captured ordinary reports. [Station map guide](docs/reception.md#station-reception-map)
 
-#### Planned WsprDaemon per-receiver reports
+#### WsprDaemon per-receiver reports
 
 Rob Robinett (AI6VN) approved use of the public `wsprdaemon.spots` table to show individual receivers’ decodes of a station’s transmissions. He asked that the implementation honor three requests:
 
 1. Keep each installation’s queries modest. Query one transmitter callsign with a bounded lookback, allow at least ten minutes between polls, and cache previously fetched data so each poll requests only the missing interval.
 2. Send queries to [http://wd10.wsprdaemon.org](http://wd10.wsprdaemon.org). Leave wd1 and wd2 out of the endpoint configuration so the WsprDaemon team can manage load on its volunteer-run servers.
 3. Credit “WsprDaemon ([http://wsprdaemon.org](http://wsprdaemon.org))” and the receiving stations when presenting their reports.
+
+The collector and dashboard have passed local fixture verification. The live comparison remains open. [Fixture verification](engineering/development/wd10-reception.md)
 
 The [WD10 collector requirements](engineering/plans/wd10-reception.md) cover scheduling, storage, attribution, dashboard counts, and acceptance.
 

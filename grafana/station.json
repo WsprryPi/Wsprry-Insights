@@ -45,8 +45,8 @@
           "type": "grafana-postgresql-datasource",
           "uid": "${DS_HISTORY}"
         },
-        "query": "SELECT DISTINCT band::text AS __value,CASE band WHEN -1 THEN '2200 m' WHEN 0 THEN '630 m' WHEN 1 THEN '160 m' WHEN 3 THEN '80 m' WHEN 5 THEN '60 m' WHEN 7 THEN '40 m' WHEN 10 THEN '30 m' WHEN 14 THEN '20 m' WHEN 18 THEN '17 m' WHEN 21 THEN '15 m' WHEN 24 THEN '12 m' WHEN 28 THEN '10 m' WHEN 50 THEN '6 m' WHEN 70 THEN '4 m' WHEN 144 THEN '2 m' WHEN 432 THEN '70 cm' WHEN 1296 THEN '23 cm' ELSE band::text END AS __text FROM (SELECT callsign,band FROM wsprry_history.reception_filters UNION SELECT callsign,band FROM wsprry_history.linked_frame WHERE mode='wspr' AND callsign IS NOT NULL AND band IS NOT NULL AND $__timeFilter(event_time)) station_bands WHERE callsign=${call:sqlstring} ORDER BY 2",
-        "definition": "SELECT DISTINCT band::text AS __value,CASE band WHEN -1 THEN '2200 m' WHEN 0 THEN '630 m' WHEN 1 THEN '160 m' WHEN 3 THEN '80 m' WHEN 5 THEN '60 m' WHEN 7 THEN '40 m' WHEN 10 THEN '30 m' WHEN 14 THEN '20 m' WHEN 18 THEN '17 m' WHEN 21 THEN '15 m' WHEN 24 THEN '12 m' WHEN 28 THEN '10 m' WHEN 50 THEN '6 m' WHEN 70 THEN '4 m' WHEN 144 THEN '2 m' WHEN 432 THEN '70 cm' WHEN 1296 THEN '23 cm' ELSE band::text END AS __text FROM (SELECT callsign,band FROM wsprry_history.reception_filters UNION SELECT callsign,band FROM wsprry_history.linked_frame WHERE mode='wspr' AND callsign IS NOT NULL AND band IS NOT NULL AND $__timeFilter(event_time)) station_bands WHERE callsign=${call:sqlstring} ORDER BY 2",
+        "query": "SELECT DISTINCT band::text AS __value,CASE band WHEN -1 THEN '2200 m' WHEN 0 THEN '630 m' WHEN 1 THEN '160 m' WHEN 3 THEN '80 m' WHEN 5 THEN '60 m' WHEN 7 THEN '40 m' WHEN 10 THEN '30 m' WHEN 14 THEN '20 m' WHEN 18 THEN '17 m' WHEN 21 THEN '15 m' WHEN 24 THEN '12 m' WHEN 28 THEN '10 m' WHEN 50 THEN '6 m' WHEN 70 THEN '4 m' WHEN 144 THEN '2 m' WHEN 432 THEN '70 cm' WHEN 1296 THEN '23 cm' ELSE band::text END AS __text FROM (SELECT callsign,band FROM wsprry_history.reception_filters UNION SELECT callsign,band FROM wsprry_history.linked_frame WHERE mode='wspr' AND callsign IS NOT NULL AND band IS NOT NULL AND $__timeFilter(event_time) UNION SELECT callsign,band FROM wsprry_history.wd10_decodes WHERE band IS NOT NULL AND $__timeFilter(event_time)) station_bands WHERE callsign=${call:sqlstring} ORDER BY 2",
+        "definition": "SELECT DISTINCT band::text AS __value,CASE band WHEN -1 THEN '2200 m' WHEN 0 THEN '630 m' WHEN 1 THEN '160 m' WHEN 3 THEN '80 m' WHEN 5 THEN '60 m' WHEN 7 THEN '40 m' WHEN 10 THEN '30 m' WHEN 14 THEN '20 m' WHEN 18 THEN '17 m' WHEN 21 THEN '15 m' WHEN 24 THEN '12 m' WHEN 28 THEN '10 m' WHEN 50 THEN '6 m' WHEN 70 THEN '4 m' WHEN 144 THEN '2 m' WHEN 432 THEN '70 cm' WHEN 1296 THEN '23 cm' ELSE band::text END AS __text FROM (SELECT callsign,band FROM wsprry_history.reception_filters UNION SELECT callsign,band FROM wsprry_history.linked_frame WHERE mode='wspr' AND callsign IS NOT NULL AND band IS NOT NULL AND $__timeFilter(event_time) UNION SELECT callsign,band FROM wsprry_history.wd10_decodes WHERE band IS NOT NULL AND $__timeFilter(event_time)) station_bands WHERE callsign=${call:sqlstring} ORDER BY 2",
         "refresh": 2,
         "multi": false,
         "includeAll": false,
@@ -79,8 +79,8 @@
           "type": "grafana-postgresql-datasource",
           "uid": "${DS_HISTORY}"
         },
-        "query": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All reporting callsigns' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports) q ORDER BY priority,label",
-        "definition": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All reporting callsigns' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports) q ORDER BY priority,label",
+        "query": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All reporting callsigns' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports UNION SELECT DISTINCT 1,site,site FROM (WITH selected AS (\n SELECT cycle FROM wsprry_history.linked_frame WHERE frame_id=${frame:sqlstring}\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring} AND $__timeFilter(event_time)\n), decodes AS (\n SELECT d.* FROM wsprry_history.wd10_decodes d\n WHERE d.callsign=${call:sqlstring} AND d.band::text=${band:sqlstring}\n AND ((${frame:sqlstring}='range' AND $__timeFilter(d.event_time))\n      OR d.slot IN (SELECT cycle FROM selected))\n) SELECT * FROM decodes) direct WHERE site<>'') q ORDER BY priority,label",
+        "definition": "WITH selected AS (SELECT frame_id,cycle,event_time,executor_key,wspr_frame#>>'{locator,value}' AS tx_locator\n FROM wsprry_history.linked_frame WHERE $__timeFilter(event_time) AND mode='wspr'\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring}), station_grids AS (\n SELECT cycle, min(tx_locator) AS tx_locator FROM selected\n WHERE (${frame:sqlstring}='range' OR frame_id=${frame:sqlstring})\n GROUP BY cycle HAVING count(tx_locator)=count(*) AND count(DISTINCT upper(tx_locator))=1\n), reports AS (\n SELECT r.*, f.frame_id AS selected_id,coalesce(g.tx_locator,r.tx_grid) AS origin_grid\n FROM wsprry_history.reception_detail r LEFT JOIN selected f\n ON f.frame_id=${frame:sqlstring} AND f.cycle=r.cycle\n LEFT JOIN station_grids g ON g.cycle=r.cycle\n WHERE r.callsign=${call:sqlstring} AND r.band::text=${band:sqlstring}\n AND r.source='live' AND r.mode='WSPR-2' AND ((${frame:sqlstring}='range' AND $__timeFilter(r.event_time)) OR f.frame_id IS NOT NULL)\n)\nSELECT label AS __text,value AS __value FROM (SELECT 0 AS priority,'All reporting callsigns' AS label,'*' AS value UNION ALL SELECT DISTINCT 1,reporter,reporter FROM reports UNION SELECT DISTINCT 1,site,site FROM (WITH selected AS (\n SELECT cycle FROM wsprry_history.linked_frame WHERE frame_id=${frame:sqlstring}\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring} AND $__timeFilter(event_time)\n), decodes AS (\n SELECT d.* FROM wsprry_history.wd10_decodes d\n WHERE d.callsign=${call:sqlstring} AND d.band::text=${band:sqlstring}\n AND ((${frame:sqlstring}='range' AND $__timeFilter(d.event_time))\n      OR d.slot IN (SELECT cycle FROM selected))\n) SELECT * FROM decodes) direct WHERE site<>'') q ORDER BY priority,label",
         "refresh": 2,
         "multi": false,
         "includeAll": false,
@@ -96,7 +96,7 @@
     {
       "id": 1,
       "title": "Where was I heard?",
-      "description": "Blue markers locate reporting callsigns. Orange markers are transmitting grid centers. Click a receiver marker, then View reports. Use the reporting callsign selector when several callsigns share a grid.",
+      "description": "Blue markers show wspr.live reporting callsigns. Orange markers locate transmitting grids. Select a callsign to inspect ordinary reports and WD10 receiver decodes below.",
       "type": "geomap",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -105,8 +105,8 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 15,
-        "h": 15
+        "w": 24,
+        "h": 12
       },
       "targets": [
         {
@@ -276,14 +276,14 @@
     },
     {
       "id": 3,
-      "title": "Individual reports",
+      "title": "Individual reports · wspr.live",
       "type": "table",
       "description": "Every captured ordinary report for the selected station, band, and time or frame slot. Signed offset is reported minus planned Hz. Unplaced, disputed, and out-of-window reports remain visible.",
       "gridPos": {
-        "x": 15,
-        "y": 0,
-        "w": 9,
-        "h": 15
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 10
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -311,15 +311,55 @@
       }
     },
     {
+      "id": 5,
+      "title": "WD10 receiver decodes",
+      "type": "table",
+      "description": "WsprDaemon (http://wsprdaemon.org) and the receiving stations. Each row retains its reporting callsign and receiver designator. Copies is the number of identical rows returned in the latest successful search.",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH selected AS (\n SELECT cycle FROM wsprry_history.linked_frame WHERE frame_id=${frame:sqlstring}\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring} AND $__timeFilter(event_time)\n), decodes AS (\n SELECT d.* FROM wsprry_history.wd10_decodes d\n WHERE d.callsign=${call:sqlstring} AND d.band::text=${band:sqlstring}\n AND ((${frame:sqlstring}='range' AND $__timeFilter(d.event_time))\n      OR d.slot IN (SELECT cycle FROM selected))\n)\nSELECT to_timestamp(slot) AS \"Cycle UTC\",site AS \"Reporting callsign\",receiver AS \"Receiver designator\",\n copies AS \"Copies\",(body->>'frequency')::numeric AS \"Reported Hz\",\n (body->>'frequency_mhz')::numeric*1000000 AS \"Fractional frequency (Hz)\",\n (body->>'snr')::int AS \"SNR (dB)\",(body->>'rms_noise')::numeric AS \"RMS noise (dBm/Hz)\",\n body->>'rx_loc' AS \"RX locator\",(body->>'dt')::numeric AS \"Time offset (s)\",(body->>'drift')::numeric AS \"Drift (Hz/min)\",body->>'ov_count' AS \"Overloads\",body->>'version' AS \"Version\",disputed AS \"Conflicting revisions\",retrieved_at AS \"Retrieved UTC\",\n 'WsprDaemon (http://wsprdaemon.org)' AS \"Source\"\n FROM decodes WHERE ${receiver:sqlstring}='*' OR site=${receiver:sqlstring}\n ORDER BY slot DESC,site,receiver,\"Fractional frequency (Hz)\""
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 2,
-      "title": "Report coverage",
+      "title": "Report coverage · wspr.live",
       "type": "table",
       "description": "Counts cover the selected timespan or frame before a reporting callsign is chosen. Reports without valid receiver coordinates and disputed revisions remain available. Counts describe retained reports only.",
       "gridPos": {
         "x": 0,
-        "y": 15,
-        "w": 24,
-        "h": 4
+        "y": 22,
+        "w": 12,
+        "h": 5
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -347,13 +387,49 @@
       }
     },
     {
+      "id": 6,
+      "title": "WD10 reception counts",
+      "type": "table",
+      "description": "Counts use only WD10 decodes. The ordinary Report coverage panel counts wspr.live spots separately.",
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH selected AS (\n SELECT cycle FROM wsprry_history.linked_frame WHERE frame_id=${frame:sqlstring}\n AND callsign=${call:sqlstring} AND band::text=${band:sqlstring} AND $__timeFilter(event_time)\n), decodes AS (\n SELECT d.* FROM wsprry_history.wd10_decodes d\n WHERE d.callsign=${call:sqlstring} AND d.band::text=${band:sqlstring}\n AND ((${frame:sqlstring}='range' AND $__timeFilter(d.event_time))\n      OR d.slot IN (SELECT cycle FROM selected))\n)\nSELECT count(DISTINCT upper(site)) FILTER (WHERE site<>'') AS \"Reporting callsigns\",\n count(DISTINCT (upper(site),receiver)) FILTER (WHERE site<>'' AND receiver<>'') AS \"Identified receiver pairs\",\n coalesce(sum(copies),0) AS \"WD10 decodes\",\n max((body->>'frequency_mhz')::numeric*1000000)-min((body->>'frequency_mhz')::numeric*1000000) AS \"Frequency spread (Hz)\"\n FROM decodes WHERE ${receiver:sqlstring}='*' OR site=${receiver:sqlstring}"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
       "id": 4,
       "title": "Reporting callsign paths",
       "type": "table",
       "description": "Select any receiving callsign to inspect its reports, including callsigns sharing a marker location. Distance and bearing use the station locator for the cycle when known, otherwise the reported transmitter grid.",
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 27,
         "w": 24,
         "h": 8
       },
@@ -398,6 +474,42 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "id": 7,
+      "title": "WD10 search coverage",
+      "type": "table",
+      "description": "Cached callsign-wide searches cover all bands. A successful empty slot has a retrieval time and zero returned rows.",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_HISTORY}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_HISTORY}"
+          },
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time AS \"Cycle UTC\",tx AS \"Transmitter\",state AS \"State\",row_count AS \"WD10 rows across bands\",\n attempted_at AS \"Attempt UTC\",last_success AS \"Last success UTC\",detail AS \"Detail\"\n FROM wsprry_history.wd10_coverage WHERE callsign=${call:sqlstring} AND $__timeFilter(event_time)\n AND (${frame:sqlstring}='range' OR slot IN (SELECT cycle FROM wsprry_history.linked_frame WHERE frame_id=${frame:sqlstring}))\n ORDER BY slot DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
       }
     }
   ]

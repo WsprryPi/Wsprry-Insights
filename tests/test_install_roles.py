@@ -9,7 +9,8 @@ from psycopg import sql
 
 import test_collector as collector
 from test_reception import SLOT, page, raw
-from wsprry_history import association, install_db, reception
+from wsprry_history import association, install_db, reception, wd10
+from test_wd10 import spot, response
 
 ASSETS = Path(__file__).resolve().parents[1] / "packaging/systemd"
 
@@ -35,6 +36,10 @@ class InstalledRoles(unittest.TestCase):
         self.assertTrue(reception.work(db, "live", "backfill", lambda *a: page([raw(1)])))
         self.assertEqual(db.execute("SELECT state,row_count FROM wsprry_history.rx_scan WHERE source='live'").fetchone(),
                          ("complete",1))
+        wd10.plan(db,"K1ABC",SLOT,SLOT+120)
+        row=dict(spot(0), tx_sign="K1ABC",band=80,insights_slot=SLOT)
+        self.assertTrue(wd10.work(db,"K1ABC",lambda *_:response([row])))
+        self.assertEqual(db.execute("SELECT state,row_count FROM wsprry_history.wd10_slot").fetchone(),("complete",1))
         self.assertGreater(association.reconcile(db), 0)
         db.execute("RESET ROLE")
         for role in install_db.ROLES.values():
@@ -44,7 +49,7 @@ class InstalledRoles(unittest.TestCase):
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     db.execute(statement)
             if role == "history_viewer":
-                for view in ("reception_detail","transmission_timeline","linked_report","frequency_advisory"):
+                for view in ("wd10_decodes","wd10_coverage","reception_detail","transmission_timeline","linked_report","frequency_advisory"):
                     db.execute(sql.SQL("SELECT * FROM wsprry_history.{} LIMIT 1").format(sql.Identifier(view)))
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     db.execute("SELECT * FROM wsprry_history.station_key")

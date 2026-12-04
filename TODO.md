@@ -18,4 +18,4 @@
 
 ## Reception sources
 
-- ▧ [Implement and verify WD10 per-receiver collection](engineering/plans/wd10-reception.md).
+- WD10 per-receiver collection and dashboard inspection are implemented and verified with local fixtures. The separately scoped AA0NT live comparison remains open. [Requirements](engineering/plans/wd10-reception.md) · [Fixture verification](engineering/development/wd10-reception.md)

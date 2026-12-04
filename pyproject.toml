@@ -22,4 +22,4 @@ server = ["gunicorn>=25.1,<28"]
 packages = ["wsprry_history"]
 
 [tool.setuptools.package-data]
-wsprry_history = ["schema.sql", "foundation.sql", "reception.sql", "transmission.sql", "association.sql", "frequency.sql", "frequency_trends.sql", "publication_gaps.sql", "contract-1.schema.json"]
+wsprry_history = ["schema.sql", "foundation.sql", "reception.sql", "transmission.sql", "association.sql", "frequency.sql", "frequency_trends.sql", "publication_gaps.sql", "wd10.sql", "contract-1.schema.json"]

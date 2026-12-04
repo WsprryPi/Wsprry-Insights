@@ -54,6 +54,10 @@ def main(argv=None):
     backfill = commands.add_parser("backfill", help="queue a bounded historical UTC interval")
     backfill.add_argument("--from", dest="first", type=utc_slot, required=True)
     backfill.add_argument("--until", type=utc_slot, required=True)
+    backfill.add_argument("--once", action="store_true", help="attempt one WD10 request inside the queued interval")
+    for command in (poll, backfill):
+        command.add_argument("--wd10", metavar="CALL",type=str.upper, help="collect WD10 for this enrolled transmitter spelling")
+    backfill.add_argument("--repair", action="store_true", help="explicitly revisit completed WD10 slots")
     for name in ("capture", "ingest", "fetch", "report", "collect"):
         p = commands.add_parser(name)
         if name in ("capture", "ingest", "collect"):
@@ -98,8 +102,16 @@ def main(argv=None):
                 print(json.dumps({"windows": reconcile(db, args.limit)}))
                 return
             if args.command == "poll":
-                return reception.poll(db, args.once)
+                return reception.poll(db, args.once, args.wd10)
             if args.command == "backfill":
+                if args.wd10:
+                    from . import wd10
+                    wd10.plan(db, args.wd10, args.first, args.until, repair=args.repair)
+                    if args.once:
+                        wd10.work(db,args.wd10,bounds=(args.first,args.until))
+                    return
+                if args.repair or args.once:
+                    raise ValueError("--repair and --once require --wd10 CALL")
                 return reception.plan(db, args.first, args.until, "backfill")
             if args.command == "init":
                 storage.initialize(db)

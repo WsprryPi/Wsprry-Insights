@@ -1,7 +1,7 @@
 {
   "uid": "wsprry-reception",
   "title": "WSPR reception",
-  "description": "Station-scoped reception and collection coverage",
+  "description": "Station-scoped reception and collection coverage. Direct data courtesy of WsprDaemon (http://wsprdaemon.org) and the receiving stations.",
   "schemaVersion": 41,
   "version": 1,
   "timezone": "utc",
@@ -444,7 +444,7 @@
           },
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT to_timestamp(cycle) AS time,concat_ws(' · ',callsign,band::text,reporter,nullif(rx_grid,''),device) AS metric,avg(snr_db)::float8 AS value FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY 1,2 ORDER BY 1,2",
+          "rawSql": "SELECT to_timestamp(cycle) AS time,concat_ws(' · ',callsign,band::text,reporter,nullif(rx_grid,''),nullif(receiver,''),device) AS metric,avg(snr_db)::float8 AS value FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY 1,2 ORDER BY 1,2",
           "editorMode": "code"
         }
       ],
@@ -495,7 +495,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT reporter AS \"Reporting callsign\",device AS \"Receiver\",rx_grid AS \"RX locator\",tx_grid AS \"TX locator\",round(max(distance_km)::numeric) AS \"Max km\",round(bearing_deg) AS \"Bearing °\",reference_state AS \"Reference\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY reporter,device,rx_grid,tx_grid,bearing_deg,reference_state ORDER BY max(distance_km) DESC NULLS LAST",
+          "rawSql": "SELECT reporter AS \"Reporting callsign\",nullif(receiver,'') AS \"Receiver\",device AS \"Physical device\",CASE WHEN source='wd' THEN 'WsprDaemon (http://wsprdaemon.org)' ELSE 'wspr.live' END AS \"Source\",rx_grid AS \"RX locator\",tx_grid AS \"TX locator\",round(max(distance_km)::numeric) AS \"Max km\",round(bearing_deg) AS \"Bearing °\",reference_state AS \"Reference\",count(*) AS \"Reports\" FROM wsprry_history.reception_detail WHERE $__timeFilter(event_time) AND callsign=ANY(ARRAY[${call:sqlstring}]::text[])\n AND band=ANY(ARRAY[${band:sqlstring}]::integer[])\n AND reporter=ANY(ARRAY[${reporter:sqlstring}]::text[]) AND source=${provider:sqlstring} AND mode='WSPR-2' AND NOT disputed GROUP BY source,reporter,receiver,device,rx_grid,tx_grid,bearing_deg,reference_state ORDER BY max(distance_km) DESC NULLS LAST",
           "editorMode": "code"
         }
       ],

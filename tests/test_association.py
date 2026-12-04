@@ -40,7 +40,7 @@ def enroll(db):
         "INSERT INTO wsprry_history.receiver_period VALUES ('W1RX','RX1','A',3,%s,%s,'fixture')",
         (SLOT, SLOT + 360),
     )
-    reception.plan(db, SLOT, SLOT + 120, "backfill")
+    reception.plan(db, SLOT, SLOT + 120, "backfill", historical_direct=True)
 
 
 def ordinary(db, slot, payload):
