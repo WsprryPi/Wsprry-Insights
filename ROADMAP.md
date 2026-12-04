@@ -14,6 +14,21 @@ The station reception map is the pilot landing page. It shows transmitting and r
 
 Use the same map for a single frame. Selecting a completion filters the map and report list together. Selecting a reporter takes the operator back to the frames it heard. A compatible callsign, band, and cycle makes a report visible even if its offset is large. Show uncertain attribution explicitly. Keep the completed-frame timeline directly accessible as the raw record. The 17:22 UTC pilot frame accounted for 39 distinct source IDs from 39 reporting callsigns, all mapped. The longer pilot selection included 221 captured ordinary reports. [Station map guide](docs/reception.md#station-reception-map)
 
+#### Planned WsprDaemon per-receiver reports
+
+Rob Robinett (AI6VN) approved use of the public `wsprdaemon.spots` table to show individual receivers’ decodes of a station’s transmissions. He asked that the implementation honor three requests:
+
+1. Keep each installation’s queries modest. Query one transmitter callsign with a bounded lookback, allow at least ten minutes between polls, and cache previously fetched data so each poll requests only the missing interval.
+2. Send queries to [http://wd10.wsprdaemon.org](http://wd10.wsprdaemon.org). Leave wd1 and wd2 out of the endpoint configuration so the WsprDaemon team can manage load on its volunteer-run servers.
+3. Credit “WsprDaemon ([http://wsprdaemon.org](http://wsprdaemon.org))” and the receiving stations when presenting their reports.
+
+Ask Rob for Nathaniel Frissell’s (W2NAF) research guide, `wsprdaemon_extended_spots_access.md`. HamSCI cites it as `polar-psws/docs/wsprdaemon_extended_spots_access.md`, dated July 28, 2026. It covers access to the extended spot data, worked queries, and data-quality caveats. [HamSCI’s citation to Frissell’s guide](https://github.com/HamSCI/wsprsonde.hamsci.org/blob/9802cb05794b25bd2bf259a7f0265a865e3bf26f/docs/requirements_wsprsonde_management_system.md#L1200) · [Station census background reading](https://github.com/HamSCI/madrigal_harc_2026/blob/1225cb0f6e6121092a515b6e661cc65276d072f6/maps/wspr-station-census/README.md#provenance)
+
+Two public HamSCI references also apply to the implementation:
+
+- The station census documents callsign case, missing coordinates, band codes, and how multiple receivers at a site affect spot counts. [Station census column notes](https://github.com/HamSCI/madrigal_harc_2026/blob/1225cb0f6e6121092a515b6e661cc65276d072f6/maps/wspr-station-census/docs/COLUMNS.md)
+- HamSCI uses `wsprdaemon.spots.frequency_mhz` for 0.1 Hz resolution when the receiver supplies that precision. [WsprSonde frequency field notes](https://github.com/HamSCI/wsprsonde.hamsci.org/blob/9802cb05794b25bd2bf259a7f0265a865e3bf26f/README.md#L81)
+
 ### What changed over time?
 
 Use one physical transmitter, planned frequency, and selected timespan as the starting point for performance comparisons. Mark observed calibration and configuration boundaries and summarize consistent stretches separately. Compare frames completed, cycles with a report, distinct reporters, reach, and SNR. Show both the overall reception footprint and changes among the same reporters, with sample counts. Receiver turnover can explain an apparent change in reach or signal strength. UTC-hour and band breakdowns remain available for exploration. Ranking or prescribing operating windows is outside the operator goals.
