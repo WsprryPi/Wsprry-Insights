@@ -1,8 +1,8 @@
-# Phase 6 implementation plan — Qualify frequency diagnostics and numerical advice
+# Phase 7 implementation plan — Qualify frequency diagnostics and numerical advice
 
 Qualify the existing Insights frequency report for one physical transmitter, one backend/profile, and the 20 m and 40 m bands. Deliver a station diagnostic publication, a justified numerical suggestion and a documented withholding case, an independent evaluation if the operator applies the suggestion, an updated operator guide, and one redacted engineering record. Insights reads evidence and publishes analysis. The station owner controls acquisition, settings, and any manual change. [Alpha roadmap](../../ROADMAP.md) · [Project contract](../../CONTRACT.md)
 
-[Phase 6 implementation prompt](../prompts/phase-6-frequency-advice.md)
+[Phase 7 implementation prompt](../prompts/phase-7-frequency-advice.md)
 
 ## 1. Select the trial and verify the evidence path
 

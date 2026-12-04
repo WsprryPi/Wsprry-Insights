@@ -1,6 +1,6 @@
-# Implement Phase 5 — Qualify sustained Pico collection
+# Implement Phase 6 — Qualify sustained Pico collection
 
-Follow the [Phase 5 plan](../plans/phase-5-sustained-pico-collection.md). Match the selected software to the completed Pi, Pico, and Insights qualification. Use one physical Pico, two enrolled Pis, and the authorized collector to qualify commissioning, delivery, replay, and reassignment. Deliver the tested operator procedure and one dated, redacted qualification record.
+Follow the [Phase 6 plan](../plans/phase-6-sustained-pico-collection.md). Match the selected software to the completed Pi, Pico, and Insights qualification. Use one physical Pico, two enrolled Pis, and the authorized collector to qualify commissioning, delivery, replay, and reassignment. Deliver the tested operator procedure and one dated, redacted qualification record.
 
 ## Establish the candidate and scope
 
@@ -30,4 +30,4 @@ Allow old backlog to drain only from the former Pi within its seven-day grant dr
 
 Extend the [transmission manual](../../docs/transmission.md) with the tested commissioning, headroom, recovery, and move procedures. Show operators how to compare the producer floor and head with reader progress, read effective age and byte limits, and act before disk pressure shortens the window. Show forwarder pressure, last central acceptance, and coverage after recovery. Tie capacity claims to the measured workload and medium. Check the documented steps against the trial and run the [strict handbook build](../../CONTRIBUTING.md#build-the-operator-manual). Coordinate verified changes in policy, coverage behavior, or qualification results in the roadmap and the corresponding WsprryPi contract or qualification record.
 
-In one record under `engineering/development/`, label fixture and station results, give revisions and reproducible commands or run links, and document remaining limits. Keep secrets and raw station captures private. Correct failed cases with their owners and repeat the affected checks. Close Phase 5 only when the retention cases and the physical walkthrough pass and the agreed final state is verified.
+In one record under `engineering/development/`, label fixture and station results, give revisions and reproducible commands or run links, and document remaining limits. Keep secrets and raw station captures private. Correct failed cases with their owners and repeat the affected checks. Close Phase 6 only when the retention cases and the physical walkthrough pass and the agreed final state is verified.

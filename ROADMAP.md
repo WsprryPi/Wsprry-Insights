@@ -1,6 +1,6 @@
 # Wsprry Insights Alpha Release Roadmap
 
-Implementation slices A through E established the collector, station forwarding, frame-to-report matching, dashboards, and frequency analysis using hardware-free fixtures. This roadmap covers the remaining work to put native Pi history in an operator’s hands. Milestones 1–4 lead to the first alpha. Each milestone includes operator documentation and an observable completion criterion. [Implementation records](README.md#development) · [Operator manual](docs/index.md)
+Implementation slices A through E established the collector, station forwarding, frame-to-report matching, dashboards, and frequency analysis using hardware-free fixtures. This roadmap covers the remaining work to put native Pi history in an operator’s hands. Milestones 1–5 lead to the first alpha. Each milestone includes operator documentation and an observable completion criterion. [Implementation records](README.md#development) · [Operator manual](docs/index.md)
 
 Track implementation status in the [short-form TODO list](TODO.md).
 
@@ -103,9 +103,15 @@ During the closed-system pilot, all 14 wspr.live scans completed with zero repor
 
 **Completion criterion.** An operator can select a completed frame on the standard transmission timeline, inspect individual reports including apparent frequency outliers, see agreement and repeatability, and compare the same reporters before and after a settings change. Retain coverage gaps and unresolved identities. Use the observed frames and reports as denominators. No receiver tolerance publication is required.
 
-### 4. Verify the handbook and publish the native Pi alpha
+### 4. Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie
 
-[Phase 4 implementation plan](engineering/plans/phase-4-native-pi-alpha.md)
+**Status** ▧ Not started. [Shared-host implementation plan](engineering/plans/shared-host-trixie.md)
+
+**Completion criterion.** Verify a clean shared-host installation on a disposable fixture. Qualify shared-host operation on wspr5 after separate authorization.
+
+### 5. Verify the handbook and publish the native Pi alpha
+
+[Phase 5 implementation plan](engineering/plans/phase-5-native-pi-alpha.md)
 
 - Run the collector and pinned producer verification suites against the release candidates. Verify clean installation and upgrade with the exact WsprryPi and Wsprry Insights versions testers will receive. [Verification instructions](CONTRIBUTING.md#verification)
 - Have a tester start at the draft release page and follow the published instructions to install both roles, enroll a Pi, find a completion in Grafana, and diagnose an interrupted collector connection. Correct any step that required verbal help and run the strict handbook build.
@@ -115,19 +121,19 @@ During the closed-system pilot, all 14 wspr.live scans completed with zero repor
 
 ## Post-Alpha — Sustained Pico Collection and Qualified Frequency Advice
 
-### 5. Qualify sustained Pico collection
+### 6. Qualify sustained Pico collection
 
-[Phase 5 implementation plan](engineering/plans/phase-5-sustained-pico-collection.md)
+[Phase 6 implementation plan](engineering/plans/phase-6-sustained-pico-collection.md)
 
 - Commission one Pico and trace a known completion through its enrolled Pi’s receipt store, station queue, collector, and timeline. Verify the physical frame identity across replay.
-- The Pi shares a 256 MiB rolling History store between native observations and signed receipts. Both lanes target seven trusted days. Use the [producer workload and cutover evidence](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/validation.md#item-2-candidate-qualification) for sustained admission beyond the 2,048-receipt trial ceiling, early expiry, and missed-publication counts. The commissioned-Pico trial still needs a delivery outage, recovery, replay, and reassignment to another Pi. [Commissioned-Pico qualification plan](engineering/plans/phase-5-sustained-pico-collection.md)
+- The Pi shares a 256 MiB rolling History store between native observations and signed receipts. Both lanes target seven trusted days. Use the [producer workload and cutover evidence](https://github.com/WsprryPi/WsprryPi/blob/devel/docs/development/history-observation/validation.md#item-2-candidate-qualification) for sustained admission beyond the 2,048-receipt trial ceiling, early expiry, and missed-publication counts. The commissioned-Pico trial still needs a delivery outage, recovery, replay, and reassignment to another Pi. [Commissioned-Pico qualification plan](engineering/plans/phase-6-sustained-pico-collection.md)
 - Extend the operator guide with commissioning, monitoring remaining capacity, recovery, and moving a Pico between Pis.
 
 **Completion criterion.** Collection continues beyond the trial ceiling with durable evidence of delivery or loss, and replay still counts each physical completion once.
 
-### 6. Qualify frequency diagnostics and numerical advice
+### 7. Qualify frequency diagnostics and numerical advice
 
-[Phase 6 implementation plan](engineering/plans/phase-6-frequency-advice.md)
+[Phase 7 implementation plan](engineering/plans/phase-7-frequency-advice.md)
 
 - Publish diagnostics from independently attributable station frames. Verify the decoder’s frequency convention and reporting precision before interpreting apparent offsets.
 - For the first selected backend and profile, establish the frozen transmitter setting, execution timing, synthesis uncertainty, two independent receiver references, and a corroborating receiver. Qualify the method on both 20 m and 40 m. [Frequency qualification record](engineering/development/slice-e-frequency.md)

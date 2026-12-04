@@ -9,13 +9,13 @@
 3. ✅ [Run native Pi history unattended](engineering/plans/phase-3-unattended-native-pi.md). Unattended recovery and the field dashboard workflow verified.
    - 3A. ✅ [Verify unattended collection and recovery](engineering/development/phase-3-unattended-native-pi.md). Complete.
    - 3B. ✅ [Explore station history and compare reception](engineering/plans/phase-3b-on-air-receiver-matching.md). Closed December 1, 2026. [Dashboard verification](engineering/development/phase-3-unattended-native-pi.md#standard-dashboard-workflow)
-   - 3C. ▧ [Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie](engineering/plans/shared-host-trixie.md). Verify a clean shared-host installation on a disposable fixture. Qualify shared-host operation on wspr5 after separate authorization. [Prompt](engineering/prompts/shared-host-trixie.md)
-4. ▧ [Verify the handbook and publish the native Pi alpha](engineering/plans/phase-4-native-pi-alpha.md) after an unaided tester can identify a completion, its receivers, and collection coverage. [Prompt](engineering/prompts/phase-4-native-pi-alpha.md)
+4. ▧ [Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie](engineering/plans/shared-host-trixie.md). Verify a clean shared-host installation on a disposable fixture. Qualify shared-host operation on wspr5 after separate authorization. [Prompt](engineering/prompts/shared-host-trixie.md)
+5. ▧ [Verify the handbook and publish the native Pi alpha](engineering/plans/phase-5-native-pi-alpha.md) after an unaided tester can identify a completion, its receivers, and collection coverage. [Prompt](engineering/prompts/phase-5-native-pi-alpha.md)
 
 ## Post-alpha
 
-5. ▧ [Qualify sustained Pico collection](engineering/plans/phase-5-sustained-pico-collection.md) beyond 2,048 receipts per Pico, with delivery or loss accounted for across outages, replay, and reassignment. [Prompt](engineering/prompts/phase-5-sustained-pico-collection.md)
-6. ▧ [Qualify frequency diagnostics and numerical advice](engineering/plans/phase-6-frequency-advice.md) for one profile on 20 m and 40 m. Explain withheld advice and independently evaluate an operator-applied change. [Prompt](engineering/prompts/phase-6-frequency-advice.md)
+6. ▧ [Qualify sustained Pico collection](engineering/plans/phase-6-sustained-pico-collection.md) beyond 2,048 receipts per Pico, with delivery or loss accounted for across outages, replay, and reassignment. [Prompt](engineering/prompts/phase-6-sustained-pico-collection.md)
+7. ▧ [Qualify frequency diagnostics and numerical advice](engineering/plans/phase-7-frequency-advice.md) for one profile on 20 m and 40 m. Explain withheld advice and independently evaluate an operator-applied change. [Prompt](engineering/prompts/phase-7-frequency-advice.md)
 
 ## Reception sources
 

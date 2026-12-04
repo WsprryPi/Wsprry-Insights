@@ -1,6 +1,6 @@
-# Implement Phase 6 — Qualify frequency diagnostics and numerical advice
+# Implement Phase 7 — Qualify frequency diagnostics and numerical advice
 
-Follow the [Phase 6 plan](../plans/phase-6-frequency-advice.md) using the existing estimator, CLI, and read-only Grafana dashboard. Qualify one stationary Pico, one crystal backend/profile, and both 20 m and 40 m. Select direct GPIO (`manual_correction_ppb`) or Si5351 (`si5351.manual_correction_ppb`) in fixed-manual mode with automatic correction off. Record the executor, boot, assignment, oscillator, actual starting value, firmware and Insights revisions, and estimator version.
+Follow the [Phase 7 plan](../plans/phase-7-frequency-advice.md) using the existing estimator, CLI, and read-only Grafana dashboard. Qualify one stationary Pico, one crystal backend/profile, and both 20 m and 40 m. Select direct GPIO (`manual_correction_ppb`) or Si5351 (`si5351.manual_correction_ppb`) in fixed-manual mode with automatic correction off. Record the executor, boot, assignment, oscillator, actual starting value, firmware and Insights revisions, and estimator version.
 
 Agree with the owner on permitted evidence, receiver access, observation windows, and final station state. Confirm separate scope for station access, live requests, service deployment, RF operation, and any manual setting change. Use authorized retained evidence where its provenance and timing suffice. The station owner controls settings through the existing station workflow. Continue supported diagnostics and fixture checks if field evidence is missing. [Project contract](../../CONTRACT.md)
 
