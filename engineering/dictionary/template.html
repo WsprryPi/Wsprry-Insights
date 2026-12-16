@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wsprry Insights • Data dictionary</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 24px auto;
+      padding: 0 18px;
+      max-width: 1156px;
+      color: #19374c;
+      font: 15px/1.5 system-ui;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 6px 0 12px;
+    }
+    h1 {
+      letter-spacing: -1px;
+    }
+    small,
+    aside {
+      color: #526a79;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      min-width: 840px;
+      display: block;
+    }
+    g {
+      cursor: pointer;
+    }
+    g:hover rect,
+    g:focus rect,
+    g.active rect {
+      stroke: #106aa2;
+      stroke-width: 2;
+    }
+    section {
+      overflow: auto;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 265px minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 18px;
+    }
+    nav {
+      max-height: 74vh;
+      overflow: auto;
+    }
+    button,
+    input,
+    select {
+      border: 1px solid #cad9df;
+      border-radius: 6px;
+      background: white;
+      padding: 8px;
+      color: inherit;
+      font: inherit;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 4px;
+    }
+    button {
+      cursor: pointer;
+      font: 13px monospace;
+      overflow-wrap: anywhere;
+    }
+    button:hover,
+    button.selected {
+      background: #e4f4f1;
+      border-color: #198578;
+    }
+    button small {
+      display: block;
+      font: 12px system-ui;
+    }
+    h3 {
+      font-size: 14px;
+      margin-top: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 13px/1.55 monospace;
+    }
+    td,
+    th {
+      padding: 7px;
+      border-bottom: 1px solid #dde6ea;
+      text-align: left;
+    }
+    th {
+      font: 600 13px system-ui;
+      background: #eff5f7;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #f2f6f8;
+      padding: 10px;
+    }
+    #graph {
+      display: grid;
+      grid-template-columns: 1fr 0.92fr 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    strong {
+      border-radius: 8px;
+      background: #173f54;
+      color: white;
+      padding: 14px 6px;
+      text-align: center;
+      overflow-wrap: anywhere;
+      font: 14px monospace;
+    }
+    summary {
+      cursor: pointer;
+    }
+    article {
+      min-width: 0;
+    }
+    h2 {
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: #14685f;
+    }
+    @media (max-width: 760px) {
+      main {
+        display: block;
+      }
+      nav {
+        max-height: 155px;
+      }
+      #graph {
+        gap: 4px;
+      }
+      button {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <small
+    >WSPRRY INSIGHTS &nbsp; / &nbsp; ENGINEERING &nbsp; / &nbsp;
+    <a href="https://github.com/WsprryPi/Wsprry-Insights/commit/@REVISION">@SHORT</a></small
+  >
+  <h1>Data dictionary</h1>
+  <p>
+    PostgreSQL @POSTGRES · @TABLES tables and @VIEWS views &nbsp; / &nbsp; Station SQLite · @STATION tables
+  </p>
+  <section>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 1120 554"
+      width="1120"
+      height="554"
+      font-family="Arial,sans-serif"
+      fill="#163449"
+    >
+      <rect width="1120" height="554" rx="14" fill="#f2f6f8" />
+      <defs>
+        <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+          <path d="M0 0L6 3L0 6Z" fill="#587282" />
+        </marker>
+      </defs>
+      <text x="24" y="32" font-size="19" font-weight="bold">Wsprry Insights / From evidence to advice</text>
+      <text x="1096" y="31" text-anchor="end" font-size="13">
+        Schema @VERSION · Selected paths · Dashed arrows show application steps
+      </text>
+      <path
+        d="M256 94h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M536 94h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M816 94h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M256 202h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M536 202h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M816 202h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="6"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M256 360h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M536 360h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M816 360h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M256 468h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="6"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M536 468h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M816 468h48"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M420 130V148H980V166"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="6"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M1096 202h12v82H140v40"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="6"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M980 396v18H140v18"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M420 324V260H14V48H980V58"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <path
+        d="M1096 94h18v326H212v12"
+        fill="none"
+        stroke="#587282"
+        stroke-width="2"
+        stroke-dasharray="0"
+        marker-end="url(#arr)"
+      />
+      <g data-name="frame_evidence">
+        <rect x="24" y="58" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="36" y="74" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#14685f">TABLE</text>
+        <text x="36" y="96" font-size="16" font-weight="bold" fill="#14685f">frame_evidence</text>
+        <text x="36" y="116" font-size="13">Frame identity + body digest</text>
+      </g>
+      <g data-name="completed">
+        <rect x="304" y="58" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="316" y="74" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#14685f">VIEW</text>
+        <text x="316" y="96" font-size="16" font-weight="bold" fill="#14685f">completed</text>
+        <text x="316" y="116" font-size="13">Supported completions</text>
+      </g>
+      <g data-name="transmission_timeline">
+        <rect x="584" y="58" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="596" y="74" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#14685f">VIEW</text>
+        <text x="596" y="96" font-size="16" font-weight="bold" fill="#14685f">transmission_timeline</text>
+        <text x="596" y="116" font-size="13">Clock and executor context</text>
+      </g>
+      <g data-name="linked_frame">
+        <rect x="864" y="58" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="876" y="74" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#14685f">VIEW</text>
+        <text x="876" y="96" font-size="16" font-weight="bold" fill="#14685f">linked_frame</text>
+        <text x="876" y="116" font-size="13">Frames with match results</text>
+      </g>
+      <g data-name="reception_revision">
+        <rect x="24" y="166" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="36" y="182" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">VIEW</text>
+        <text x="36" y="204" font-size="16" font-weight="bold" fill="#205fad">reception_revision</text>
+        <text x="36" y="224" font-size="13">Ordinary + extended reports</text>
+      </g>
+      <g data-name="reception_detail">
+        <rect x="304" y="166" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="316" y="182" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          VIEW
+        </text>
+        <text x="316" y="204" font-size="16" font-weight="bold" fill="#205fad">reception_detail</text>
+        <text x="316" y="224" font-size="13">Receiver and WD10 context</text>
+      </g>
+      <g data-name="match_input_report">
+        <rect x="584" y="166" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="596" y="182" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          VIEW
+        </text>
+        <text x="596" y="204" font-size="16" font-weight="bold" fill="#205fad">match_input_report</text>
+        <text x="596" y="224" font-size="13">Reports for a slot and band</text>
+      </g>
+      <g data-name="match_run">
+        <rect x="864" y="166" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="876" y="182" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          TABLE
+        </text>
+        <text x="876" y="204" font-size="16" font-weight="bold" fill="#205fad">match_run</text>
+        <text x="876" y="224" font-size="13">Saved matcher evidence</text>
+      </g>
+      <g data-name="match_window">
+        <rect x="24" y="324" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="36" y="340" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          TABLE
+        </text>
+        <text x="36" y="362" font-size="16" font-weight="bold" fill="#205fad">match_window</text>
+        <text x="36" y="382" font-size="13">Run selected by slot and band</text>
+      </g>
+      <g data-name="match_current">
+        <rect x="304" y="324" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="316" y="340" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          VIEW
+        </text>
+        <text x="316" y="362" font-size="16" font-weight="bold" fill="#205fad">match_current</text>
+        <text x="316" y="382" font-size="13">Valid decisions for each window</text>
+      </g>
+      <g data-name="linked_report">
+        <rect x="584" y="324" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="596" y="340" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          VIEW
+        </text>
+        <text x="596" y="362" font-size="16" font-weight="bold" fill="#205fad">linked_report</text>
+        <text x="596" y="382" font-size="13">Decisions for individual reports</text>
+      </g>
+      <g data-name="linked_candidate">
+        <rect x="864" y="324" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="876" y="340" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#205fad">
+          VIEW
+        </text>
+        <text x="876" y="362" font-size="16" font-weight="bold" fill="#205fad">linked_candidate</text>
+        <text x="876" y="382" font-size="13">Possible frame matches</text>
+      </g>
+      <g data-name="frequency_input">
+        <rect x="24" y="432" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="36" y="448" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#72439b">VIEW</text>
+        <text x="36" y="470" font-size="16" font-weight="bold" fill="#72439b">frequency_input</text>
+        <text x="36" y="490" font-size="13">Frame and candidate evidence</text>
+      </g>
+      <g data-name="frequency_run">
+        <rect x="304" y="432" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="316" y="448" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#72439b">
+          TABLE
+        </text>
+        <text x="316" y="470" font-size="16" font-weight="bold" fill="#72439b">frequency_run</text>
+        <text x="316" y="490" font-size="13">Saved analysis and parent run</text>
+      </g>
+      <g data-name="frequency_history">
+        <rect x="584" y="432" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="596" y="448" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#72439b">
+          VIEW
+        </text>
+        <text x="596" y="470" font-size="16" font-weight="bold" fill="#72439b">frequency_history</text>
+        <text x="596" y="490" font-size="13">Validity and analysis</text>
+      </g>
+      <g data-name="frequency_advisory">
+        <rect x="864" y="432" width="232" height="72" rx="8" fill="white" stroke="#c5d4dd" />
+        <text x="876" y="448" font-weight="bold" font-size="10" letter-spacing="1.3" fill="#72439b">
+          VIEW
+        </text>
+        <text x="876" y="470" font-size="16" font-weight="bold" fill="#72439b">frequency_advisory</text>
+        <text x="876" y="490" font-size="13">Read-only results</text>
+      </g>
+      <text x="24" y="539" font-size="14">
+        A report records a decode. Only transmitter evidence establishes completion. Ambiguous matches retain
+        their candidates.
+      </text>
+    </svg>
+  </section>
+  <p>
+    Choose a box or search by object or column. The overview follows selected evidence paths. The details show
+    direct view inputs, foreign keys from parent to child, and selected application and trigger steps.
+  </p>
+  <main>
+    <aside>
+      <input
+        type="search"
+        id="query"
+        placeholder="Find an object or column"
+        aria-label="Find an object or column"
+      /><select id="filter" aria-label="Storage">
+        <option value="">All objects</option>
+        <option value="r">PostgreSQL tables</option>
+        <option value="v">PostgreSQL views</option>
+        <option value="s">Station SQLite</option>
+      </select>
+      <p id="count"></p>
+      <nav></nav>
+    </aside>
+    <article id="detail">
+      <small id="source"></small>
+      <h2></h2>
+      <div id="graph"></div>
+      <h3 id="fields"></h3>
+      <section>
+        <table>
+          <thead>
+            <tr>
+              <th>Column</th>
+              <th>Type</th>
+              <th>Required</th>
+              <th>Default</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <div id="rules"></div>
+    </article>
+  </main>
+  <hr />
+  <small
+    >Generated from schema version @VERSION. View nullability is unspecified. Dependencies through functions
+    and JSON fields are outside this map. SQLite definitions come from spool.py and destination.py. No station
+    data included.</small
+  >
+  <script>
+    const [db, edges] = DICTIONARY_DATA,
+      $ = (s) => document.querySelector(s),
+      kind = { s: "SQLite table", r: "Table", v: "View" };
+    function el(t, v) {
+      let x = document.createElement(t);
+      x.textContent = v;
+      return x;
+    }
+    function button(n, label) {
+      let b = el("button", n);
+      b.append(el("small", label));
+      b.onclick = () => go(n);
+      return b;
+    }
+    function go(n) {
+      location.hash = n;
+      render();
+      $("#detail").scrollIntoView({ block: "start" });
+    }
+    function list() {
+      let q = $("#query").value.toLowerCase(),
+        f = $("#filter").value,
+        nav = $("nav");
+      nav.replaceChildren();
+      for (let n of Object.keys(db).sort()) {
+        let d = db[n],
+          match = d.cols.filter((c) => c[0].includes(q));
+        if ((f && d.kind !== f) || (!n.includes(q) && !match.length)) continue;
+        let b = button(n, kind[d.kind] + (n.includes(q) ? "" : " · " + match.map((c) => c[0]).join(", ")));
+        if (n === current) b.className = "selected";
+        nav.append(b);
+      }
+      $("#count").textContent = nav.childElementCount + " of " + Object.keys(db).length + " objects";
+    }
+    let current;
+    function render() {
+      let n = location.hash.slice(1);
+      current = n = Object.hasOwn(db, n) ? n : "match_run";
+      let d = db[n];
+      list();
+      document.querySelectorAll("g").forEach((g) => g.classList.toggle("active", g.dataset.name === n));
+      $("#source").textContent = d.store + "  /  " + kind[d.kind] + "  /  " + d.src;
+      $("h2").textContent = n;
+      let graph = $("#graph");
+      graph.replaceChildren();
+      for (let i of [0, 1]) {
+        let box = el("div", "");
+        box.append(el("h3", i ? "→ Downstream" : "Upstream →"));
+        for (let e of edges) if (e[1 - i] === n) box.append(button(e[i], e[2]));
+        if (box.childElementCount === 1) box.append(el("small", "None mapped"));
+        graph.append(box);
+        if (!i) graph.append(el("strong", n));
+      }
+      $("#fields").textContent = d.cols.length + " columns";
+      $("tbody").replaceChildren();
+      for (let [name, type, req, v] of d.cols) {
+        let tr = el("tr", "");
+        for (let x of [name, type, d.kind === "v" ? "—" : req ? "Yes" : "No", v ?? "—"])
+          tr.append(el("td", x));
+        $("tbody").append(tr);
+      }
+      $("#rules").replaceChildren();
+      if (d.keys.length)
+        $("#rules").append(
+          el("h3", d.kind === "s" ? "SQLite definition" : "Constraints"),
+          ...d.keys.map((k) => el("pre", k)),
+        );
+    }
+    document.querySelectorAll("g").forEach((g) => {
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("role", "button");
+      g.onclick = () => go(g.dataset.name);
+      g.onkeydown = (e) => {
+        if (e.key === "Enter") g.onclick();
+      };
+    });
+    $("#query").oninput = $("#filter").onchange = list;
+    window.onhashchange = render;
+    render();
+  </script>
+</html>
