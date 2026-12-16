@@ -7,9 +7,21 @@ from tempfile import TemporaryDirectory
 
 CHECK = """
 <script>
+function checkFeedback(selector, name) {
+  const url = new URL($(selector).href);
+  const body = url.searchParams.get("body");
+  const revision = $("a[href*='/commit/']").href.split("/").pop();
+  const page = "https://wsprrypi.github.io/Wsprry-Insights/" + (name ? "#" + name : "");
+  if (url.origin + url.pathname !== "https://github.com/WsprryPi/Wsprry-Insights/issues/new" ||
+      !url.searchParams.get("title").includes(name || "Data dictionary") ||
+      !body.includes("(" + page + ")") || !body.includes(revision) || body.includes("file://"))
+    throw Error("Incorrect feedback URL for " + (name || "overview"));
+}
+checkFeedback("#feedback");
 for (const name of Object.keys(db)) {
   history.replaceState(null, "", "#" + name);
   render();
+  checkFeedback("#object-feedback", name);
   if ($("h2").textContent !== name || $("tbody").children.length !== db[name].cols.length)
     throw Error(name);
 }
