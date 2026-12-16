@@ -33,7 +33,7 @@ Open `docs/_build/html/index.html` to read the manual locally.
 
 ## Maintain the data dictionary
 
-Review the [data dictionary](https://wsprrypi.github.io/Wsprry-Insights/) alongside the manual and engineering records when changing storage or data flow. The generator reads catalog metadata after running the collector initializer and builds the station stores in memory. Review the overview labels and paths in `engineering/dictionary/template.html` and the application steps in `engineering/dictionary/build.py` by hand. A catalog cannot establish the meaning of a matcher decision or a JSON field.
+Review the [data dictionary](https://wsprrypi.github.io/Wsprry-Insights/dictionary.html) alongside the manual and engineering records when changing storage or data flow. The generator reads catalog metadata after running the collector initializer and builds the station stores in memory. Review the overview labels and paths in `engineering/dictionary/template.html` and the application steps in `engineering/dictionary/build.py` by hand. A catalog cannot establish the meaning of a matcher decision or a JSON field.
 
 From the repository root, use the installed collector dependencies and a disposable PostgreSQL 17 server with the libpq settings described under Verification. The generator refuses an existing Insights schema and rolls back its temporary schema. The browser check uses Google Chrome. Set `CHROME` to the executable path if needed.
 
@@ -42,7 +42,7 @@ DICTIONARY_TEST_DSN="dbname=postgres" python -m engineering.dictionary.build
 python engineering/dictionary/check.py
 ```
 
-Open `build/pages/index.html` locally. Commit the source changes and leave generated output under `build/`. Handbook validation checks both the manual and dictionary on pull requests. Successful runs on the current `main` publish the generated dictionary and the [reporting overview](engineering/dictionary/reporting.html) to GitHub Pages through GitHub Actions. The manual continues to use Read the Docs. If CI was skipped, run Handbook validation manually on `main` and check the commit link on the public page.
+Open `build/pages/index.html` locally. Commit the source changes and leave generated output under `build/`. Handbook validation checks both the manual and dictionary on pull requests. Successful runs on the current `main` publish the landing page, the generated dictionary and the [reporting overview](engineering/dictionary/reporting.html) to GitHub Pages through GitHub Actions. The manual continues to use Read the Docs. If CI was skipped, run Handbook validation manually on `main` and check the commit link on the public dictionary page.
 
 ## Licensing
 

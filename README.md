@@ -20,7 +20,7 @@ For read-only apparent frequency diagnostics, see [Frequency consensus and manua
 
 ## Development
 
-Explore the [interactive data dictionary](https://wsprrypi.github.io/Wsprry-Insights/) for the collector schema and station SQLite stores. Select a table or view to inspect its columns and relationships. The linked commit identifies the source revision. See [dictionary maintenance](CONTRIBUTING.md#maintain-the-data-dictionary) for local builds and publishing.
+Explore the [interactive data dictionary](https://wsprrypi.github.io/Wsprry-Insights/dictionary.html) for the collector schema and station SQLite stores. Select a table or view to inspect its columns and relationships. The linked commit identifies the source revision. See [dictionary maintenance](CONTRIBUTING.md#maintain-the-data-dictionary) for local builds and publishing.
 
 The [project contract](CONTRACT.md) defines the collector’s scope. The engineering records document what was verified and which station qualification gates remain open.
 

@@ -11,12 +11,14 @@ function checkFeedback(selector, name) {
   const url = new URL($(selector).href);
   const body = url.searchParams.get("body");
   const revision = $("a[href*='/commit/']").href.split("/").pop();
-  const page = "https://wsprrypi.github.io/Wsprry-Insights/" + (name ? "#" + name : "");
+  const page = "https://wsprrypi.github.io/Wsprry-Insights/dictionary.html" + (name ? "#" + name : "");
   if (url.origin + url.pathname !== "https://github.com/WsprryPi/Wsprry-Insights/issues/new" ||
       !url.searchParams.get("title").includes(name || "Data dictionary") ||
       !body.includes("(" + page + ")") || !body.includes(revision) || body.includes("file://"))
     throw Error("Incorrect feedback URL for " + (name || "overview"));
 }
+if (location.hash !== "#frame_evidence" || $("h2").textContent !== "frame_evidence")
+  throw Error("Legacy dictionary bookmark failed");
 checkFeedback("#feedback");
 for (const name of Object.keys(db)) {
   history.replaceState(null, "", "#" + name);
@@ -34,16 +36,20 @@ document.title = "Dictionary passed";
 """
 
 pages = Path("build/pages")
-if ('href="reporting.html"' not in (pages / "index.html").read_text()
-        or 'href="index.html"' not in (pages / "reporting.html").read_text()):
-    raise SystemExit("Missing link between the dictionary and reporting overview")
+for source in ("index.html", "dictionary.html", "reporting.html"):
+    html = (pages / source).read_text()
+    for target in ("index.html", "dictionary.html", "reporting.html"):
+        if source != target and f'href="{target}"' not in html:
+            raise SystemExit(f"Missing link from {source} to {target}")
 
 with TemporaryDirectory() as folder:
-    page = Path(folder).resolve() / "check.html"
-    page.write_text(Path("build/pages/index.html").read_text().replace("</html>", CHECK + "</html>"))
+    page = Path(folder).resolve() / "dictionary.html"
+    landing = page.with_name("index.html")
+    landing.write_text((pages / "index.html").read_text())
+    page.write_text((pages / "dictionary.html").read_text().replace("</html>", CHECK + "</html>"))
     result = subprocess.check_output(
         [os.environ.get("CHROME", "google-chrome"), "--headless", "--disable-gpu",
-         f"--user-data-dir={folder}/profile", "--dump-dom", page.as_uri()],
+         f"--user-data-dir={folder}/profile", "--dump-dom", landing.as_uri() + "#frame_evidence"],
         text=True, timeout=45,
     )
     if "<title>Dictionary passed</title>" not in result:

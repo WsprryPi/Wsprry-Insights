@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wsprry Insights</title>
+  <meta name="description" content="Explore WSPR transmission history, reception reports and frequency analysis for WsprryPi and WsprryPico.">
+  <script>
+    // The dictionary used to live here. Preserve links to its tables and views.
+    if (/^#[a-zA-Z0-9_]+$/.test(location.hash)) location.replace("dictionary.html" + location.hash);
+  </script>
+  <style>
+    * { box-sizing: border-box }
+    body { max-width: 1020px; margin: auto; padding: 0 5%; box-sizing: content-box;
+      color: #19374c; font: 17px/1.55 system-ui, sans-serif }
+    nav, footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; padding: 20px 0; font-size: 15px }
+    nav { border-bottom: 1px solid #cadade }
+    nav strong { margin-right: auto; letter-spacing: .09em; color: #14685f }
+    a { color: #08685f; text-underline-offset: .2em }
+    header { display: flex; align-items: center; gap: 4%; padding: clamp(36px,6vw,80px) 0 }
+    h1 { font-size: clamp(36px,6vw,68px); letter-spacing: -.055em; line-height: 1.1; margin: 0 0 18px }
+    p { margin: 0; max-width: 54ch; font-size: 1.12em }
+    svg { width: 31%; flex: none }
+    main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,350px),1fr)); gap: 18px }
+    main a { display: block; padding: 24px; background: #eef6f5; border-radius: 10px; text-decoration: none }
+    main a:hover, main a:focus-visible { background: #dcefeb }
+    main strong { display: block; font-size: 1.28em; letter-spacing: -.025em }
+    main strong::after { content: "→"; float: right }
+    main span { display: block; color: #334f61; margin-top: 7px }
+    footer { border-top: 1px solid #cadade; margin-top: 36px }
+    @media (max-width: 720px) { svg { display: none } main a { padding: 18px } }
+  </style>
+</head>
+<body>
+  <nav aria-label="Project">
+    <strong>WSPRRY INSIGHTS</strong>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights">GitHub ↗</a>
+  </nav>
+  <header>
+    <div>
+      <h1>Wsprry Insights</h1>
+      <p>Follow a WSPR transmission from your Pi or Pico to the stations that heard it. Explore reception paths, compare signal reports and track frequency changes over time.</p>
+    </div>
+    <svg viewBox="0 0 320 180" fill="none" stroke="#14685f" stroke-width="2" aria-hidden="true">
+      <path d="M4 154 Q160 72 316 154" fill="#eef6f5" stroke="#96bfba"/>
+      <path d="M32 141 Q86 4 170 113 M32 141 Q142 -80 289 141"/>
+      <path d="M32 141 Q71 67 107 118" stroke-dasharray="4 4"/>
+      <g fill="#14685f"><circle cx="107" cy="118" r="5"/><circle cx="170" cy="113" r="5"/><circle cx="289" cy="141" r="5"/></g>
+      <circle cx="32" cy="141" r="8" fill="#ce6025" stroke="white"/>
+    </svg>
+  </header>
+  <main>
+    <a href="reporting.html">
+      <strong>Reporting overview</strong>
+      <span>Explore the dashboards and see how 30 reporting stations measured a frequency change on 20 meters.</span>
+    </a>
+    <a href="dictionary.html">
+      <strong>Data dictionary</strong>
+      <span>Search tables, views and columns. Trace relationships across PostgreSQL and the station’s SQLite databases.</span>
+    </a>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights/blob/main/docs/index.md">
+      <strong>Operator manual</strong>
+      <span>Install the collector, connect your first station and interpret the reports for a two-minute slot.</span>
+    </a>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights/tree/main/grafana">
+      <strong>Grafana dashboards</strong>
+      <span>Get the six dashboard definitions for mapping, transmission history, reception and frequency analysis.</span>
+    </a>
+  </main>
+  <footer>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights#development">Engineering records</a>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights/issues">Report an issue</a>
+  </footer>
+</body>
+</html>

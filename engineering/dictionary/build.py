@@ -94,10 +94,11 @@ def build():
         if token not in template:
             raise ValueError(f"Missing template token {token}")
         template = template.replace(token, value)
-    output = Path("build/pages/index.html")
+    output = Path("build/pages/dictionary.html")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template)
-    output.with_name("reporting.html").write_text((HERE / "reporting.html").read_text())
+    for name in ("index.html", "reporting.html"):
+        output.with_name(name).write_text((HERE / name).read_text())
     print(output, revision, version, counts, sum(len(d["cols"]) for d in objects.values()), "columns")
 
 

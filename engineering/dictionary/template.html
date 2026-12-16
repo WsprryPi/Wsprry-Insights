@@ -163,7 +163,7 @@
     }
   </style>
   <small
-    >WSPRRY INSIGHTS &nbsp; / &nbsp; ENGINEERING &nbsp; / &nbsp;
+    ><a href="index.html">WSPRRY INSIGHTS</a> &nbsp; / &nbsp; ENGINEERING &nbsp; / &nbsp;
     <a href="https://github.com/WsprryPi/Wsprry-Insights/commit/@REVISION">@SHORT</a> &nbsp; / &nbsp; <a href="reporting.html">Reporting overview</a></small
   >
   <div class="heading">
@@ -537,7 +537,7 @@
     }
     function feedbackUrl(name) {
       const issue = new URL("https://github.com/WsprryPi/Wsprry-Insights/issues/new");
-      const page = "https://wsprrypi.github.io/Wsprry-Insights/" + (name ? "#" + encodeURIComponent(name) : "");
+      const page = "https://wsprrypi.github.io/Wsprry-Insights/dictionary.html" + (name ? "#" + encodeURIComponent(name) : "");
       issue.searchParams.set("title", name ? "Data dictionary feedback for " + name : "Data dictionary feedback");
       issue.searchParams.set("body", [
         "What should change or needs clarification?",
