@@ -42,7 +42,7 @@ DICTIONARY_TEST_DSN="dbname=postgres" python -m engineering.dictionary.build
 python engineering/dictionary/check.py
 ```
 
-Open `build/pages/index.html` locally. Commit the source changes and leave generated output under `build/`. Handbook validation checks both the manual and dictionary on pull requests. Successful runs on the current `main` publish only the generated dictionary to GitHub Pages through GitHub Actions. The manual continues to use Read the Docs. If CI was skipped, run Handbook validation manually on `main` and check the commit link on the public page.
+Open `build/pages/index.html` locally. Commit the source changes and leave generated output under `build/`. Handbook validation checks both the manual and dictionary on pull requests. Successful runs on the current `main` publish the generated dictionary and the [reporting overview](engineering/dictionary/reporting.html) to GitHub Pages through GitHub Actions. The manual continues to use Read the Docs. If CI was skipped, run Handbook validation manually on `main` and check the commit link on the public page.
 
 ## Licensing
 

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wsprry Insights • Reporting overview</title>
+  <meta name="description" content="Follow a WSPR transmission from a Pi or Pico to the stations that heard it. Explore reception maps, signal reports and frequency comparisons.">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0 auto; max-width: 920px; padding: 0 5%; box-sizing: content-box;
+      color: #19374c; font: 17px/1.55 system-ui, sans-serif }
+    nav, footer { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 20px 0; font-size: 15px }
+    nav { border-bottom: 1px solid #cadade }
+    nav strong { margin-right: auto; letter-spacing: .07em }
+    a { color: #08685f; text-underline-offset: .2em }
+    h1, h2 { line-height: 1.14; letter-spacing: -.035em; margin: 0 0 .45em }
+    h1 { font-size: clamp(34px, 5vw, 54px); margin-top: .9em }
+    h2 { font-size: 25px }
+    p { margin: 0 0 1em }
+    header p { max-width: 68ch; font-size: 1.14em }
+    article { display: grid; gap: 16px 36px; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); margin: 36px 0 16px }
+    section { border-top: 2px solid #14685f; padding-top: 16px }
+    figure { margin: 0 0 28px; background: #eef6f5; padding: clamp(16px,3vw,32px); border-radius: 10px }
+    small { display: block; color: #14685f; font-weight: 700; letter-spacing: .06em; margin-bottom: 10px }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 20px 0 }
+    th, td { text-align: right; padding: 9px 3px; border-bottom: 1px solid #bed6d4 }
+    th:first-child, td:first-child { text-align: left }
+    footer { border-top: 1px solid #cadade; margin-top: 32px }
+    @media(max-width: 550px) { table { font-size: 14px } nav strong { width: 100% } }
+  </style>
+</head>
+<body>
+  <nav aria-label="Project">
+    <strong>WSPRRY INSIGHTS</strong>
+    <a href="index.html">Data dictionary</a>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights">GitHub</a>
+  </nav>
+  <main>
+    <header>
+      <h1>Who heard my WSPR signal?</h1>
+      <p>Wsprry Insights connects completed transmissions from WsprryPi and WsprryPico with reception reports from around the world. Pick a two-minute slot to see who heard you, how strong the signal was and how close it sounded to the planned frequency.</p>
+    </header>
+    <article aria-label="Grafana reports">
+      <section>
+        <h2>Map the paths</h2>
+        <p>Explore one transmission or an entire operating period. Select a reporting callsign to see individual spots, SNR in dB and reported frequency. Distance and bearing use Maidenhead grid centers.</p>
+      </section>
+      <section>
+        <h2>Compare bands and times</h2>
+        <p>Use the UTC heat map to find active hours by band. Follow a receiver’s SNR over time or compare path distances. You can explore reception history even without local transmission records.</p>
+      </section>
+      <section>
+        <h2>Trace a transmission</h2>
+        <p>Choose a Pi or Pico on the timeline and open its receiver reports. One completed frame can generate dozens of spots. If two transmitters could explain a spot, Insights shows both candidates.</p>
+      </section>
+      <section>
+        <h2>Check a frequency change</h2>
+        <p>Compare reports from the same callsigns before and after a settings change. See how many moved closer to center and by how many hertz. Insights can suggest a trial RF shift. The operator controls the transmitter.</p>
+      </section>
+    </article>
+    <figure>
+      <small>20 M FIELD TRIAL · 1 DEC 2026</small>
+      <h2>Did changing the clock reference help?</h2>
+      <p>A Raspberry Pi 5 sent two WSPR frames with the same planned center of 14,097,100 Hz. The second used a direct pulse-per-second (PPS) reference.</p>
+      <table aria-label="Receiver reports for two frames on 20 meters">
+        <thead><tr><th scope="col">UTC</th><th scope="col">Clock source</th><th scope="col">Spots</th><th scope="col">Median offset</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">17:22</th><td>Host clock</td><td>39</td><td>−32 Hz</td></tr>
+          <tr><th scope="row">18:00</th><td>Direct RP1 PPS</td><td>107</td><td>0 Hz</td></tr>
+        </tbody>
+      </table>
+      <figcaption><strong>Thirty callsigns reported both frames.</strong> Their median shift was +32 Hz, matching the shift across all reports. Two frames can show a change in reported frequency. They cannot establish long-term accuracy or explain the higher spot count.
+        <a href="https://github.com/WsprryPi/Wsprry-Insights/blob/main/engineering/development/phase-3-unattended-native-pi.md">Read the field record</a>.</figcaption>
+    </figure>
+    <h2>How the reports work</h2>
+    <p>A Python collector stores station records, wspr.live spots and optional WsprDaemon WD10 per-receiver decodes in PostgreSQL. Six Grafana dashboards and a command-line report let you inspect the results.</p>
+    <p>Insights checks the UTC slot, band, mode, encoded identity, advertised power and frequency. It retains outliers for analysis and flags incomplete searches separately from searches that returned no spots. A missing spot alone cannot tell you whether the transmitter failed.</p>
+    <p>Receiver clocks, propagation and decoder behavior can all affect reported frequency. The frequency consensus dashboard shows the evidence and uncertainty behind an estimate. The standard installation lacks the independent references needed to recommend a numerical calibration setting.</p>
+  </main>
+  <footer>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights/blob/main/docs/index.md">Operator manual</a>
+    <a href="https://github.com/WsprryPi/Wsprry-Insights/tree/main/grafana">Grafana dashboards</a>
+    <a href="index.html">Data dictionary</a>
+  </footer>
+</body>
+</html>

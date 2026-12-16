@@ -97,6 +97,7 @@ def build():
     output = Path("build/pages/index.html")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template)
+    output.with_name("reporting.html").write_text((HERE / "reporting.html").read_text())
     print(output, revision, version, counts, sum(len(d["cols"]) for d in objects.values()), "columns")
 
 

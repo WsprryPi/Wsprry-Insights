@@ -33,6 +33,11 @@ document.title = "Dictionary passed";
 </script>
 """
 
+pages = Path("build/pages")
+if ('href="reporting.html"' not in (pages / "index.html").read_text()
+        or 'href="index.html"' not in (pages / "reporting.html").read_text()):
+    raise SystemExit("Missing link between the dictionary and reporting overview")
+
 with TemporaryDirectory() as folder:
     page = Path(folder).resolve() / "check.html"
     page.write_text(Path("build/pages/index.html").read_text().replace("</html>", CHECK + "</html>"))
