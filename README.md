@@ -6,6 +6,8 @@ Wsprry Insights uses the `wsprry-history` Python distribution, the `wsprry_histo
 
 In Grafana, start with the [station reception map](docs/reception.md#station-reception-map). Choose a timespan or one completed frame and select a reporting callsign to inspect its individual reports.
 
+[Published operator handbook](https://insightsdocs.wsprrypi.net/) · [Documentation nexus](https://docs.wsprrypi.net/)
+
 ## Run one slot
 
 Start with the [operator manual](docs/index.md). Follow [Run one slot](docs/run-one-slot.md) to install the collector, capture station frames, and retrieve reception reports. [Read the report](docs/read-the-report.md) explains how to interpret the results, and [Collection coverage](docs/collection-coverage.md) covers replay, gaps, and corrected spots.
