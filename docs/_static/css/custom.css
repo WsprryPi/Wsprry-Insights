@@ -406,3 +406,28 @@ footer a:hover,
 footer a:focus {
     color: var(--history-docs-link-hover);
 }
+
+@media (max-width: 768px) {
+    .wy-nav-top-toggle {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .wy-nav-top > a {
+        display: inline-flex;
+        align-items: center;
+        gap: .625rem;
+        min-height: 44px;
+        max-width: calc(100% - 52px);
+        vertical-align: middle;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .wy-nav-top > a::before {
+        content: "";
+        flex: 0 0 40px;
+        height: 40px;
+        background: url("../WsprryPi_Logo.png") center / contain no-repeat;
+    }
+}
