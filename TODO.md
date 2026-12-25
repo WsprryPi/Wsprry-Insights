@@ -9,7 +9,9 @@
 3. ✅ [Run native Pi history unattended](engineering/plans/phase-3-unattended-native-pi.md). Unattended recovery and the field dashboard workflow verified.
    - 3A. ✅ [Verify unattended collection and recovery](engineering/development/phase-3-unattended-native-pi.md). Complete.
    - 3B. ✅ [Explore station history and compare reception](engineering/plans/phase-3b-on-air-receiver-matching.md). Closed December 1, 2026. [Dashboard verification](engineering/development/phase-3-unattended-native-pi.md#standard-dashboard-workflow)
-4. ▧ [Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie](engineering/plans/shared-host-trixie.md). Verify a clean shared-host installation on a disposable fixture. Qualify shared-host operation on wspr5 after separate authorization. [Prompt](engineering/prompts/shared-host-trixie.md)
+4. ▧ Prepare the Insights Forwarder for independent installation and shared-host operation.
+   - 4A. ▧ [Package the Insights Forwarder for independent installation and upgrades through APT](ROADMAP.md#4a-package-the-insights-forwarder-for-independent-installation-and-upgrades-through-apt). Assume responsibility for its service lifecycle, configuration, and existing queued observations. Eliminate reliance on the WsprryPi installer for installation, verification, and upgrades.
+   - 4B. ▧ [Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie](engineering/plans/shared-host-trixie.md). Verify a clean shared-host installation on a disposable fixture. Qualify shared-host operation on wspr5 after separate authorization. [Prompt](engineering/prompts/shared-host-trixie.md)
 5. ▧ [Verify the handbook and publish the native Pi alpha](engineering/plans/phase-5-native-pi-alpha.md) after an unaided tester can identify a completion, its receivers, and collection coverage. [Prompt](engineering/prompts/phase-5-native-pi-alpha.md)
 
 ## Post-alpha

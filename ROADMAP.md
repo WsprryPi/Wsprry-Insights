@@ -103,11 +103,19 @@ During the closed-system pilot, all 14 wspr.live scans completed with zero repor
 
 **Completion criterion.** An operator can select a completed frame on the standard transmission timeline, inspect individual reports including apparent frequency outliers, see agreement and repeatability, and compare the same reporters before and after a settings change. Retain coverage gaps and unresolved identities. Use the observed frames and reports as denominators. No receiver tolerance publication is required.
 
-### 4. Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie
+### 4. Prepare the Insights Forwarder for independent installation and shared-host operation
+
+#### 4A. Package the Insights Forwarder for independent installation and upgrades through APT
+
+**Status** ▧ Not started. Insights will own the Forwarder’s service lifecycle, configuration, and existing queued observations. Document how to install, verify, and upgrade the Forwarder independently of the WsprryPi installer.
+
+**Completion criterion.** On a disposable fixture, install the Forwarder through APT, verify it, then upgrade it through APT without invoking the WsprryPi installer at any step. Verify that the service honors its saved enablement setting, retains its configuration and credentials, and replays previously queued observations without counting any completion twice.
+
+#### 4B. Run Insights alongside WsprryPi on arm64 Raspberry Pi OS Trixie
 
 **Status** ▧ Not started. [Shared-host implementation plan](engineering/plans/shared-host-trixie.md)
 
-**Completion criterion.** Verify a clean shared-host installation on a disposable fixture. Qualify shared-host operation on wspr5 after separate authorization.
+**Completion criterion.** Verify a clean shared-host installation on a disposable fixture using the APT package from 4A. Qualify shared-host operation on wspr5 after separate authorization.
 
 ### 5. Verify the handbook and publish the native Pi alpha
 
