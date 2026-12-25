@@ -47,3 +47,7 @@ The local PostgreSQL 17 fixture passed all 81 tests with zero skips. The pinned 
 ## Assessment and repairs
 
 Review of the interruption sequence found that an install could release its hold before the worker boot configuration was ready. The installer now holds activation until it has saved the choice and applied boot settings. Credential operations also honor the pending journal and hold. A subsequent review addressed permissive caller umasks, an old interpreter waiting across a runtime replacement, a read racing creation of the first post-reboot lock, and service definitions or overrides that changed since installation. The installed enable path checks the recorded units, loaded definitions and allowed drop-ins. Repeated enable with a permissive umask and the interruption cases run in the packaged fixture.
+
+## Station removal
+
+Run `python3 -B -m unittest discover -s tests -p test_station_removal.py` for the removal contract. The separate `packaging/install/remove_station.py` previews by default. Require disabled forwarding and stopped workers before applying removal. Preserve the station account, credentials, queue, and collector. The shared-host fixture checks refusal with forwarding enabled or changed unit contents, repeat removal, unchanged WsprryPi process identity, and reinstall with forwarding disabled.

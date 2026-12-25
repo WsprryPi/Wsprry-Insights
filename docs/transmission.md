@@ -24,6 +24,19 @@ All three operations require local root authority. Read stdout as one JSON docum
 
 An unsuccessful operation exits 1 and returns a code, for example `{"version":1,"ok":false,"error":"installation_incomplete"}`. Finish an interrupted installer with its compatible archive before changing the preference. For `invalid_configuration`, correct the input identified by status. For `runtime_changed`, invoke the command again through the installed path to use the upgraded runtime. For `unit_conflict`, review the installed unit files and systemd overrides. The control accepts the same resource limits as the installer and refuses to start a conflicting unit. For a service failure or an interrupted control request, read status and repeat the same desired operation after correcting the cause. Invalid command-line usage exits 2. A missing installed interpreter, a missing module, or a response without the expected version and shape indicates the interface is unavailable. Keep the saved choice unknown until the station returns valid readback. The human-readable command remains `sudo /opt/wsprry-history/bin/python -I -m wsprry_history.install_status`.
 
+### Remove the station workers
+
+Disable forwarding in WsprryPi and wait for both workers to stop. If the station uses an administrator-managed observation override, have its owner retire that override first. Complete any pending installation. From a verified Insights source tree containing the standalone removal tool, preview the exact paths, then apply the same check and removal.
+
+```sh
+sudo python3 -I packaging/install/remove_station.py
+sudo python3 -I packaging/install/remove_station.py --apply
+```
+
+The tool detaches the station runtime and removes its systemd units, installation guards, and receipt. It leaves WsprryPi, the collector, credentials, configuration, queued evidence, service accounts, and cached releases in place. Pending work, changed units, or unexpected ownership require review. Rerun the command after resolving a conflict or interruption. This operation does not revoke credentials or erase the station.
+
+Reinstall with the verified station archive and an explicit forwarding choice. Use `sudo python3 -I wsprry-history-station-0.1.0.pyz --forwarding off` to review the retained enrollment before resuming forwarding in WsprryPi.
+
 ## Change a station’s collector
 
 Use this procedure to move a Pi’s queued and future observations to another HTTPS collector. The old collector can be permanently offline. Each selected Pi keeps its own queue, both source checkpoints, identity, Pico assignments and forwarding preference. An opted-in station with a configured reader continues capturing during the move. A station saved off waits for explicit enable. Normal queue capacity and retention limits still apply.
